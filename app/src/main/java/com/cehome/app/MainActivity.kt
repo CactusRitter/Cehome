@@ -130,13 +130,20 @@ class MainActivity : ComponentActivity() {
 
     /** Test of a command: `am start -e blink "<device>" -e room "<room>"` turns that light on, waits, and turns it off. */
     private fun blinkFrom(intent: android.content.Intent?) {
+        intent?.getStringExtra("set")?.let { name ->
+            val on = intent.getBooleanExtra("on", false)
+            val room = intent.getStringExtra("room")
+            intent.removeExtra("set")
+            lifecycleScope.launch(Dispatchers.IO) { set(name, room, on) }
+            return
+        }
         val name = intent?.getStringExtra("blink") ?: return
         val room = intent.getStringExtra("room")
         intent.removeExtra("blink")
-        lifecycleScope.launch(Dispatchers.IO) { blink(name, room) }
+        lifecycleScope.launch(Dispatchers.IO) { blink(name, room, intent.getIntExtra("hold", 5)) }
     }
 
-    private suspend fun blink(name: String, room: String?) {
+    private suspend fun blink(name: String, room: String?, hold: Int) {
         try {
             val structure = client.structures().first { it.isNotEmpty() }.first()
             val rooms = structure.rooms().first { it.isNotEmpty() }.associate { it.id to it.name }
@@ -146,7 +153,10 @@ class MainActivity : ComponentActivity() {
             var t = System.currentTimeMillis()
             onOff.on()
             log("blink: on() sent in ${System.currentTimeMillis() - t} ms")
-            kotlinx.coroutines.delay(5_000)
+            kotlinx.coroutines.delay(4_000)
+            val mid = structure.devices().first().first { it.id == device.id }.types().first().flatMap { it.traits() }.filterIsInstance<OnOff>().first()
+            log("blink: after on, on=${mid.onOff}")
+            kotlinx.coroutines.delay(hold * 1000L)
             t = System.currentTimeMillis()
             onOff.off()
             log("blink: off() sent in ${System.currentTimeMillis() - t} ms")
@@ -157,6 +167,23 @@ class MainActivity : ComponentActivity() {
             log("blink ERROR $e " + e.subErrors.entries.joinToString { (k, v) -> k.takeLast(60) + " -> " + v.toString() + " " + runCatching { v.javaClass.declaredFields.joinToString { f -> f.isAccessible = true; f.name + "=" + f.get(v) } }.getOrDefault("") })
         } catch (e: Throwable) {
             log("blink ERROR $e")
+        }
+    }
+
+    /** `am start -e set "<device>" -e room "<room>" --ez on true|false`: one command, then the state Google reports. */
+    private suspend fun set(name: String, room: String?, on: Boolean) {
+        try {
+            val structure = client.structures().first { it.isNotEmpty() }.first()
+            val rooms = structure.rooms().first { it.isNotEmpty() }.associate { it.id to it.name }
+            val device = structure.devices().first { all -> all.any { it.name == name } }.first { it.name == name && (room == null || rooms[it.roomId] == room) }
+            val onOff = device.types().first().flatMap { it.traits() }.filterIsInstance<OnOff>().first()
+            log("set: '$name' is on=${onOff.onOff}, sending on=$on")
+            if (on) onOff.on() else onOff.off()
+            kotlinx.coroutines.delay(3_000)
+            val now = structure.devices().first().first { it.id == device.id }.types().first().flatMap { it.traits() }.filterIsInstance<OnOff>().first()
+            log("set: done, now on=${now.onOff}")
+        } catch (e: Throwable) {
+            log("set ERROR $e")
         }
     }
 
