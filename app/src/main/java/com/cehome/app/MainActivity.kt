@@ -109,6 +109,7 @@ class MainActivity : ComponentActivity() {
             ),
         )
         client.registerActivityResultCallerForPermissions(this)
+        blinkFrom(intent)
         setContent {
             MaterialTheme {
                 Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
@@ -119,6 +120,43 @@ class MainActivity : ComponentActivity() {
                     Text(report, style = MaterialTheme.typography.bodySmall)
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        blinkFrom(intent)
+    }
+
+    /** Test of a command: `am start -e blink "<device>" -e room "<room>"` turns that light on, waits, and turns it off. */
+    private fun blinkFrom(intent: android.content.Intent?) {
+        val name = intent?.getStringExtra("blink") ?: return
+        val room = intent.getStringExtra("room")
+        intent.removeExtra("blink")
+        lifecycleScope.launch(Dispatchers.IO) { blink(name, room) }
+    }
+
+    private suspend fun blink(name: String, room: String?) {
+        try {
+            val structure = client.structures().first { it.isNotEmpty() }.first()
+            val rooms = structure.rooms().first { it.isNotEmpty() }.associate { it.id to it.name }
+            val device = structure.devices().first { all -> all.any { it.name == name } }.first { it.name == name && (room == null || rooms[it.roomId] == room) }
+            val onOff = device.types().first().flatMap { it.traits() }.filterIsInstance<OnOff>().first()
+            log("blink: '$name' is on=${onOff.onOff}")
+            var t = System.currentTimeMillis()
+            onOff.on()
+            log("blink: on() sent in ${System.currentTimeMillis() - t} ms")
+            kotlinx.coroutines.delay(5_000)
+            t = System.currentTimeMillis()
+            onOff.off()
+            log("blink: off() sent in ${System.currentTimeMillis() - t} ms")
+            kotlinx.coroutines.delay(2_000)
+            val now = device.types().first().flatMap { it.traits() }.filterIsInstance<OnOff>().first()
+            log("blink: now on=${now.onOff}")
+        } catch (e: com.google.home.HomeException) {
+            log("blink ERROR $e " + e.subErrors.entries.joinToString { (k, v) -> k.takeLast(60) + " -> " + v.toString() + " " + runCatching { v.javaClass.declaredFields.joinToString { f -> f.isAccessible = true; f.name + "=" + f.get(v) } }.getOrDefault("") })
+        } catch (e: Throwable) {
+            log("blink ERROR $e")
         }
     }
 
