@@ -1,0 +1,18 @@
+
+# Firma de release (claves fuera del repo)
+*.iml
+*.jks
+.DS_Store
+.claude/settings.local.json
+.cxx/
+.externalNativeBuild/
+.gradle/
+.kotlin/
+/.idea/
+/app/build/
+/build/
+/captures/
+/keystore/
+/local.properties
+keystore.properties
+keystore/

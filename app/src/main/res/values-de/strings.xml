@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cehome</string>
+    <string name="grant">Zugriff auf Google Home geben</string>
+    <string name="read">Zuhause lesen</string>
+</resources>
