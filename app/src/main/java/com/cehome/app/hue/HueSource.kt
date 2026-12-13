@@ -1,0 +1,128 @@
+package com.cehome.app.hue
+
+import com.cehome.app.home.Light
+import com.cehome.app.home.Room
+import com.cehome.app.home.Scene
+import com.cehome.app.home.Source
+import okhttp3.Response
+import okhttp3.sse.EventSource
+import okhttp3.sse.EventSourceListener
+import okhttp3.sse.EventSources
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * The bridge's resources (CLIP v2: rooms, devices, lights, grouped lights, scenes) kept as raw JSON by id, turned into
+ * [Room]s on demand and patched by the bridge's event stream.
+ */
+class HueSource(private val bridge: HueBridge) {
+    private val resources = LinkedHashMap<String, JSONObject>()
+
+    /** Reads every resource of the bridge in one call. */
+    suspend fun load() {
+        val data = bridge.get("/clip/v2/resource").getJSONArray("data")
+        synchronized(resources) {
+            resources.clear()
+            for (i in 0 until data.length()) data.getJSONObject(i).let { resources[it.getString("id")] = it }
+        }
+    }
+
+    fun rooms(): List<Room> = synchronized(resources) {
+        val all = resources.values
+        val lightsByDevice = all.filter { it.optString("type") == "light" }.groupBy { it.optJSONObject("owner")?.optString("rid") }
+        val scenesByGroup = all.filter { it.optString("type") == "scene" }.groupBy { it.optJSONObject("group")?.optString("rid") }
+        val connectivity = all.filter { it.optString("type") == "zigbee_connectivity" }
+            .associate { it.optJSONObject("owner")?.optString("rid") to (it.optString("status") == "connected") }
+        all.filter { it.optString("type") == "room" }.map { room ->
+            val roomId = room.getString("id")
+            val lights = room.optJSONArray("children").objects()
+                .filter { it.optString("rtype") == "device" }
+                .flatMap { child -> lightsByDevice[child.optString("rid")].orEmpty() }
+                .map { light ->
+                    val device = light.optJSONObject("owner")?.optString("rid")
+                    Light(
+                        id = light.getString("id"),
+                        name = light.optJSONObject("metadata")?.optString("name").orEmpty(),
+                        on = light.optJSONObject("on")?.optBoolean("on") == true,
+                        level = light.optJSONObject("dimming")?.optDouble("brightness")?.let { (it / 100).toFloat() },
+                        plug = light.optJSONObject("metadata")?.optString("archetype") == "plug" || light.optJSONObject("dimming") == null,
+                        reachable = connectivity[device] != false,
+                        source = Source.HUE,
+                    )
+                }
+                .sortedBy { it.name.lowercase() }
+            Room(
+                id = roomId,
+                name = room.optJSONObject("metadata")?.optString("name").orEmpty(),
+                lights = lights,
+                scenes = scenesByGroup[roomId].orEmpty().map {
+                    Scene(it.getString("id"), it.optJSONObject("metadata")?.optString("name").orEmpty(), it.optJSONObject("status")?.optString("active").let { a -> a != null && a != "inactive" })
+                }.sortedBy { it.name.lowercase() },
+                groupId = room.optJSONArray("services").objects().firstOrNull { it.optString("rtype") == "grouped_light" }?.optString("rid"),
+                source = Source.HUE,
+            )
+        }.filter { it.lights.isNotEmpty() }.sortedBy { it.name.lowercase() }
+    }
+
+    /** Applies one event of the stream; returns true if something shown changed (or a full reload is needed: null). */
+    private fun apply(event: JSONObject): Boolean? {
+        val type = event.optString("type")
+        if (type == "add" || type == "delete") return null
+        var changed = false
+        synchronized(resources) {
+            for (item in event.optJSONArray("data").objects()) {
+                val current = resources[item.optString("id")] ?: continue
+                for (key in item.keys()) {
+                    if (key == "id" || key == "type" || key == "owner" || key == "id_v1") continue
+                    val value = item.get(key)
+                    val old = current.opt(key)
+                    if (value is JSONObject && old is JSONObject) value.keys().forEach { old.put(it, value.get(it)) } else current.put(key, value)
+                    changed = true
+                }
+            }
+        }
+        return changed
+    }
+
+    /**
+     * Opens the bridge's event stream: [onChange] after updates (null = something was added or removed: reload),
+     * [onClosed] when the stream ends or fails.
+     */
+    fun listen(onChange: (reload: Boolean) -> Unit, onClosed: (Throwable?) -> Unit): EventSource {
+        val request = bridge.request("/eventstream/clip/v2").header("Accept", "text/event-stream").build()
+        return EventSources.createFactory(bridge.streamHttp).newEventSource(request, object : EventSourceListener() {
+            override fun onEvent(eventSource: EventSource, id: String?, type: String?, data: String) {
+                val events = runCatching { JSONArray(data) }.getOrNull() ?: return
+                var reload = false
+                var changed = false
+                for (e in events.objects()) when (apply(e)) {
+                    null -> reload = true
+                    true -> changed = true
+                    false -> {}
+                }
+                if (reload || changed) onChange(reload)
+            }
+            override fun onClosed(eventSource: EventSource) = onClosed(null)
+            override fun onFailure(eventSource: EventSource, t: Throwable?, response: Response?) = onClosed(t ?: HueException(response?.code ?: 0))
+        })
+    }
+
+    // --- Commands (the bridge answers at once; the event stream then confirms the new state) ---
+
+    suspend fun setLight(id: String, on: Boolean) = bridge.put("/clip/v2/resource/light/$id", JSONObject().put("on", JSONObject().put("on", on)))
+
+    suspend fun setLightLevel(id: String, level: Float) = bridge.put("/clip/v2/resource/light/$id", levelBody(level))
+
+    suspend fun setGroup(id: String, on: Boolean) = bridge.put("/clip/v2/resource/grouped_light/$id", JSONObject().put("on", JSONObject().put("on", on)))
+
+    suspend fun setGroupLevel(id: String, level: Float) = bridge.put("/clip/v2/resource/grouped_light/$id", levelBody(level))
+
+    suspend fun recall(sceneId: String) = bridge.put("/clip/v2/resource/scene/$sceneId", JSONObject().put("recall", JSONObject().put("action", "active")))
+
+    /** Brightness 0 turns the light off; anything else turns it on at that brightness (Hue's minimum is about 1 %). */
+    private fun levelBody(level: Float): JSONObject =
+        if (level <= 0.005f) JSONObject().put("on", JSONObject().put("on", false))
+        else JSONObject().put("on", JSONObject().put("on", true)).put("dimming", JSONObject().put("brightness", (level * 100).coerceIn(1f, 100f).toDouble()))
+}
+
+internal fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }

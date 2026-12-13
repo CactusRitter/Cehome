@@ -1,6 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Cehome</string>
-    <string name="grant">Dar acceso a Google Home</string>
-    <string name="read">Leer la casa</string>
+    <string name="settings">Ajustes</string>
+    <string name="back">Volver</string>
+    <string name="refresh">Actualizar</string>
+    <string name="retry">Reintentar</string>
+    <string name="connect">Conectar</string>
+    <string name="loading">Cargando la casa…</string>
+    <string name="version">Cehome · Versión %1$s</string>
+    <string name="appearance">Apariencia</string>
+    <string name="settings_row_appearance_body">Claro u oscuro, color y cristal</string>
+    <string name="settings_section_updates">Actualizaciones</string>
+    <string name="settings_section_diagnostics">Diagnóstico</string>
+    <string name="settings_row_diagnostics_body">Registro de actividad y último error</string>
+    <string name="source_hue">En casa · puente de Hue</string>
+    <string name="source_google">Fuera de casa · Google Home</string>
+    <string name="command_failed">La casa no ha respondido. Vuelve a probar.</string>
+    <string name="problem_not_set_up_title">Conecta tu casa</string>
+    <string name="problem_not_set_up_body">Empareja el puente de Hue (en casa) y da acceso a Google Home (para fuera de casa y para los altavoces).</string>
+    <string name="problem_unreachable_title">No se puede llegar a la casa</string>
+    <string name="problem_unreachable_body">El puente de Hue no responde en esta red y no se ha podido leer Google Home. Revisa la conexión.</string>
+    <string name="room_all_off">Todo apagado</string>
+    <plurals name="room_lights_on">
+        <item quantity="one">%d luz encendida</item>
+        <item quantity="many">%d luces encendidas</item>
+        <item quantity="other">%d luces encendidas</item>
+    </plurals>
+    <string name="scenes">Escenas</string>
+    <string name="unreachable">No disponible</string>
+    <string name="media_title">Altavoces y pantallas</string>
+    <string name="volume">Volumen</string>
+    <string name="connections">Conexiones</string>
+    <string name="connections_body">Puente de Hue y Google Home</string>
+    <string name="hue_title">Puente de Hue</string>
+    <string name="hue_body">En casa, Cehome habla directamente con el puente: rápido, con escenas y con los cambios al momento.</string>
+    <string name="hue_paired">Emparejado con el puente en %1$s.</string>
+    <string name="hue_search">Buscar el puente</string>
+    <string name="hue_search_again">Volver a buscar</string>
+    <string name="hue_forget">Olvidar</string>
+    <string name="hue_searching">Buscando el puente en esta red…</string>
+    <string name="hue_none_found">No se ha encontrado ningún puente. ¿Está el móvil en la wifi de casa?</string>
+    <string name="hue_pair_with">Emparejar con %1$s</string>
+    <string name="hue_press_button">Pulsa el botón redondo de arriba del puente.</string>
+    <string name="hue_pair_failed">No se ha pulsado el botón a tiempo. Vuelve a probar.</string>
+    <string name="google_title">Google Home</string>
+    <string name="google_body">Fuera de casa, las luces van por Google Home. Los altavoces, televisores y proyectores, siempre.</string>
+    <string name="google_granted">Cehome puede ver y controlar tu Google Home.</string>
+    <string name="google_grant">Dar acceso a Google Home</string>
+    <string name="google_change">Cambiar el acceso</string>
 </resources>

@@ -1,0 +1,72 @@
+package com.cehome.app.data
+
+import android.content.Context
+import com.ce.kit.backup.PrefsBackup
+import com.ce.kit.settings.CommonKeys
+import com.ce.kit.settings.CommonSettings
+import com.ce.kit.ui.theme.Accent
+import com.ce.kit.ui.theme.AccentPalette
+import com.ce.kit.ui.theme.CeAppearance
+import com.ce.kit.ui.theme.Skin
+import com.ce.kit.ui.theme.ThemeMode
+import com.ce.kit.ui.theme.ThemeStyle
+import com.ce.kit.ui.theme.customPalette
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+data class AppSettings(
+    override val accent: Accent = Accent.INDIGO,
+    override val customHue: Float? = null,
+    override val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    override val themeStyle: ThemeStyle = ThemeStyle.AURORA,
+    override val skin: Skin = Skin.GLASS,
+    override val depth3d: Boolean = false,
+    override val transparency: Int = 65,
+    /** Ask GitHub once or twice a day whether there is a newer Cehome. */
+    val checkUpdates: Boolean = true,
+) : CeAppearance {
+    override val accentPalette: AccentPalette
+        get() = customHue?.let { customPalette(it) } ?: accent.palette
+}
+
+/** Small app preferences (the same keys as Cenotes and Cemail), kept in SharedPreferences and exposed as a StateFlow. */
+class SettingsRepository(context: Context) {
+    private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    private val _state = MutableStateFlow(read())
+    val state: StateFlow<AppSettings> = _state.asStateFlow()
+
+    private fun read(): AppSettings {
+        val c = CommonSettings.read(prefs, CommonKeys())
+        return AppSettings(c.accent, c.customHue, c.themeMode, c.themeStyle, c.skin, c.depth3d, c.transparency, c.checkUpdates)
+    }
+
+    private fun save(edit: android.content.SharedPreferences.Editor.() -> Unit) {
+        prefs.edit().apply(edit).apply()
+        _state.value = read()
+    }
+
+    fun setAccent(accent: Accent) = save { putString(KEY_ACCENT, accent.name); remove(KEY_HUE) }
+    fun setCustomHue(hue: Float) = save { putFloat(KEY_HUE, hue) }
+    fun setThemeMode(mode: ThemeMode) = save { putString(KEY_THEME, mode.name) }
+    fun setThemeStyle(style: ThemeStyle) = save { putString(KEY_STYLE, style.name) }
+    fun setSkin(skin: Skin) = save { putString(KEY_SKIN, skin.name) }
+    fun setDepth3d(value: Boolean) = save { putBoolean(KEY_DEPTH, value) }
+    fun setTransparency(value: Int) = save { putInt(KEY_TRANSPARENCY, value) }
+    fun setCheckUpdates(value: Boolean) = save { putBoolean(KEY_UPDATES, value) }
+
+    /** The settings as typed JSON; keys that look like secrets are never included. */
+    fun exportValues(): org.json.JSONObject = PrefsBackup.export(prefs)
+
+    companion object {
+        private const val KEY_ACCENT = "accent"
+        private const val KEY_HUE = "accent_hue"
+        private const val KEY_THEME = "theme_mode"
+        private const val KEY_STYLE = "theme_style"
+        private const val KEY_SKIN = "skin"
+        private const val KEY_DEPTH = "depth_3d"
+        private const val KEY_TRANSPARENCY = "transparency"
+        private const val KEY_UPDATES = "check_updates"
+    }
+}

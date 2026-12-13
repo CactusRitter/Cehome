@@ -1,0 +1,26 @@
+package com.cehome.app
+
+import android.app.Application
+import com.cehome.app.data.SettingsRepository
+import com.cehome.app.home.HomeRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+
+class CehomeApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        com.ce.kit.CeKit.init(this, com.ce.kit.CeAppConfig("Cehome", BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, "CactusRitter/Cehome"))
+    }
+
+    val settings: SettingsRepository by lazy { SettingsRepository(this) }
+
+    /** Lives as long as the process: commands sent while leaving a screen always finish. */
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default + kotlinx.coroutines.CoroutineExceptionHandler { _, error -> com.ce.kit.log.CrashLog.write(this, error) })
+
+    /** The house: Hue at home, Google Home away and for the speakers. */
+    val home: HomeRepository by lazy { HomeRepository(this, appScope) }
+
+    /** New versions published on GitHub (Settings → Updates and the notice at the top of the house). */
+    val updates: com.ce.kit.update.Updates get() = com.ce.kit.CeKit.updates
+}

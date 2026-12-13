@@ -1,0 +1,2 @@
+## 0.1.0
+- Erste Version: Räume, Lampen, Steckdosen und Szenen der Hue Bridge zu Hause, Google Home unterwegs und die Lautsprecher.

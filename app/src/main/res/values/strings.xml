@@ -1,6 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Cehome</string>
-    <string name="grant">Give access to Google Home</string>
-    <string name="read">Read the home</string>
+    <string name="app_name" translatable="false">Cehome</string>
+    <string name="settings">Settings</string>
+    <string name="back">Back</string>
+    <string name="refresh">Refresh</string>
+    <string name="retry">Try again</string>
+    <string name="connect">Connect</string>
+    <string name="loading">Loading the house…</string>
+    <string name="version">Cehome · Version %1$s</string>
+    <string name="appearance">Appearance</string>
+    <string name="settings_row_appearance_body">Light or dark, colour and glass</string>
+    <string name="settings_section_updates">Updates</string>
+    <string name="settings_section_diagnostics">Diagnostics</string>
+    <string name="settings_row_diagnostics_body">Activity log and last error</string>
+    <string name="source_hue">At home · Hue Bridge</string>
+    <string name="source_google">Away · Google Home</string>
+    <string name="command_failed">The house did not answer. Try again.</string>
+    <string name="problem_not_set_up_title">Connect your house</string>
+    <string name="problem_not_set_up_body">Pair the Hue Bridge (at home) and give access to Google Home (for away and for the speakers).</string>
+    <string name="problem_unreachable_title">The house cannot be reached</string>
+    <string name="problem_unreachable_body">The Hue Bridge does not answer on this network and Google Home could not be read. Check the connection.</string>
+    <string name="room_all_off">All off</string>
+    <plurals name="room_lights_on">
+        <item quantity="one">%d light on</item>
+        <item quantity="other">%d lights on</item>
+    </plurals>
+    <string name="scenes">Scenes</string>
+    <string name="unreachable">Not reachable</string>
+    <string name="media_title">Speakers and screens</string>
+    <string name="volume">Volume</string>
+    <string name="connections">Connections</string>
+    <string name="connections_body">Hue Bridge and Google Home</string>
+    <string name="hue_title">Hue Bridge</string>
+    <string name="hue_body">At home, Cehome talks to the bridge directly: fast, with scenes and changes shown at once.</string>
+    <string name="hue_paired">Paired with the bridge at %1$s.</string>
+    <string name="hue_search">Find the bridge</string>
+    <string name="hue_search_again">Find it again</string>
+    <string name="hue_forget">Forget</string>
+    <string name="hue_searching">Looking for the bridge on this network…</string>
+    <string name="hue_none_found">No bridge found. Is the phone on the home Wi‑Fi?</string>
+    <string name="hue_pair_with">Pair with %1$s</string>
+    <string name="hue_press_button">Press the round button on top of the bridge.</string>
+    <string name="hue_pair_failed">The button was not pressed in time. Try again.</string>
+    <string name="google_title">Google Home</string>
+    <string name="google_body">Away from home, the lights go through Google Home. The speakers, TVs and projectors always do.</string>
+    <string name="google_granted">Cehome can see and control your Google Home.</string>
+    <string name="google_grant">Give access to Google Home</string>
+    <string name="google_change">Change the access</string>
 </resources>

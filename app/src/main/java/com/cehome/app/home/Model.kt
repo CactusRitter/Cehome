@@ -1,0 +1,59 @@
+package com.cehome.app.home
+
+/** Where a light is controlled from: the Hue Bridge on the home network, or Google Home through Google's cloud. */
+enum class Source { HUE, GOOGLE }
+
+/** One light or plug. [level] is 0..1, null when it cannot be dimmed (a plug, an on/off light). */
+data class Light(
+    val id: String,
+    val name: String,
+    val on: Boolean,
+    val level: Float?,
+    val plug: Boolean,
+    val reachable: Boolean,
+    val source: Source,
+)
+
+data class Scene(val id: String, val name: String, val active: Boolean)
+
+/** A room of the house: its lights and, with the bridge, its Hue scenes and its group (on/off of the whole room). */
+data class Room(
+    val id: String,
+    val name: String,
+    val lights: List<Light>,
+    val scenes: List<Scene> = emptyList(),
+    /** The Hue grouped_light of the room; null through Google Home (the room is switched light by light). */
+    val groupId: String? = null,
+    val source: Source,
+) {
+    val anyOn: Boolean get() = lights.any { it.on && it.reachable }
+
+    /** The room's brightness: the mean of its dimmable lights that are on, null if none can be dimmed. */
+    val level: Float?
+        get() = lights.filter { it.level != null && it.on }.map { it.level!! }.takeIf { it.isNotEmpty() }?.average()?.toFloat()
+            ?: if (lights.any { it.level != null }) 0f else null
+}
+
+/** A speaker, a TV or a projector known to Google Home. [volume] is 0..1, null when it cannot be read or set. */
+data class Media(
+    val id: String,
+    val name: String,
+    val room: String?,
+    val online: Boolean,
+    val on: Boolean?,
+    val volume: Float?,
+    val playing: Boolean?,
+)
+
+/** What Cehome shows. */
+data class HomeState(
+    val rooms: List<Room> = emptyList(),
+    val media: List<Media> = emptyList(),
+    /** Where the lights come from right now; null while nothing is connected. */
+    val lightsFrom: Source? = null,
+    val loading: Boolean = true,
+    /** A short reason when the house cannot be reached (no bridge on this network and no Google Home access…). */
+    val problem: Problem? = null,
+)
+
+enum class Problem { NOT_SET_UP, UNREACHABLE }

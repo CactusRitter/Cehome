@@ -1,0 +1,2 @@
+## 0.1.0
+- Primera versión: las salas, luces, enchufes y escenas del puente de Hue en casa, Google Home fuera de casa y los altavoces.

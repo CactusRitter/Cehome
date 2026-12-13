@@ -1,0 +1,2 @@
+## 0.1.0
+- First version: the rooms, lights, plugs and scenes of the Hue Bridge at home, Google Home away from home, and the speakers.

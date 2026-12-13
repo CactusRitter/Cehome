@@ -18,3 +18,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Cehome"
 include(":app")
+apply(from = "CeKit/ce-kit-settings.gradle.kts")

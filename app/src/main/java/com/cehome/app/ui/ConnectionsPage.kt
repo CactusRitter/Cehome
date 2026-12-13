@@ -1,0 +1,124 @@
+package com.cehome.app.ui
+
+import android.os.Build
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.ce.kit.ui.AccentButton
+import com.ce.kit.ui.SoftButton
+import com.ce.kit.ui.glass.GlassProgressBar
+import com.ce.kit.ui.settings.SettingsCard
+import com.cehome.app.R
+import com.cehome.app.home.HomeRepository
+import com.cehome.app.hue.FoundBridge
+import com.google.home.PermissionsState
+import kotlinx.coroutines.launch
+
+private sealed interface HueStep {
+    data object Idle : HueStep
+    data object Searching : HueStep
+    data class Found(val bridges: List<FoundBridge>) : HueStep
+    data object NoneFound : HueStep
+    data class Pairing(val bridge: FoundBridge) : HueStep
+    data object PairFailed : HueStep
+}
+
+/** Where Cehome gets the house from: the Hue Bridge (at home) and Google Home (away and for the speakers). */
+@Composable
+fun ConnectionsPage(home: HomeRepository) {
+    val scope = rememberCoroutineScope()
+    var paired by remember { mutableStateOf(home.bridge.paired) }
+    var step by remember { mutableStateOf<HueStep>(HueStep.Idle) }
+
+    SettingsCard {
+        Text(stringResource(R.string.hue_title), style = MaterialTheme.typography.titleSmall)
+        Text(
+            if (paired) stringResource(R.string.hue_paired, home.bridge.ip.orEmpty()) else stringResource(R.string.hue_body),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        when (val s = step) {
+            HueStep.Searching -> {
+                Text(stringResource(R.string.hue_searching), style = MaterialTheme.typography.bodyMedium)
+                TimedProgress(8)
+            }
+            is HueStep.Found -> s.bridges.forEach { bridge ->
+                AccentButton(stringResource(R.string.hue_pair_with, bridge.ip), {
+                    step = HueStep.Pairing(bridge)
+                    scope.launch {
+                        val ok = home.bridge.pair(bridge.ip, Build.MODEL)
+                        paired = home.bridge.paired
+                        step = if (ok) HueStep.Idle else HueStep.PairFailed
+                        if (ok) home.refresh()
+                    }
+                })
+            }
+            HueStep.NoneFound -> Text(stringResource(R.string.hue_none_found), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+            is HueStep.Pairing -> {
+                Text(stringResource(R.string.hue_press_button), style = MaterialTheme.typography.bodyMedium)
+                TimedProgress(40)
+            }
+            HueStep.PairFailed -> Text(stringResource(R.string.hue_pair_failed), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+            HueStep.Idle -> {}
+        }
+        if (step !is HueStep.Searching && step !is HueStep.Pairing) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AccentButton(stringResource(if (paired) R.string.hue_search_again else R.string.hue_search), {
+                step = HueStep.Searching
+                scope.launch {
+                    val found = home.bridge.discover()
+                    step = if (found.isEmpty()) HueStep.NoneFound else HueStep.Found(found)
+                }
+            })
+            if (paired) SoftButton(stringResource(R.string.hue_forget), {
+                home.bridge.forget()
+                paired = false
+                step = HueStep.Idle
+                home.refresh()
+            })
+        }
+    }
+
+    val permission by home.google.permission.collectAsState(initial = PermissionsState.NOT_GRANTED)
+    var asking by remember { mutableStateOf(false) }
+    SettingsCard {
+        Text(stringResource(R.string.google_title), style = MaterialTheme.typography.titleSmall)
+        Text(
+            stringResource(if (permission == PermissionsState.GRANTED) R.string.google_granted else R.string.google_body),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (!asking) AccentButton(stringResource(if (permission == PermissionsState.GRANTED) R.string.google_change else R.string.google_grant), {
+            asking = true
+            scope.launch {
+                runCatching { home.google.requestAccess() }
+                asking = false
+                home.refresh()
+            }
+        })
+    }
+}
+
+/** The kit's progress bar filling up over [seconds] (searching for the bridge, waiting for its button). */
+@Composable
+private fun TimedProgress(seconds: Int) {
+    val fraction by androidx.compose.runtime.produceState(0f, seconds) {
+        val start = System.currentTimeMillis()
+        while (value < 1f) {
+            kotlinx.coroutines.delay(250)
+            value = ((System.currentTimeMillis() - start) / (seconds * 1000f)).coerceAtMost(1f)
+        }
+    }
+    GlassProgressBar(fraction, Modifier.fillMaxWidth())
+}
