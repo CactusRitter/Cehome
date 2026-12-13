@@ -3,6 +3,12 @@ package com.cehome.app.home
 /** Where a light is controlled from: the Hue Bridge on the home network, or Google Home through Google's cloud. */
 enum class Source { HUE, GOOGLE }
 
+/** A colour to give a light: a white of [White.mirek] (higher is warmer) or a point of the CIE xy plane. */
+sealed interface LightColor {
+    data class White(val mirek: Int) : LightColor
+    data class Xy(val x: Float, val y: Float) : LightColor
+}
+
 /** One light or plug. [level] is 0..1, null when it cannot be dimmed (a plug, an on/off light). */
 data class Light(
     val id: String,
@@ -14,6 +20,10 @@ data class Light(
     val source: Source,
     /** The bridge's archetype ("table_shade", "ceiling_round"…): chooses the icon. Empty through Google Home. */
     val kind: String = "",
+    /** What the light can do (only known through the bridge) and what it shows now. */
+    val whites: Boolean = false,
+    val colors: Boolean = false,
+    val color: LightColor? = null,
 )
 
 data class Scene(val id: String, val name: String, val active: Boolean)

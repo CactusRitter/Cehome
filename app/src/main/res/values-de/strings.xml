@@ -124,4 +124,20 @@
     <string name="favorite_remove">Aus Favoriten entfernen</string>
     <string name="routines_auto">Automatische Routinen</string>
     <string name="routine_no_steps">Noch leer</string>
+    <string name="color_and_temperature">Farbe und Farbtemperatur</string>
+    <string name="temperature">Farbtemperatur</string>
+    <string-array name="light_colors">
+        <item>Sehr warmes Weiß</item>
+        <item>Warmweiß</item>
+        <item>Neutralweiß</item>
+        <item>Kaltweiß</item>
+        <item>Rot</item>
+        <item>Orange</item>
+        <item>Gelb</item>
+        <item>Grün</item>
+        <item>Türkis</item>
+        <item>Blau</item>
+        <item>Lila</item>
+        <item>Pink</item>
+    </string-array>
 </resources>

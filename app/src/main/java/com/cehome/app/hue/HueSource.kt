@@ -1,6 +1,7 @@
 package com.cehome.app.hue
 
 import com.cehome.app.home.Light
+import com.cehome.app.home.LightColor
 import com.cehome.app.home.Room
 import com.cehome.app.home.Scene
 import com.cehome.app.home.Source
@@ -49,6 +50,9 @@ class HueSource(private val bridge: HueBridge) {
                         reachable = connectivity[device] != false,
                         source = Source.HUE,
                         kind = light.optJSONObject("metadata")?.optString("archetype").orEmpty(),
+                        whites = light.optJSONObject("color_temperature") != null,
+                        colors = light.optJSONObject("color") != null,
+                        color = colorOf(light),
                     )
                 }
                 .sortedBy { it.name.lowercase() }
@@ -63,6 +67,13 @@ class HueSource(private val bridge: HueBridge) {
                 source = Source.HUE,
             )
         }.filter { it.lights.isNotEmpty() }.sortedBy { it.name.lowercase() }
+    }
+
+    private fun colorOf(light: JSONObject): LightColor? {
+        val white = light.optJSONObject("color_temperature")
+        if (white != null && white.optBoolean("mirek_valid")) return LightColor.White(white.optInt("mirek"))
+        val xy = light.optJSONObject("color")?.optJSONObject("xy") ?: return null
+        return LightColor.Xy(xy.optDouble("x").toFloat(), xy.optDouble("y").toFloat())
     }
 
     /** Applies one event of the stream; returns true if something shown changed (or a full reload is needed: null). */
@@ -119,6 +130,19 @@ class HueSource(private val bridge: HueBridge) {
     suspend fun setGroupLevel(id: String, level: Float) = bridge.put("/clip/v2/resource/grouped_light/$id", levelBody(level))
 
     suspend fun recall(sceneId: String) = bridge.put("/clip/v2/resource/scene/$sceneId", JSONObject().put("recall", JSONObject().put("action", "active")))
+
+    suspend fun setColor(id: String, color: LightColor) = bridge.put("/clip/v2/resource/light/$id", colorBody(color))
+
+    suspend fun setGroupColor(id: String, color: LightColor) = bridge.put("/clip/v2/resource/grouped_light/$id", colorBody(color))
+
+    /** Choosing a colour also turns the light on; the bridge fits it into what each bulb can show. */
+    private fun colorBody(color: LightColor): JSONObject {
+        val body = JSONObject().put("on", JSONObject().put("on", true))
+        return when (color) {
+            is LightColor.White -> body.put("color_temperature", JSONObject().put("mirek", color.mirek))
+            is LightColor.Xy -> body.put("color", JSONObject().put("xy", JSONObject().put("x", color.x.toDouble()).put("y", color.y.toDouble())))
+        }
+    }
 
     /** Brightness 0 turns the light off; anything else turns it on at that brightness (Hue's minimum is about 1 %). */
     private fun levelBody(level: Float): JSONObject =

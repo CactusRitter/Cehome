@@ -119,6 +119,14 @@ fun DetailScreen(app: CehomeApp, key: String, onBack: () -> Unit) {
                 }
 
                 val room = state.rooms.firstOrNull { r -> r.id == id || r.lights.any { it.id == id } }
+                if (device.enabled && !speaker) {
+                    val lights = if (key.startsWith("r:")) room?.lights.orEmpty() else listOfNotNull(room?.lights?.firstOrNull { it.id == id })
+                    val whites = lights.any { it.whites }
+                    val colors = lights.any { it.colors }
+                    if (whites || colors) ColorCard(lights.filter { it.on }.map { it.color }.distinct().singleOrNull(), whites, colors) { color ->
+                        if (key.startsWith("r:")) room?.let { home.setRoomColor(it, color) } else lights.firstOrNull()?.let { home.setLightColor(it, color) }
+                    }
+                }
                 if (room != null && room.scenes.isNotEmpty()) {
                     Text(stringResource(R.string.scenes), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.titleSmall, color = onBackdrop(colors.onSurface))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -210,6 +210,18 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
         }
     }
 
+    /** Colour and temperature go through the bridge only. */
+    fun setLightColor(light: Light, color: LightColor) {
+        patchLight(light.id) { it.copy(on = true, color = color) }
+        send { hue.setColor(light.id, color) }
+    }
+
+    fun setRoomColor(room: Room, color: LightColor) {
+        val group = room.groupId ?: return
+        room.lights.forEach { l -> patchLight(l.id) { it.copy(on = true, color = color) } }
+        send { hue.setGroupColor(group, color) }
+    }
+
     fun recall(scene: Scene) = send { hue.recall(scene.id) }
 
     // --- The same commands, waited for (routines run them in order and need to know whether they worked) ---

@@ -10,5 +10,6 @@ Misma estructura que SmartThings, con el estilo Ce (cristal, resortes, acentos d
 
 ## Hecho (2026-12-13) y lo que falta
 Hecho: barra con etiquetas, cabecera, Inicio, Aparatos con pestañas, tarjetas, pantalla de detalle, rutinas en tarjetas.
-Falta: color y temperatura de color (preajustes y selector), temporizador y sueño, rutinas propias de ejecución manual, «+» para añadir.
+Color y temperatura: hechos con círculos (4 blancos, 8 colores), sin selector libre, por simplicidad (César: «no quiero que las cosas sean muy difíciles»).
+Falta: temporizador y sueño, rutinas propias de ejecución manual, «+» para añadir.
 Cambio respecto a lo anterior: el brillo ya no se cambia deslizando sobre la tarjeta (el gesto lateral cambia de sala); se cambia en la pantalla del aparato.

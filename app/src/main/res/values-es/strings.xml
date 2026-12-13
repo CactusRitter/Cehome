@@ -125,4 +125,20 @@
     <string name="favorite_remove">Quitar de favoritos</string>
     <string name="routines_auto">Rutinas automáticas</string>
     <string name="routine_no_steps">Sin pasos</string>
+    <string name="color_and_temperature">Color y temperatura</string>
+    <string name="temperature">Temperatura</string>
+    <string-array name="light_colors">
+        <item>Blanco muy cálido</item>
+        <item>Blanco cálido</item>
+        <item>Blanco neutro</item>
+        <item>Blanco frío</item>
+        <item>Rojo</item>
+        <item>Naranja</item>
+        <item>Amarillo</item>
+        <item>Verde</item>
+        <item>Turquesa</item>
+        <item>Azul</item>
+        <item>Morado</item>
+        <item>Rosa</item>
+    </string-array>
 </resources>
