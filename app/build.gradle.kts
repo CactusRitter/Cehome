@@ -16,6 +16,11 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+        // Spotify: the app's Client ID (not secret: Spotify uses PKCE). It lives in local.properties like Cemail's ids.
+        val localProps = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
+        buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"${localProps.getProperty("cehome.spotify.clientId", "")}\"")
+        // AppAuth brings Spotify's answer back to Cehome through this scheme (com.cehome.app://spotify).
+        manifestPlaceholders["appAuthRedirectScheme"] = "com.cehome.app"
     }
 
     // Firma propia: keystore/keystore.properties (fuera de git; copia en Drive: Ce Apps/Común).
@@ -62,6 +67,9 @@ android {
 
 dependencies {
     implementation(project(":kit"))
+    implementation(project(":kitauth"))
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.play.services.location)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)

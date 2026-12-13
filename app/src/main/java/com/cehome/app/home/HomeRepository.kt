@@ -78,6 +78,16 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
         refreshJob = scope.launch { load() }
     }
 
+    /** Reads the house now and waits for it (routines, which may run while Cehome is closed). */
+    suspend fun loadNow(): HomeState {
+        refreshJob?.cancel()
+        load()
+        return _state.value
+    }
+
+    /** Whether the bridge can be reached from here (the phone is on a Wi‑Fi or wired network and a bridge is paired). */
+    fun bridgeNearby(): Boolean = bridge.paired && onLocalNetwork()
+
     /**
      * Whether to read Google Home: only a clear "not granted" says no. Right after start the SDK first reports
      * "uninitialized" (wait for the real answer) and, on a slow connection, may say "unavailable": then try anyway.
@@ -111,6 +121,8 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
 
     /** The bridge can only answer over Wi‑Fi or Ethernet: on mobile data (away) it is not even tried. */
     private fun onLocalNetwork(): Boolean {
+        // The emulator reaches the home network through the PC (its own Wi‑Fi is fake): only for testing debug builds.
+        if (com.cehome.app.BuildConfig.DEBUG && android.os.Build.HARDWARE == "ranchu") return true
         val caps = connectivity.getNetworkCapabilities(connectivity.activeNetwork) ?: return false
         return caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)
     }
@@ -199,6 +211,15 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
     }
 
     fun recall(scene: Scene) = send { hue.recall(scene.id) }
+
+    // --- The same commands, waited for (routines run them in order and need to know whether they worked) ---
+
+    suspend fun switchRoom(room: Room, on: Boolean) {
+        if (room.groupId != null) hue.setGroup(room.groupId, on)
+        else room.lights.filter { it.reachable }.forEach { google.setOn(it.id, on) }
+    }
+
+    suspend fun recallScene(scene: Scene) = hue.recall(scene.id)
 
     fun setMediaOn(media: Media, on: Boolean) {
         _state.update { s -> s.copy(media = s.media.map { if (it.id == media.id) it.copy(on = on) else it }) }

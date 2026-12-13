@@ -59,3 +59,33 @@ val PaletteIcon: ImageVector by lazy {
 val DownloadIcon: ImageVector by lazy {
     pathIcon("Download", "M19,9h-4V3H9v6H5l7,7 7,-7zM5,18v2h14v-2H5z")
 }
+
+val PowerIcon: ImageVector by lazy {
+    pathIcon(
+        "PowerSettingsNew",
+        "M13,3h-2v10h2V3zM17.83,5.17l-1.42,1.42C17.99,7.86 19,9.81 19,12c0,3.87-3.13,7-7,7s-7,-3.13-7,-7c0,-2.19 1.01,-4.14 2.58,-5.42" +
+            "L6.17,5.17C4.23,6.82 3,9.26 3,12c0,4.97 4.03,9 9,9s9,-4.03 9,-9C21,9.26 19.77,6.82 17.83,5.17z",
+    )
+}
+
+val MusicIcon: ImageVector by lazy {
+    pathIcon("MusicNote", "M12,3v10.55c-0.59,-0.34-1.27,-0.55-2,-0.55c-2.21,0-4,1.79-4,4s1.79,4 4,4s4,-1.79 4,-4V7h4V3H12z")
+}
+
+val RoutineIcon: ImageVector by lazy {
+    pathIcon(
+        "AutoMode",
+        "M19.03,3.56c-1.67,-1.39-3.74,-2.3-6.03,-2.51v2.01c1.73,0.19 3.31,0.88 4.61,1.92L19.03,3.56zM11,3.06V1.05" +
+            "c-2.29,0.2-4.36,1.12-6.03,2.51l1.42,1.42C7.69,3.94 9.27,3.25 11,3.06zM4.98,6.39L3.56,4.97C2.17,6.64 1.26,8.71 1.05,11h2.01" +
+            "C3.25,9.27 3.94,7.69 4.98,6.39zM20.94,11h2.01c-0.21,-2.29-1.12,-4.36-2.51,-6.03l-1.42,1.42C20.06,7.69 20.75,9.27 20.94,11z" +
+            "M7,12l3.44,1.56L12,17l1.56,-3.44L17,12l-3.44,-1.56L12,7l-1.56,3.44L7,12zM12,21c-3.11,0-5.85,-1.59-7.46,-4H7v-2H1v6h2v-2.7" +
+            "c1.99,2.84 5.27,4.7 9,4.7c4.87,0 9,-3.17 10.44,-7.56l-1.96,-0.45C19.25,18.48 15.92,21 12,21z",
+    )
+}
+
+val PlayIcon: ImageVector by lazy { pathIcon("PlayArrow", "M8,5v14l11,-7z") }
+val PauseIcon: ImageVector by lazy { pathIcon("Pause", "M6,19h4V5H6v14zM14,5v14h4V5h-4z") }
+val NextIcon: ImageVector by lazy { pathIcon("SkipNext", "M6,18l8.5,-6L6,6v12zM16,6v12h2V6h-2z") }
+val PreviousIcon: ImageVector by lazy { pathIcon("SkipPrevious", "M6,6h2v12H6zM9.5,12l8.5,6V6z") }
+val PhoneIcon: ImageVector by lazy { pathIcon("Smartphone", "M17,1.01L7,1c-1.1,0-2,0.9-2,2v18c0,1.1 0.9,2 2,2h10c1.1,0 2,-0.9 2,-2V3c0,-1.1-0.9,-1.99-2,-1.99zM17,19H7V5h10v14z") }
+val PlaceIcon: ImageVector by lazy { pathIcon("Place", "M12,2C8.13,2 5,5.13 5,9c0,5.25 7,13 7,13s7,-7.75 7,-13c0,-3.87-3.13,-7-7,-7zM12,11.5c-1.38,0-2.5,-1.12-2.5,-2.5s1.12,-2.5 2.5,-2.5 2.5,1.12 2.5,2.5-1.12,2.5-2.5,2.5z") }

@@ -1,5 +1,7 @@
 package com.cehome.app
 
+import kotlinx.coroutines.launch
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -27,6 +29,7 @@ class MainActivity : ComponentActivity() {
         val app = application as CehomeApp
         // Google's access screens are shown from this activity.
         app.home.google.attach(this)
+        runRoutineFrom(intent)
         val repo = app.settings
         setContent {
             val settings by repo.state.collectAsStateWithLifecycle()
@@ -46,9 +49,26 @@ class MainActivity : ComponentActivity() {
                 var showSettings by rememberSaveable { mutableStateOf(false) }
                 AnimatedContent(showSettings, transitionSpec = { fadeIn(glassSpring()) togetherWith fadeOut(glassSpring()) }, label = "screen") { inSettings ->
                     if (inSettings) SettingsScreen(settings, repo, app.home, onBack = { showSettings = false })
-                    else HomeScreen(app.home, onSettings = { showSettings = true })
+                    else HomeScreen(app, onSettings = { showSettings = true })
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        runRoutineFrom(intent)
+    }
+
+    /** The notification "could not finish arriving/leaving home": with Cehome on screen, Google Home takes the orders. */
+    private fun runRoutineFrom(intent: android.content.Intent?) {
+        val name = intent?.getStringExtra(com.cehome.app.routines.RoutineRunner.EXTRA_RUN) ?: return
+        intent.removeExtra(com.cehome.app.routines.RoutineRunner.EXTRA_RUN)
+        val trigger = runCatching { com.cehome.app.routines.Trigger.valueOf(name) }.getOrNull() ?: return
+        val app = application as CehomeApp
+        app.appScope.launch {
+            kotlinx.coroutines.delay(1_000) // let the screen come up first: Google Home wants the app in front
+            com.cehome.app.routines.RoutineRunner.run(this@MainActivity, trigger, waitForHome = false)
         }
     }
 

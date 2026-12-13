@@ -1,32 +1,22 @@
 package com.cehome.app.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,49 +29,67 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.ce.kit.ui.AccentButton
-import com.ce.kit.ui.SectionTitle
 import com.ce.kit.ui.glass.GlassBackground
 import com.ce.kit.ui.glass.GlassPill
-import com.ce.kit.ui.glass.GlassSlider
-import com.ce.kit.ui.glass.GlassSwitch
 import com.ce.kit.ui.glass.PillIcon
+import com.ce.kit.ui.glass.glassSpring
 import com.ce.kit.ui.glass.onBackdrop
-import com.ce.kit.ui.springClickable
-import com.ce.kit.ui.settings.ChoiceChip
-import com.ce.kit.ui.settings.SettingsCard
-import com.ce.kit.ui.update.UpdateBanner
+import com.cehome.app.CehomeApp
 import com.cehome.app.R
-import com.cehome.app.home.HomeRepository
-import com.cehome.app.home.Light
-import com.cehome.app.home.Media
-import com.cehome.app.home.Problem
-import com.cehome.app.home.Room
 import com.cehome.app.home.Source
 import kotlinx.coroutines.delay
+import dev.chrisbanes.haze.hazeSource
 
-/** The house: one card per room (all its lights at once, then each light and its scenes) and the speakers and screens. */
+enum class Tab { HOUSE, MUSIC, ROUTINES }
+
+/**
+ * Where the tabs open their sheets: drawn last, above the floating bars. A tab sets the content (which reads the
+ * latest state by itself) and clears it with null when the sheet is gone.
+ */
+val LocalSheet = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.runtime.MutableState<(@Composable () -> Unit)?>> { error("no sheet host") }
+
+/** Space the floating bars take over the content (the content scrolls under them). */
+val TopBarSpace = 76.dp
+val BottomBarSpace = 96.dp
+
+/** Cehome's main screen: the house, the music and the routines, with a glass bar on top and a floating one below. */
 @Composable
-fun HomeScreen(home: HomeRepository, onSettings: () -> Unit) {
+fun HomeScreen(app: CehomeApp, onSettings: () -> Unit) {
+    val home = app.home
     val state by home.state.collectAsState()
+    var tab by rememberSaveable { mutableStateOf(Tab.HOUSE) }
     var failed by remember { mutableStateOf(false) }
     LaunchedEffect(home) { home.failures.collect { failed = true } }
     LaunchedEffect(failed) { if (failed) { delay(3_000); failed = false } }
 
-    GlassBackground {
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 8.dp)) {
-            GlassPill(Modifier.padding(horizontal = 12.dp).fillMaxWidth()) {
+    val sheet = remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
+    val haze = dev.chrisbanes.haze.rememberHazeState()
+    androidx.compose.runtime.CompositionLocalProvider(LocalSheet provides sheet, com.ce.kit.ui.glass.LocalHazeState provides haze) {
+    Box(Modifier.fillMaxSize()) {
+        // As in Cenotes: the background and the content are what the floating glass blurs (siblings, never ancestors).
+        GlassBackground(Modifier.hazeSource(haze, zIndex = com.ce.kit.ui.glass.GlassLayers.BACKGROUND)) {}
+        val padding = PaddingValues(start = 12.dp, end = 12.dp, top = TopBarSpace, bottom = BottomBarSpace)
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            AnimatedContent(tab, Modifier.fillMaxSize().hazeSource(haze, zIndex = com.ce.kit.ui.glass.GlassLayers.CONTENT), transitionSpec = { fadeIn(glassSpring()) togetherWith fadeOut(glassSpring()) }, label = "tab") { shown ->
+                when (shown) {
+                    Tab.HOUSE -> HouseTab(home, state, padding, onSettings)
+                    Tab.MUSIC -> MusicTab(app, padding)
+                    Tab.ROUTINES -> RoutinesTab(app, padding)
+                }
+            }
+            GlassPill(Modifier.padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth().align(Alignment.TopCenter)) {
                 Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
-                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium, color = onBackdrop(MaterialTheme.colorScheme.onSurface))
+                    Text(
+                        stringResource(when (tab) { Tab.HOUSE -> R.string.tab_house; Tab.MUSIC -> R.string.tab_music; Tab.ROUTINES -> R.string.tab_routines }),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = onBackdrop(MaterialTheme.colorScheme.onSurface),
+                    )
                     val where = when {
                         failed -> stringResource(R.string.command_failed)
+                        tab != Tab.HOUSE -> null
                         state.loading -> stringResource(R.string.loading)
                         state.lightsFrom == Source.HUE -> stringResource(R.string.source_hue)
                         state.lightsFrom == Source.GOOGLE -> stringResource(R.string.source_google)
@@ -95,119 +103,17 @@ fun HomeScreen(home: HomeRepository, onSettings: () -> Unit) {
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                PillIcon(Icons.Filled.Refresh, stringResource(R.string.refresh), home::refresh)
+                if (tab == Tab.HOUSE) PillIcon(Icons.Filled.Refresh, stringResource(R.string.refresh), home::refresh)
                 PillIcon(Icons.Filled.Settings, stringResource(R.string.settings), onSettings)
             }
-            LazyColumn(
-                Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                item(key = "update") { UpdateBanner() }
-                state.problem?.let { problem ->
-                    item(key = "problem") { ProblemCard(problem, onSettings, home::refresh) }
-                }
-                items(state.rooms, key = { "room:" + it.id }) { room -> RoomCard(room, home) }
-                if (state.media.isNotEmpty()) {
-                    item(key = "mediaTitle") { SectionTitle(stringResource(R.string.media_title)) }
-                    items(state.media, key = { "media:" + it.id }) { media -> MediaCard(media, home) }
-                }
+            // The floating tab bar (as SmartThings' new pill-shaped bar).
+            GlassPill(Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp)) {
+                PillIcon(Icons.Filled.Home, stringResource(R.string.tab_house), { tab = Tab.HOUSE }, selected = tab == Tab.HOUSE, width = 72.dp)
+                PillIcon(MusicIcon, stringResource(R.string.tab_music), { tab = Tab.MUSIC }, selected = tab == Tab.MUSIC, width = 72.dp)
+                PillIcon(RoutineIcon, stringResource(R.string.tab_routines), { tab = Tab.ROUTINES }, selected = tab == Tab.ROUTINES, width = 72.dp)
             }
         }
+        sheet.value?.invoke()
     }
-}
-
-@Composable
-private fun ProblemCard(problem: Problem, onSettings: () -> Unit, onRetry: () -> Unit) {
-    SettingsCard {
-        Text(
-            stringResource(if (problem == Problem.NOT_SET_UP) R.string.problem_not_set_up_title else R.string.problem_unreachable_title),
-            style = MaterialTheme.typography.titleSmall,
-        )
-        Text(
-            stringResource(if (problem == Problem.NOT_SET_UP) R.string.problem_not_set_up_body else R.string.problem_unreachable_body),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (problem == Problem.NOT_SET_UP) AccentButton(stringResource(R.string.connect), onSettings)
-        else AccentButton(stringResource(R.string.retry), onRetry)
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun RoomCard(room: Room, home: HomeRepository) {
-    var open by rememberSaveable(room.id) { mutableStateOf(false) }
-    SettingsCard {
-        Row(Modifier.fillMaxWidth().springClickable { open = !open }, verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(room.name, style = MaterialTheme.typography.titleMedium)
-                val on = room.lights.count { it.on && it.reachable }
-                Text(
-                    if (on == 0) stringResource(R.string.room_all_off) else pluralStringResource(R.plurals.room_lights_on, on, on),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            GlassSwitch(room.anyOn, { home.setRoom(room, it) }, Modifier.semantics { contentDescription = room.name })
-        }
-        room.level?.let { level -> GlassSlider(level, { home.setRoomLevel(room, it) }, Modifier.fillMaxWidth()) }
-        AnimatedVisibility(open, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                room.lights.forEach { light -> LightRow(light, home) }
-                if (room.scenes.isNotEmpty()) {
-                    Text(stringResource(R.string.scenes), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        room.scenes.forEach { scene -> ChoiceChip(scene.name, scene.active) { home.recall(scene) } }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DeviceRow(icon: ImageVector, name: String, detail: String?, checked: Boolean?, enabled: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, Modifier.size(22.dp), tint = if (checked == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        if (checked != null) GlassSwitch(checked, if (enabled) onChange else null, Modifier.semantics { contentDescription = name })
-    }
-}
-
-@Composable
-private fun LightRow(light: Light, home: HomeRepository) {
-    DeviceRow(
-        icon = if (light.plug) PlugIcon else LightIcon,
-        name = light.name,
-        detail = if (!light.reachable) stringResource(R.string.unreachable) else null,
-        checked = light.on,
-        enabled = light.reachable,
-    ) { home.setLight(light, it) }
-    if (light.level != null && light.on && light.reachable) {
-        GlassSlider(light.level, { home.setLightLevel(light, it) }, Modifier.fillMaxWidth().padding(start = 34.dp))
-    }
-}
-
-@Composable
-private fun MediaCard(media: Media, home: HomeRepository) {
-    SettingsCard {
-        DeviceRow(
-            icon = SpeakerIcon,
-            name = media.name,
-            // The Nest Audio are named after their room: the room is said only when it adds something.
-            detail = if (!media.online) stringResource(R.string.unreachable) else media.room?.takeIf { !it.equals(media.name, ignoreCase = true) },
-            checked = media.on,
-            enabled = media.online,
-        ) { home.setMediaOn(media, it) }
-        if (media.volume != null && media.online) Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(VolumeIcon, stringResource(R.string.volume), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.width(12.dp))
-            GlassSlider(media.volume, { home.setVolume(media, it) }, Modifier.weight(1f))
-        }
     }
 }

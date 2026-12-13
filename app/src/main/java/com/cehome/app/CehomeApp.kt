@@ -1,5 +1,7 @@
 package com.cehome.app
 
+import kotlinx.coroutines.launch
+
 import android.app.Application
 import com.cehome.app.data.SettingsRepository
 import com.cehome.app.home.HomeRepository
@@ -11,6 +13,7 @@ class CehomeApp : Application() {
     override fun onCreate() {
         super.onCreate()
         com.ce.kit.CeKit.init(this, com.ce.kit.CeAppConfig("Cehome", BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, "CactusRitter/Cehome"))
+        appScope.launch { com.cehome.app.routines.RoutineRunner.sync(this@CehomeApp) }
     }
 
     val settings: SettingsRepository by lazy { SettingsRepository(this) }
@@ -20,6 +23,12 @@ class CehomeApp : Application() {
 
     /** The house: Hue at home, Google Home away and for the speakers. */
     val home: HomeRepository by lazy { HomeRepository(this, appScope) }
+
+    /** Arriving and leaving home. */
+    val routines: com.cehome.app.routines.RoutineStore by lazy { com.cehome.app.routines.RoutineStore(this) }
+
+    /** The music (Spotify Connect: any speaker, the Nest Audio included). */
+    val spotify: com.cehome.app.spotify.Spotify by lazy { com.cehome.app.spotify.Spotify(this) }
 
     /** New versions published on GitHub (Settings → Updates and the notice at the top of the house). */
     val updates: com.ce.kit.update.Updates get() = com.ce.kit.CeKit.updates

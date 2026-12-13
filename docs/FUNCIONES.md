@@ -1,10 +1,13 @@
 # Funciones de Cehome
 | Función | Dónde | Notas |
 |---|---|---|
-| Casa: una tarjeta por sala (interruptor y brillo de toda la sala; al tocarla, cada luz/enchufe y sus escenas) | `ui/HomeScreen.kt` | Cambia al momento en pantalla y luego confirma la casa |
-| Altavoces y pantallas (encender, volumen) | `ui/HomeScreen.kt`, `google/GoogleHome.kt` | Los Nest Audio (llamados «Dormitorio» y «Salón»), el Surround Hub X y los proyectores |
+| Tres pestañas (Casa, Música, Rutinas) con barra flotante de cristal abajo; las hojas se abren por encima de todo | `ui/HomeScreen.kt` | Como la barra nueva de SmartThings |
+| Casa en cuadrícula: chips de salas arriba («Todas» o una), título de sala con botón de encender/apagar toda la sala (tocar el nombre: hoja con brillo), escenas solo al ver una sala, una baldosa por luz/enchufe | `ui/HouseTab.kt`, `ui/Tiles.kt`, `ui/Sheets.kt` | Baldosa como Google Home: tocar = encender/apagar; deslizar de lado = brillo (relleno detrás); mantener = hoja con interruptor y brillo |
+| Altavoces y pantallas (encender, volumen) | `ui/HouseTab.kt`, `google/GoogleHome.kt` | Los Nest Audio (llamados «Dormitorio» y «Salón»), el Surround Hub X y los proyectores |
 | Hue en casa: buscar el puente (mDNS y discovery.meethue.com), emparejar con el botón, olvidar | `hue/HueBridge.kt`, `ui/ConnectionsPage.kt` | Certificado fijado al emparejar; si el router cambia la IP, se vuelve a buscar |
 | Hue: salas, luces, enchufes, escenas y cambios al momento (event stream) | `hue/HueSource.kt` | Se reconecta mientras la app está abierta |
 | Google Home: dar acceso, leer la casa y mandar órdenes (encender, brillo, volumen) | `google/GoogleHome.kt` | Reintenta una vez |
 | Elegir de dónde vienen las luces (Hue si responde; si no, Google Home) | `home/HomeRepository.kt` | La barra de arriba dice «En casa» o «Fuera de casa» · Sin wifi ni se intenta el puente; al entrar o salir de la wifi con la app abierta se vuelve a leer la casa |
 | Ajustes: Conexiones, Apariencia, Actualizaciones, Diagnóstico | `ui/SettingsScreen.kt` | Apariencia, actualizaciones y diagnóstico son del kit |
+| Música con Spotify: conectar la cuenta (AppAuth + PKCE, sin secreto; tokens cifrados con `TokenStore` del kit), qué suena y dónde, anterior/pausa/siguiente, volumen, pasar la música a otro altavoz, tus listas | `spotify/`, `ui/MusicTab.kt` | Falta el Client ID: `cehome.spotify.clientId` en `local.properties` (app de desarrollador de César, Redirect URI `com.cehome.app://spotify`). Reproducir exige Premium |
+| Rutinas al llegar y al salir de casa: lugar de casa con la ubicación actual, círculo de 150 m (geofence de Google Play, como Cenotes), pasos: apagar todo, encender sala (con escena), apagar sala, poner una lista en un altavoz, pausar | `routines/`, `ui/RoutinesTab.kt` | Al llegar espera hasta 4 min a la wifi y va por el puente (funciona con la app cerrada). Al salir va por Google Home, que solo acepta órdenes con la app delante: si falla, notificación «toca para terminarla» |
