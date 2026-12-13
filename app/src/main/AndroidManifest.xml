@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- The Hue Bridge on the home network, Google Home, and GitHub for new versions of Cehome. -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -30,6 +31,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Where Spotify's sign-in comes back to: only gets a theme here (it is an AppCompat activity), AppAuth declares the rest. Same as Celander. -->
+        <activity
+            android:name="net.openid.appauth.RedirectUriReceiverActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Cehome.SignInReturn"
+            tools:node="merge" />
 
         <receiver android:name=".routines.HomeFenceReceiver" android:exported="false" />
         <receiver android:name=".routines.RoutineBootReceiver" android:exported="false">
