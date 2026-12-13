@@ -41,6 +41,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -147,7 +149,7 @@ private fun RoomCard(room: Room, home: HomeRepository) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            GlassSwitch(room.anyOn, { home.setRoom(room, it) })
+            GlassSwitch(room.anyOn, { home.setRoom(room, it) }, Modifier.semantics { contentDescription = room.name })
         }
         room.level?.let { level -> GlassSlider(level, { home.setRoomLevel(room, it) }, Modifier.fillMaxWidth()) }
         AnimatedVisibility(open, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
@@ -173,7 +175,7 @@ private fun DeviceRow(icon: ImageVector, name: String, detail: String?, checked:
             Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (checked != null) GlassSwitch(checked, if (enabled) onChange else null)
+        if (checked != null) GlassSwitch(checked, if (enabled) onChange else null, Modifier.semantics { contentDescription = name })
     }
 }
 
@@ -197,7 +199,8 @@ private fun MediaCard(media: Media, home: HomeRepository) {
         DeviceRow(
             icon = SpeakerIcon,
             name = media.name,
-            detail = if (!media.online) stringResource(R.string.unreachable) else media.room,
+            // The Nest Audio are named after their room: the room is said only when it adds something.
+            detail = if (!media.online) stringResource(R.string.unreachable) else media.room?.takeIf { !it.equals(media.name, ignoreCase = true) },
             checked = media.on,
             enabled = media.online,
         ) { home.setMediaOn(media, it) }

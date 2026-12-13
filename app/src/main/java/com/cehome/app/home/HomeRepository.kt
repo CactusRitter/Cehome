@@ -8,6 +8,7 @@ import com.cehome.app.hue.HueSource
 import com.google.home.PermissionsState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,7 +25,7 @@ import okhttp3.sse.EventSource
  * The house as Cehome shows it. Lights come from the Hue Bridge when it answers on this network (fast, with scenes and
  * live updates) and otherwise from Google Home (away from home); speakers, TVs and projectors always come from Google Home.
  */
-class HomeRepository(context: Context, private val scope: CoroutineScope) {
+class HomeRepository(private val context: Context, private val scope: CoroutineScope) {
     val bridge = HueBridge(context)
     private val hue = HueSource(bridge)
     val google = GoogleHome(context)
@@ -44,13 +45,32 @@ class HomeRepository(context: Context, private val scope: CoroutineScope) {
     fun start() {
         started = true
         refresh()
+        runCatching { connectivity.registerDefaultNetworkCallback(networkWatch) }
     }
 
     /** Cehome left the screen: stop listening (Android would cut the connection anyway). */
     fun stop() {
         started = false
+        runCatching { connectivity.unregisterNetworkCallback(networkWatch) }
         stream?.cancel()
         stream = null
+    }
+
+    private val connectivity = context.getSystemService(android.net.ConnectivityManager::class.java)
+    private var lastLocal: Boolean? = null
+
+    /** Arriving home (Wi‑Fi) or leaving it (mobile data) while Cehome is open: read the house again from the right place. */
+    private val networkWatch = object : android.net.ConnectivityManager.NetworkCallback() {
+        override fun onCapabilitiesChanged(network: android.net.Network, caps: android.net.NetworkCapabilities) = changed()
+        override fun onLost(network: android.net.Network) = changed()
+
+        private fun changed() {
+            val local = onLocalNetwork()
+            if (local == lastLocal) return
+            val first = lastLocal == null
+            lastLocal = local
+            if (!first) refresh()
+        }
     }
 
     fun refresh() {
@@ -58,14 +78,22 @@ class HomeRepository(context: Context, private val scope: CoroutineScope) {
         refreshJob = scope.launch { load() }
     }
 
+    /**
+     * Whether to read Google Home: only a clear "not granted" says no. Right after start the SDK first reports
+     * "uninitialized" (wait for the real answer) and, on a slow connection, may say "unavailable": then try anyway.
+     */
     private suspend fun googleGranted(): Boolean =
-        withTimeoutOrNull(5_000) { google.permission.first() } == PermissionsState.GRANTED
+        withTimeoutOrNull(15_000) { google.permission.first { it != PermissionsState.PERMISSIONS_STATE_UNINITIALIZED } } != PermissionsState.NOT_GRANTED
 
     private suspend fun load() {
         _state.update { it.copy(loading = true) }
-        val hueOk = bridge.paired && loadHue()
-        val granted = googleGranted()
-        val fromGoogle = if (granted) runCatching { google.load() }.onFailure { AppLog.e("Google Home", "load failed", it) }.getOrNull() else null
+        // Both at once: away from home the bridge can take seconds to fail, and Google Home is needed anyway for the speakers.
+        val googleJob = scope.async {
+            val granted = googleGranted()
+            granted to if (granted) runCatching { google.load() }.onFailure { AppLog.e("Google Home", "load failed", it) }.getOrNull() else null
+        }
+        val hueOk = bridge.paired && onLocalNetwork() && loadHue()
+        val (granted, fromGoogle) = googleJob.await()
         val rooms = if (hueOk) hue.rooms() else fromGoogle?.first.orEmpty()
         _state.value = HomeState(
             rooms = rooms,
@@ -79,6 +107,12 @@ class HomeRepository(context: Context, private val scope: CoroutineScope) {
             },
         )
         if (hueOk && started) listen()
+    }
+
+    /** The bridge can only answer over Wi‑Fi or Ethernet: on mobile data (away) it is not even tried. */
+    private fun onLocalNetwork(): Boolean {
+        val caps = connectivity.getNetworkCapabilities(connectivity.activeNetwork) ?: return false
+        return caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)
     }
 
     /** Reads the bridge; if it no longer answers at its address, looks for it again (the router may have moved it). */
@@ -98,8 +132,13 @@ class HomeRepository(context: Context, private val scope: CoroutineScope) {
             },
             onClosed = { error ->
                 if (error != null) AppLog.i("Hue", "Event stream closed: $error")
-                // Reconnect while Cehome is on screen (the bridge closes idle streams now and then).
-                if (started) scope.launch { delay(3_000); if (started && _state.value.lightsFrom == Source.HUE) listen() }
+                // While Cehome is on screen: a stream the bridge closed is simply reopened; one that failed (the phone left
+                // the home Wi‑Fi, the bridge went away) means reading the house again, which picks Google Home if needed.
+                if (started) scope.launch {
+                    delay(3_000)
+                    if (!started) return@launch
+                    if (error == null && _state.value.lightsFrom == Source.HUE) listen() else refresh()
+                }
             },
         )
     }
