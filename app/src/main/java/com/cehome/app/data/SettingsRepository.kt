@@ -25,6 +25,8 @@ data class AppSettings(
     override val transparency: Int = 65,
     /** Ask GitHub once or twice a day whether there is a newer Cehome. */
     val checkUpdates: Boolean = true,
+    /** Devices shown on "Inicio", in the order chosen ("l:", "r:" or "m:" + id). */
+    val favorites: List<String> = emptyList(),
 ) : CeAppearance {
     override val accentPalette: AccentPalette
         get() = customHue?.let { customPalette(it) } ?: accent.palette
@@ -39,7 +41,8 @@ class SettingsRepository(context: Context) {
 
     private fun read(): AppSettings {
         val c = CommonSettings.read(prefs, CommonKeys())
-        return AppSettings(c.accent, c.customHue, c.themeMode, c.themeStyle, c.skin, c.depth3d, c.transparency, c.checkUpdates)
+        return AppSettings(c.accent, c.customHue, c.themeMode, c.themeStyle, c.skin, c.depth3d, c.transparency, c.checkUpdates,
+            prefs.getString(KEY_FAVORITES, "").orEmpty().split("\n").filter { it.isNotEmpty() })
     }
 
     private fun save(edit: android.content.SharedPreferences.Editor.() -> Unit) {
@@ -55,6 +58,10 @@ class SettingsRepository(context: Context) {
     fun setDepth3d(value: Boolean) = save { putBoolean(KEY_DEPTH, value) }
     fun setTransparency(value: Int) = save { putInt(KEY_TRANSPARENCY, value) }
     fun setCheckUpdates(value: Boolean) = save { putBoolean(KEY_UPDATES, value) }
+    fun toggleFavorite(key: String) {
+        val now = _state.value.favorites
+        save { putString(KEY_FAVORITES, (if (key in now) now - key else now + key).joinToString("\n")) }
+    }
 
     /** The settings as typed JSON; keys that look like secrets are never included. */
     fun exportValues(): org.json.JSONObject = PrefsBackup.export(prefs)
@@ -68,5 +75,6 @@ class SettingsRepository(context: Context) {
         private const val KEY_DEPTH = "depth_3d"
         private const val KEY_TRANSPARENCY = "transparency"
         private const val KEY_UPDATES = "check_updates"
+        private const val KEY_FAVORITES = "favorites"
     }
 }

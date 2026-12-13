@@ -29,6 +29,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,6 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Box
+import com.ce.kit.ui.SectionTitle
 import com.ce.kit.ui.AccentButton
 import com.ce.kit.ui.SelectableChip
 import com.ce.kit.ui.SoftButton
@@ -65,6 +68,7 @@ fun RoutinesTab(app: CehomeApp, padding: PaddingValues) {
     val place by store.place.collectAsState()
     val scope = rememberCoroutineScope()
     val sheet = LocalSheet.current
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<Boolean?>(null) }
     var allowedBackground by remember { mutableStateOf(RoutineRunner.locationAllowed(context, background = true)) }
@@ -90,6 +94,20 @@ fun RoutinesTab(app: CehomeApp, padding: PaddingValues) {
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { SectionTitle(stringResource(R.string.routines_auto)) }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                routines.forEach { r ->
+                    Box(Modifier.weight(1f)) {
+                        RoutineTile(
+                            stringResource(if (r.trigger == Trigger.ARRIVE) R.string.routine_arrive else R.string.routine_leave),
+                            r.actions.map { actionText(it) }.joinToString().ifEmpty { stringResource(R.string.routine_no_steps) },
+                            selected = r.enabled,
+                        ) { selected = if (selected == r.trigger.name) null else r.trigger.name }
+                    }
+                }
+            }
+        }
         item {
             SettingsCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -116,6 +134,7 @@ fun RoutinesTab(app: CehomeApp, padding: PaddingValues) {
         }
         items(routines.size) { i ->
             val routine = routines[i]
+            if (routine.trigger.name != selected) return@items
             RoutineCard(
                 app, routine,
                 onEnabled = { on ->

@@ -48,10 +48,8 @@
     <string name="google_grant">Give access to Google Home</string>
     <string name="google_change">Change the access</string>
     <!-- Tabs -->
-    <string name="tab_house">House</string>
     <string name="tab_music">Music</string>
     <string name="tab_routines">Routines</string>
-    <string name="all_rooms">All</string>
     <string name="light_on">On</string>
     <string name="light_off">Off</string>
     <string name="light_on_level">%1$d %%</string>
@@ -112,4 +110,19 @@
     <string name="action_music_pause">Pause the music</string>
     <string name="room_turn_on">Turn on %1$s</string>
     <string name="room_turn_off">Turn off %1$s</string>
+    <!-- SmartThings-like layout -->
+    <string name="home_title">My home</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_devices">Devices</string>
+    <string name="tab_menu">Menu</string>
+    <string name="all_devices">All</string>
+    <string name="favorites">Favourites</string>
+    <string name="favorites_hint">Press and hold a device to add it to your favourites.</string>
+    <string name="lights_panel">Lights</string>
+    <string name="state_on">On</string>
+    <string name="state_off">Off</string>
+    <string name="favorite_add">Add to favourites</string>
+    <string name="favorite_remove">Remove from favourites</string>
+    <string name="routines_auto">Automatic routines</string>
+    <string name="routine_no_steps">No steps yet</string>
 </resources>

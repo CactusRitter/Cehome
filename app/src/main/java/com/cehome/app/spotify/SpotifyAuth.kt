@@ -1,5 +1,6 @@
 package com.cehome.app.spotify
 
+import com.ce.kit.log.AppLog
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -49,8 +50,13 @@ class SpotifyAuth(context: Context, private val clientId: String) {
 
     /** true once signed in. */
     suspend fun handleResult(data: Intent?): Boolean = withContext(Dispatchers.IO) {
-        val response = data?.let { AuthorizationResponse.fromIntent(it) } ?: return@withContext false
-        val token = runCatching { exchange(response.createTokenExchangeRequest()) }.getOrNull() ?: return@withContext false
+        val response = data?.let { AuthorizationResponse.fromIntent(it) } ?: run {
+            // Closed, refused or a Spotify error: the reason goes to the log.
+            AppLog.i("Music", "sign-in not completed: " + (data?.let { net.openid.appauth.AuthorizationException.fromIntent(it) }?.let { it.error ?: it.errorDescription } ?: "cancelled"))
+            return@withContext false
+        }
+        val token = runCatching { exchange(response.createTokenExchangeRequest()) }
+            .onFailure { AppLog.e("Music", "token exchange failed", it) }.getOrNull() ?: return@withContext false
         store.save(ACCOUNT, Tokens(token.refreshToken, token.accessToken, token.accessTokenExpirationTime ?: 0L))
         true
     }

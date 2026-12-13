@@ -89,3 +89,10 @@ val NextIcon: ImageVector by lazy { pathIcon("SkipNext", "M6,18l8.5,-6L6,6v12zM1
 val PreviousIcon: ImageVector by lazy { pathIcon("SkipPrevious", "M6,6h2v12H6zM9.5,12l8.5,6V6z") }
 val PhoneIcon: ImageVector by lazy { pathIcon("Smartphone", "M17,1.01L7,1c-1.1,0-2,0.9-2,2v18c0,1.1 0.9,2 2,2h10c1.1,0 2,-0.9 2,-2V3c0,-1.1-0.9,-1.99-2,-1.99zM17,19H7V5h10v14z") }
 val PlaceIcon: ImageVector by lazy { pathIcon("Place", "M12,2C8.13,2 5,5.13 5,9c0,5.25 7,13 7,13s7,-7.75 7,-13c0,-3.87-3.13,-7-7,-7zM12,11.5c-1.38,0-2.5,-1.12-2.5,-2.5s1.12,-2.5 2.5,-2.5 2.5,1.12 2.5,2.5-1.12,2.5-2.5,2.5z") }
+
+val CeilingIcon: ImageVector by lazy { pathIcon("Ceiling", "M11,3h2v7h-2zM3,16c0,-4 4,-6 9,-6s9,2 9,6zM9.5,17h5c0,1.6 -1.1,2.8 -2.5,2.8s-2.5,-1.2 -2.5,-2.8z") }
+val FloorLampIcon: ImageVector by lazy { pathIcon("FloorLamp", "M8,2h8l2,7H6zM11,9h2v11h-2zM7,20h10v2H7z") }
+val TableLampIcon: ImageVector by lazy { pathIcon("TableLamp", "M8,4h8l3,9H5zM11,13h2v6h-2zM8,19h8v2H8z") }
+val StripIcon: ImageVector by lazy { pathIcon("Strip", "M3,4h18v4H3zM3,16h18v4H3zM19,8v3L5,16v-3z") }
+val LightGroupIcon: ImageVector by lazy { pathIcon("LightGroup", "M7,4a4.8,4.8 0 0,0 -2.5,8.9V15h5v-2.1A4.8,4.8 0 0,0 7,4zM4.5,16.5h5v2h-5zM17,4a4.8,4.8 0 0,0 -2.5,8.9V15h5v-2.1A4.8,4.8 0 0,0 17,4zM14.5,16.5h5v2h-5z") }
+val DevicesIcon: ImageVector by lazy { pathIcon("Dashboard", "M3,3h18v7H3zM3,13h8v8H3zM13,13h8v8h-8z") }

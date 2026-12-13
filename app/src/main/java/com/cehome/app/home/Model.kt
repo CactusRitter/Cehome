@@ -12,6 +12,8 @@ data class Light(
     val plug: Boolean,
     val reachable: Boolean,
     val source: Source,
+    /** The bridge's archetype ("table_shade", "ceiling_round"…): chooses the icon. Empty through Google Home. */
+    val kind: String = "",
 )
 
 data class Scene(val id: String, val name: String, val active: Boolean)

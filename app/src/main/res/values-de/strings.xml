@@ -47,10 +47,8 @@
     <string name="google_grant">Google Home freigeben</string>
     <string name="google_change">Freigabe ändern</string>
     <!-- Tabs -->
-    <string name="tab_house">Zuhause</string>
     <string name="tab_music">Musik</string>
     <string name="tab_routines">Routinen</string>
-    <string name="all_rooms">Alle</string>
     <string name="light_on">An</string>
     <string name="light_off">Aus</string>
     <string name="light_on_level">%1$d %%</string>
@@ -111,4 +109,19 @@
     <string name="action_music_pause">Musik pausieren</string>
     <string name="room_turn_on">%1$s einschalten</string>
     <string name="room_turn_off">%1$s ausschalten</string>
+    <!-- SmartThings-like layout -->
+    <string name="home_title">Mein Zuhause</string>
+    <string name="tab_home">Start</string>
+    <string name="tab_devices">Geräte</string>
+    <string name="tab_menu">Menü</string>
+    <string name="all_devices">Alle</string>
+    <string name="favorites">Favoriten</string>
+    <string name="favorites_hint">Halte ein Gerät gedrückt, um es zu den Favoriten hinzuzufügen.</string>
+    <string name="lights_panel">Lichter</string>
+    <string name="state_on">An</string>
+    <string name="state_off">Aus</string>
+    <string name="favorite_add">Zu Favoriten hinzufügen</string>
+    <string name="favorite_remove">Aus Favoriten entfernen</string>
+    <string name="routines_auto">Automatische Routinen</string>
+    <string name="routine_no_steps">Noch leer</string>
 </resources>

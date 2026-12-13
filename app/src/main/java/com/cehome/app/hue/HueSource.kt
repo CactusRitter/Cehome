@@ -48,6 +48,7 @@ class HueSource(private val bridge: HueBridge) {
                         plug = light.optJSONObject("metadata")?.optString("archetype") == "plug" || light.optJSONObject("dimming") == null,
                         reachable = connectivity[device] != false,
                         source = Source.HUE,
+                        kind = light.optJSONObject("metadata")?.optString("archetype").orEmpty(),
                     )
                 }
                 .sortedBy { it.name.lowercase() }
