@@ -141,4 +141,16 @@
         <item>Purple</item>
         <item>Pink</item>
     </string-array>
+    <string name="routines_manual">Manual routines</string>
+    <string name="routines_manual_hint">Tap + to make your own, such as \"Good night\", and run it with one tap.</string>
+    <string name="routine_new">New routine</string>
+    <string name="routine_name_hint">Name</string>
+    <string name="routine_delete">Delete routine</string>
+    <string name="routine_delete_title">Delete %1$s?</string>
+    <string name="routine_delete_body">Its steps are removed.</string>
+    <string name="timer_title">Turn off in</string>
+    <string name="timer_minutes">%1$d min</string>
+    <string name="timer_hours">%1$d h</string>
+    <string name="timer_ends">Turns off at %1$s</string>
+    <string name="timer_cancel">Cancel timer</string>
 </resources>

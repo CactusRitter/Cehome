@@ -140,4 +140,16 @@
         <item>Lila</item>
         <item>Pink</item>
     </string-array>
+    <string name="routines_manual">Manuell</string>
+    <string name="routines_manual_hint">Tippe auf +, um eigene zu erstellen, zum Beispiel „Gute Nacht“, und sie mit einem Tipp auszuführen.</string>
+    <string name="routine_new">Neue Routine</string>
+    <string name="routine_name_hint">Name</string>
+    <string name="routine_delete">Routine löschen</string>
+    <string name="routine_delete_title">%1$s löschen?</string>
+    <string name="routine_delete_body">Die Schritte werden entfernt.</string>
+    <string name="timer_title">Ausschalten in</string>
+    <string name="timer_minutes">%1$d Min.</string>
+    <string name="timer_hours">%1$d Std.</string>
+    <string name="timer_ends">Geht um %1$s aus</string>
+    <string name="timer_cancel">Timer abbrechen</string>
 </resources>

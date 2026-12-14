@@ -5,6 +5,7 @@ import com.ce.kit.log.AppLog
 import com.cehome.app.google.GoogleHome
 import com.cehome.app.hue.HueBridge
 import com.cehome.app.hue.HueSource
+import com.cehome.app.hue.HueTimer
 import com.google.home.PermissionsState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -223,6 +224,13 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
     }
 
     fun recall(scene: Scene) = send { hue.recall(scene.id) }
+
+    /** The bridge's "turn off in…" timer of a light or a room's group (at home only). */
+    suspend fun timer(id: String): HueTimer? = runCatching { hue.timer(id) }.onFailure { AppLog.e("Timer", "could not read", it) }.getOrNull()
+
+    /** Sets, changes or cancels (null) that timer; false if the bridge refused. */
+    suspend fun setTimer(id: String, minutes: Int?): Boolean =
+        runCatching { hue.setTimer(id, minutes) }.onFailure { AppLog.e("Timer", "could not set", it) }.isSuccess
 
     // --- The same commands, waited for (routines run them in order and need to know whether they worked) ---
 

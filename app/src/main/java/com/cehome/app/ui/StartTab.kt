@@ -21,6 +21,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,7 +48,7 @@ import com.cehome.app.R
 import com.cehome.app.home.HomeState
 import com.cehome.app.home.Problem
 import com.cehome.app.routines.RoutineRunner
-import com.cehome.app.routines.Trigger
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** "Inicio": how many lights are on, the favourites and the routines that can be run with a tap. */
@@ -57,6 +60,8 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
     val routines by app.routines.routines.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    // The routine just tapped: null while it runs, then whether every step worked.
+    var ran by remember { mutableStateOf<Pair<String, Boolean?>?>(null) }
     val all = state.devices()
     val chosen = settings.favorites.mapNotNull { key -> all.firstOrNull { it.key == key } }
     // Until a favourite is chosen, the rooms stand in for them.
@@ -89,11 +94,27 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
         }
         val runnable = routines.filter { it.actions.isNotEmpty() }
         if (runnable.isNotEmpty()) item(key = "routTitle", span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.tab_routines)) }
-        items(runnable, key = { "rt:" + it.trigger.name }) { routine ->
+        items(runnable, key = { "rt:" + it.id }) { routine ->
+            val status = ran?.takeIf { it.first == routine.id }
             RoutineTile(
-                stringResource(if (routine.trigger == Trigger.ARRIVE) R.string.routine_arrive else R.string.routine_leave),
-                stringResource(R.string.routine_run_now),
-            ) { scope.launch { RoutineRunner.run(context, routine.trigger, waitForHome = false) } }
+                routineName(routine),
+                stringResource(
+                    when {
+                        status == null -> R.string.routine_run_now
+                        status.second == null -> R.string.routines_running
+                        status.second == true -> R.string.routine_done
+                        else -> R.string.routine_incomplete
+                    },
+                ),
+                selected = status != null,
+            ) {
+                ran = routine.id to null
+                scope.launch {
+                    ran = routine.id to RoutineRunner.run(context, routine.id, waitForHome = false)
+                    delay(3_000)
+                    ran = null
+                }
+            }
         }
     }
 }

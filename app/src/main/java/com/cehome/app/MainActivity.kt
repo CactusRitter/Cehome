@@ -68,7 +68,7 @@ class MainActivity : ComponentActivity() {
         val app = application as CehomeApp
         app.appScope.launch {
             kotlinx.coroutines.delay(1_000) // let the screen come up first: Google Home wants the app in front
-            com.cehome.app.routines.RoutineRunner.run(this@MainActivity, trigger, waitForHome = false)
+            com.cehome.app.routines.RoutineRunner.run(this@MainActivity, trigger.name, waitForHome = false)
         }
     }
 

@@ -87,6 +87,21 @@ class HueBridge(context: Context) {
         }
     }
 
+    /**
+     * The older API (v1), for what v2 does not offer (timers). It answers 200 also when it refuses, with an "error" inside.
+     */
+    suspend fun v1(method: String, path: String, body: JSONObject? = null): String = withContext(Dispatchers.IO) {
+        val request = Request.Builder().url("https://$ip/api/${appKey.orEmpty()}$path").method(method, body?.toString()?.toRequestBody(JSON)).build()
+        http.newCall(request).execute().use { r ->
+            val answer = r.body.string()
+            if (!r.isSuccessful || answer.startsWith("[{\"error\"")) throw HueException(r.code)
+            answer
+        }
+    }
+
+    /** The address a schedule's command needs, key included. */
+    fun v1Address(path: String) = "/api/${appKey.orEmpty()}$path"
+
     // --- Finding the bridge ---
 
     /** Bridges announced on this network (mDNS), then Philips' discovery service if none answers. */

@@ -11,5 +11,6 @@ Misma estructura que SmartThings, con el estilo Ce (cristal, resortes, acentos d
 ## Hecho (2026-12-13) y lo que falta
 Hecho: barra con etiquetas, cabecera, Inicio, Aparatos con pestañas, tarjetas, pantalla de detalle, rutinas en tarjetas.
 Color y temperatura: hechos con círculos (4 blancos, 8 colores), sin selector libre, por simplicidad (César: «no quiero que las cosas sean muy difíciles»).
-Falta: temporizador y sueño, rutinas propias de ejecución manual, «+» para añadir.
+Hechos (2026-12-14): temporizador «Apagar en» (con apagado suave; no hay modo de sueño aparte), rutinas propias de ejecución manual y «+» en Rutinas para crearlas.
+No se hará en Cehome: añadir aparatos nuevos (se hace en la app de Hue o de Google Home).
 Cambio respecto a lo anterior: el brillo ya no se cambia deslizando sobre la tarjeta (el gesto lateral cambia de sala); se cambia en la pantalla del aparato.

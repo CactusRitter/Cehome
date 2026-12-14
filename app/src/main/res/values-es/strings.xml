@@ -141,4 +141,16 @@
         <item>Morado</item>
         <item>Rosa</item>
     </string-array>
+    <string name="routines_manual">De ejecución manual</string>
+    <string name="routines_manual_hint">Toca + para crear las tuyas, por ejemplo «Buenas noches», y ejecutarlas con un toque.</string>
+    <string name="routine_new">Nueva rutina</string>
+    <string name="routine_name_hint">Nombre</string>
+    <string name="routine_delete">Borrar rutina</string>
+    <string name="routine_delete_title">¿Borrar %1$s?</string>
+    <string name="routine_delete_body">Se quitan sus pasos.</string>
+    <string name="timer_title">Apagar en</string>
+    <string name="timer_minutes">%1$d min</string>
+    <string name="timer_hours">%1$d h</string>
+    <string name="timer_ends">Se apaga a las %1$s</string>
+    <string name="timer_cancel">Cancelar temporizador</string>
 </resources>

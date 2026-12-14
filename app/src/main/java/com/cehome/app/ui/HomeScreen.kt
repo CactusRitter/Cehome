@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Refresh
@@ -66,6 +67,8 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit) {
     val home = app.home
     val state by home.state.collectAsState()
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
+    // The routine whose steps are shown in "Rutinas" (here because "+", up in the header, opens the new one).
+    var openRoutine by rememberSaveable { mutableStateOf<String?>(null) }
     var failed by remember { mutableStateOf(false) }
     LaunchedEffect(home) { home.failures.collect { failed = true } }
     LaunchedEffect(failed) { if (failed) { delay(3_000); failed = false } }
@@ -104,13 +107,16 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit) {
                             )
                         }
                         if (tab == Tab.HOME || tab == Tab.DEVICES) GlassIconButton(Icons.Filled.Refresh, stringResource(R.string.refresh), home::refresh)
+                        if (tab == Tab.ROUTINES) GlassIconButton(Icons.Filled.Add, stringResource(R.string.routine_new), {
+                            sheet.value = { NewRoutineDialog(app, onDismiss = { sheet.value = null }) { id -> openRoutine = id; sheet.value = null } }
+                        })
                     }
                     AnimatedContent(tab, Modifier.weight(1f).hazeSource(haze, zIndex = com.ce.kit.ui.glass.GlassLayers.CONTENT), transitionSpec = { fadeIn(glassSpring()) togetherWith fadeOut(glassSpring()) }, label = "tab") { shown ->
                         when (shown) {
                             Tab.HOME -> StartTab(app, state, padding, onDevices = { tab = Tab.DEVICES }, onSettings = onSettings)
                             Tab.DEVICES -> DevicesTab(home, state, padding, app.settings::toggleFavorite)
                             Tab.MUSIC -> MusicTab(app, padding)
-                            Tab.ROUTINES -> RoutinesTab(app, padding)
+                            Tab.ROUTINES -> RoutinesTab(app, padding, openRoutine) { openRoutine = it }
                         }
                     }
                 }

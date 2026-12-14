@@ -135,6 +135,36 @@ class HueSource(private val bridge: HueBridge) {
 
     suspend fun setGroupColor(id: String, color: LightColor) = bridge.put("/clip/v2/resource/grouped_light/$id", colorBody(color))
 
+    // --- "Turn off in…": a schedule of the bridge, named after what it turns off ---
+
+    /** The v1 path of a light or grouped_light ("/lights/4", "/groups/1"), needed by the bridge's schedules. */
+    private fun oldPath(id: String): String? = synchronized(resources) { resources[id]?.optString("id_v1")?.takeIf { it.isNotEmpty() } }
+
+    private fun timerName(path: String) = "Cehome $path"
+
+    /** The timer running for [id], if any. */
+    suspend fun timer(id: String): HueTimer? {
+        val name = timerName(oldPath(id) ?: return null)
+        val all = JSONObject(bridge.v1("GET", "/schedules"))
+        return all.keys().asSequence().mapNotNull { key ->
+            val s = all.getJSONObject(key)
+            if (s.optString("name") != name) return@mapNotNull null
+            HueTimer.endsAt(s.optString("starttime"), s.optString("localtime"))?.let { HueTimer(key, it) }
+        }.firstOrNull()
+    }
+
+    /** Turns [id] off in [minutes] (fading out over half a minute), replacing its timer; null just cancels it. */
+    suspend fun setTimer(id: String, minutes: Int?) {
+        val path = oldPath(id) ?: throw HueException(404)
+        timer(id)?.let { bridge.v1("DELETE", "/schedules/${it.id}") }
+        if (minutes == null) return
+        val command = JSONObject()
+            .put("address", bridge.v1Address(path + if (path.startsWith("/groups/")) "/action" else "/state"))
+            .put("method", "PUT")
+            .put("body", JSONObject().put("on", false).put("transitiontime", 300))
+        bridge.v1("POST", "/schedules", JSONObject().put("name", timerName(path)).put("command", command).put("localtime", HueTimer.duration(minutes)).put("autodelete", true))
+    }
+
     /** Choosing a colour also turns the light on; the bridge fits it into what each bulb can show. */
     private fun colorBody(color: LightColor): JSONObject {
         val body = JSONObject().put("on", JSONObject().put("on", true))

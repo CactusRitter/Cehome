@@ -21,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,7 +30,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Box
 import com.ce.kit.ui.SectionTitle
 import com.ce.kit.ui.AccentButton
+import com.ce.kit.ui.GlassDialog
+import com.ce.kit.ui.GlassTextField
 import com.ce.kit.ui.SelectableChip
 import com.ce.kit.ui.SoftButton
 import com.ce.kit.ui.GlassSheet
@@ -61,16 +63,16 @@ import kotlinx.coroutines.launch
 
 /** Arriving home and leaving home: what Cehome does by itself, and where home is. */
 @Composable
-fun RoutinesTab(app: CehomeApp, padding: PaddingValues) {
+fun RoutinesTab(app: CehomeApp, padding: PaddingValues, open: String?, onOpen: (String?) -> Unit) {
     val context = LocalContext.current
     val store = app.routines
     val routines by store.routines.collectAsState()
     val place by store.place.collectAsState()
     val scope = rememberCoroutineScope()
     val sheet = LocalSheet.current
-    var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
-    var result by remember { mutableStateOf<Boolean?>(null) }
+    // The routine tried last and how it went (null while it runs).
+    var result by remember { mutableStateOf<Pair<String, Boolean?>?>(null) }
     var allowedBackground by remember { mutableStateOf(RoutineRunner.locationAllowed(context, background = true)) }
 
     fun changed() = scope.launch { RoutineRunner.sync(context) }
@@ -93,21 +95,88 @@ fun RoutinesTab(app: CehomeApp, padding: PaddingValues) {
     }
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { SectionTitle(stringResource(R.string.routines_auto)) }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                routines.forEach { r ->
-                    Box(Modifier.weight(1f)) {
-                        RoutineTile(
-                            stringResource(if (r.trigger == Trigger.ARRIVE) R.string.routine_arrive else R.string.routine_leave),
-                            r.actions.map { actionText(it) }.joinToString().ifEmpty { stringResource(R.string.routine_no_steps) },
-                            selected = r.enabled,
-                        ) { selected = if (selected == r.trigger.name) null else r.trigger.name }
+    @Composable
+    fun Editor(routine: Routine) {
+        RoutineCard(
+            routine,
+            status = result?.takeIf { it.first == routine.id },
+            onEnabled = { on ->
+                store.save(routine.copy(enabled = on))
+                if (on && !com.ce.kit.notify.Notifications.permissionGranted(context)) notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                changed()
+            },
+            onRemove = { action -> store.save(routine.copy(actions = routine.actions - action)); changed() },
+            onAdd = {
+                val id = routine.id
+                sheet.value = {
+                    AddActionSheet(app, onDismiss = { sheet.value = null }) { action ->
+                        store.routine(id)?.let { store.save(it.copy(actions = it.actions + action)) }
+                        changed()
+                        sheet.value = null
                     }
+                }
+            },
+            onRun = {
+                result = routine.id to null
+                scope.launch { result = routine.id to RoutineRunner.run(context, routine.id, waitForHome = false) }
+            },
+            onDelete = {
+                val id = routine.id
+                val name = routine.name
+                sheet.value = {
+                    GlassDialog(
+                        visible = true,
+                        title = stringResource(R.string.routine_delete_title, name),
+                        message = stringResource(R.string.routine_delete_body),
+                        confirmLabel = stringResource(R.string.remove),
+                        onConfirm = { store.delete(id); onOpen(null); sheet.value = null },
+                        onDismiss = { sheet.value = null },
+                        destructive = true,
+                    )
+                }
+            },
+        )
+    }
+
+    @Composable
+    fun Tiles(list: List<Routine>) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            list.chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    pair.forEach { r ->
+                        Box(Modifier.weight(1f)) {
+                            RoutineTile(
+                                routineName(r),
+                                r.actions.map { actionText(it) }.joinToString().ifEmpty { stringResource(R.string.routine_no_steps) },
+                                // Automatic ones light up while they are on; a manual one while its steps are open.
+                                selected = if (r.trigger == Trigger.MANUAL) open == r.id else r.enabled,
+                            ) { onOpen(if (open == r.id) null else r.id) }
+                        }
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
+    }
+
+    val manual = routines.filter { it.trigger == Trigger.MANUAL }
+    val automatic = routines.filter { it.trigger != Trigger.MANUAL }
+
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { SectionTitle(stringResource(R.string.routines_manual)) }
+        item {
+            if (manual.isEmpty()) Text(
+                stringResource(R.string.routines_manual_hint),
+                Modifier.padding(horizontal = 8.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            ) else Tiles(manual)
+        }
+        manual.firstOrNull { it.id == open }?.let { r -> item(key = "edit:" + r.id) { Editor(r) } }
+
+        item { SectionTitle(stringResource(R.string.routines_auto)) }
+        item { Tiles(automatic) }
+        automatic.firstOrNull { it.id == open }?.let { r -> item(key = "edit:" + r.id) { Editor(r) } }
         item {
             SettingsCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -132,31 +201,6 @@ fun RoutinesTab(app: CehomeApp, padding: PaddingValues) {
                 }
             }
         }
-        items(routines.size) { i ->
-            val routine = routines[i]
-            if (routine.trigger.name != selected) return@items
-            RoutineCard(
-                app, routine,
-                onEnabled = { on ->
-                    store.save(routine.copy(enabled = on))
-                    if (on && !com.ce.kit.notify.Notifications.permissionGranted(context)) notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    changed()
-                },
-                onRemove = { action -> store.save(routine.copy(actions = routine.actions - action)); changed() },
-                onAdd = {
-                    val trigger = routine.trigger
-                    sheet.value = {
-                        AddActionSheet(app, onDismiss = { sheet.value = null }) { action ->
-                            val current = store.routine(trigger)
-                            store.save(current.copy(actions = current.actions + action))
-                            changed()
-                            sheet.value = null
-                        }
-                    }
-                },
-                onRun = { scope.launch { busy = true; result = RoutineRunner.run(context, routine.trigger, waitForHome = false); busy = false } },
-            )
-        }
         item {
             Text(
                 stringResource(R.string.routines_note),
@@ -165,25 +209,54 @@ fun RoutinesTab(app: CehomeApp, padding: PaddingValues) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        result?.let { ok ->
-            item { Text(stringResource(if (ok) R.string.routine_done else R.string.routine_incomplete), Modifier.padding(horizontal = 8.dp), color = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error) }
-        }
     }
+}
 
+/** The name of a new manual routine; [onCreated] receives its id, to open it and add its steps. */
+@Composable
+fun NewRoutineDialog(app: CehomeApp, onDismiss: () -> Unit, onCreated: (String) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    GlassDialog(
+        visible = true,
+        title = stringResource(R.string.routine_new),
+        message = "",
+        confirmLabel = stringResource(R.string.add),
+        onConfirm = {
+            val routine = Routine(Trigger.MANUAL, id = "m" + System.currentTimeMillis(), name = name.trim())
+            app.routines.save(routine)
+            onCreated(routine.id)
+        },
+        onDismiss = onDismiss,
+        confirmEnabled = name.isNotBlank(),
+    ) {
+        GlassTextField(name, { name = it }, placeholder = stringResource(R.string.routine_name_hint), singleLine = true)
+    }
 }
 
 @Composable
-private fun RoutineCard(app: CehomeApp, routine: Routine, onEnabled: (Boolean) -> Unit, onRemove: (Action) -> Unit, onAdd: () -> Unit, onRun: () -> Unit) {
+fun routineName(routine: Routine): String = when (routine.trigger) {
+    Trigger.ARRIVE -> stringResource(R.string.routine_arrive)
+    Trigger.LEAVE -> stringResource(R.string.routine_leave)
+    Trigger.MANUAL -> routine.name
+}
+
+@Composable
+private fun RoutineCard(
+    routine: Routine,
+    status: Pair<String, Boolean?>?,
+    onEnabled: (Boolean) -> Unit,
+    onRemove: (Action) -> Unit,
+    onAdd: () -> Unit,
+    onRun: () -> Unit,
+    onDelete: () -> Unit,
+) {
     SettingsCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconBubble(40.dp) { Icon(RoutineIcon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer) }
             Spacer(Modifier.width(12.dp))
-            Text(
-                stringResource(if (routine.trigger == Trigger.ARRIVE) R.string.routine_arrive else R.string.routine_leave),
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            GlassSwitch(routine.enabled, onEnabled)
+            Text(routineName(routine), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            if (routine.trigger == Trigger.MANUAL) GlassIconButton(Icons.Filled.Delete, stringResource(R.string.routine_delete), onDelete)
+            else GlassSwitch(routine.enabled, onEnabled)
         }
         if (routine.actions.isEmpty()) Text(stringResource(R.string.routine_empty), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         routine.actions.forEach { action ->
@@ -196,6 +269,17 @@ private fun RoutineCard(app: CehomeApp, routine: Routine, onEnabled: (Boolean) -
             SoftButton(stringResource(R.string.routine_add), onAdd)
             if (routine.actions.isNotEmpty()) SoftButton(stringResource(R.string.routine_run_now), onRun)
         }
+        if (status != null) Text(
+            stringResource(
+                when (status.second) {
+                    null -> R.string.routines_running
+                    true -> R.string.routine_done
+                    false -> R.string.routine_incomplete
+                },
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (status.second == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+        )
     }
 }
 

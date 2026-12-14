@@ -41,10 +41,10 @@ object RoutineRunner {
     const val CHANNEL = "routines"
     const val EXTRA_RUN = "run_routine"
 
-    /** Runs [trigger]'s routine now; returns true if every step worked. */
-    suspend fun run(context: Context, trigger: Trigger, waitForHome: Boolean): Boolean {
+    /** Runs the routine [id] now; returns true if every step worked. */
+    suspend fun run(context: Context, id: String, waitForHome: Boolean): Boolean {
         val app = context.applicationContext as CehomeApp
-        val routine = app.routines.routine(trigger)
+        val routine = app.routines.routine(id) ?: return true
         if (routine.actions.isEmpty()) return true
         if (waitForHome && app.home.bridge.paired) {
             // The phone joins the home Wi‑Fi a little after crossing into the circle.
@@ -65,10 +65,10 @@ object RoutineRunner {
                     is Action.Music -> app.spotify.playContext(action.uri, app.spotify.deviceNamed(action.device))
                     Action.MusicPause -> app.spotify.pause()
                 }
-            }.onFailure { AppLog.e(TAG, "$trigger: $action failed", it) }.isSuccess
+            }.onFailure { AppLog.e(TAG, "$id: $action failed", it) }.isSuccess
             ok = ok && done
         }
-        AppLog.i(TAG, "$trigger routine ${if (ok) "done" else "incomplete"}")
+        AppLog.i(TAG, "$id routine ${if (ok) "done" else "incomplete"}")
         return ok
     }
 
@@ -115,7 +115,7 @@ object RoutineRunner {
         val client = LocationServices.getGeofencingClient(context)
         runCatching { client.removeGeofences(pending(context)).await() }
         val place = app.routines.place.value
-        val wanted = app.routines.routines.value.filter { it.enabled && it.actions.isNotEmpty() }
+        val wanted = app.routines.routines.value.filter { it.trigger != Trigger.MANUAL && it.enabled && it.actions.isNotEmpty() }
         if (place == null || wanted.isEmpty() || !locationAllowed(context, background = true)) return
         val fence = Geofence.Builder()
             .setRequestId("home")
@@ -144,8 +144,8 @@ class RoutineWorker(context: Context, params: WorkerParameters) : CoroutineWorke
     override suspend fun doWork(): Result {
         val trigger = runCatching { Trigger.valueOf(inputData.getString("trigger").orEmpty()) }.getOrNull() ?: return Result.success()
         val app = applicationContext as CehomeApp
-        if (!app.routines.routine(trigger).enabled) return Result.success()
-        if (!RoutineRunner.run(applicationContext, trigger, waitForHome = trigger == Trigger.ARRIVE)) RoutineRunner.notifyFailed(applicationContext, trigger)
+        if (app.routines.routine(trigger.name)?.enabled != true) return Result.success()
+        if (!RoutineRunner.run(applicationContext, trigger.name, waitForHome = trigger == Trigger.ARRIVE)) RoutineRunner.notifyFailed(applicationContext, trigger)
         return Result.success()
     }
 

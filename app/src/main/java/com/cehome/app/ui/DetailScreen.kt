@@ -51,6 +51,7 @@ import com.ce.kit.ui.glass.onBackdrop
 import com.ce.kit.ui.theme.LocalSkin
 import com.cehome.app.CehomeApp
 import com.cehome.app.R
+import com.cehome.app.home.Source
 
 /** All the controls of one device on its own screen: on/off, a big brightness (or volume) card and the room's scenes. */
 @Composable
@@ -127,6 +128,10 @@ fun DetailScreen(app: CehomeApp, key: String, onBack: () -> Unit) {
                         if (key.startsWith("r:")) room?.let { home.setRoomColor(it, color) } else lights.firstOrNull()?.let { home.setLightColor(it, color) }
                     }
                 }
+                // Only through the bridge; offered while something is on (a running timer keeps showing).
+                val target = if (key.startsWith("r:")) room?.groupId else id
+                if (!speaker && device.enabled && state.lightsFrom == Source.HUE && target != null) TimerCard(app, target, device.on)
+
                 if (room != null && room.scenes.isNotEmpty()) {
                     Text(stringResource(R.string.scenes), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.titleSmall, color = onBackdrop(colors.onSurface))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

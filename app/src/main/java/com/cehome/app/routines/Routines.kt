@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 
-enum class Trigger { ARRIVE, LEAVE }
+enum class Trigger { ARRIVE, LEAVE, MANUAL }
 
 /** One step of a routine. Rooms and scenes are kept by name: the same in the Hue Bridge and in Google Home. */
 sealed interface Action {
@@ -19,12 +19,22 @@ sealed interface Action {
     data object MusicPause : Action
 }
 
-data class Routine(val trigger: Trigger, val enabled: Boolean = false, val actions: List<Action> = emptyList())
+/**
+ * The automatic routines ([Trigger.ARRIVE], [Trigger.LEAVE]) exist once each and use the trigger as [id]; the manual ones
+ * are made by the user, have a [name] and run only when tapped.
+ */
+data class Routine(
+    val trigger: Trigger,
+    val enabled: Boolean = false,
+    val actions: List<Action> = emptyList(),
+    val id: String = trigger.name,
+    val name: String = "",
+)
 
 /** Where home is (the centre of the circle the phone enters and leaves) and how big the circle is, in metres. */
 data class HomePlace(val latitude: Double, val longitude: Double, val radius: Float = 150f)
 
-/** The two routines (arriving home, leaving home) and the place of home, kept in SharedPreferences as JSON. */
+/** The routines (arriving home, leaving home and the user's own) and the place of home, kept in SharedPreferences as JSON. */
 class RoutineStore(context: Context) {
     private val prefs = context.getSharedPreferences("routines", Context.MODE_PRIVATE)
 
@@ -34,10 +44,17 @@ class RoutineStore(context: Context) {
     private val _place = MutableStateFlow(readPlace())
     val place: StateFlow<HomePlace?> = _place.asStateFlow()
 
-    fun routine(trigger: Trigger): Routine = _routines.value.first { it.trigger == trigger }
+    fun routine(id: String): Routine? = _routines.value.firstOrNull { it.id == id }
 
+    /** Changes a routine, or adds it at the end if it is new. */
     fun save(routine: Routine) {
-        val list = _routines.value.map { if (it.trigger == routine.trigger) routine else it }
+        val old = _routines.value
+        write(if (old.any { it.id == routine.id }) old.map { if (it.id == routine.id) routine else it } else old + routine)
+    }
+
+    fun delete(id: String) = write(_routines.value.filterNot { it.id == id && it.trigger == Trigger.MANUAL })
+
+    private fun write(list: List<Routine>) {
         prefs.edit().putString(KEY_ROUTINES, JSONArray(list.map(::toJson)).toString()).apply()
         _routines.value = list
     }
@@ -57,11 +74,14 @@ class RoutineStore(context: Context) {
     private fun readRoutines(): List<Routine> {
         val saved = runCatching { JSONArray(prefs.getString(KEY_ROUTINES, "[]")) }.getOrDefault(JSONArray())
         val parsed = (0 until saved.length()).mapNotNull { i -> runCatching { fromJson(saved.getJSONObject(i)) }.getOrNull() }
-        return Trigger.entries.map { t -> parsed.firstOrNull { it.trigger == t } ?: Routine(t) }
+        val automatic = listOf(Trigger.ARRIVE, Trigger.LEAVE).map { t -> parsed.firstOrNull { it.trigger == t } ?: Routine(t) }
+        return automatic + parsed.filter { it.trigger == Trigger.MANUAL }
     }
 
     private fun toJson(r: Routine) = JSONObject()
         .put("trigger", r.trigger.name)
+        .put("id", r.id)
+        .put("name", r.name)
         .put("enabled", r.enabled)
         .put("actions", JSONArray(r.actions.map { a ->
             when (a) {
@@ -86,7 +106,8 @@ class RoutineStore(context: Context) {
                 else -> null
             }
         }
-        return Routine(Trigger.valueOf(o.getString("trigger")), o.optBoolean("enabled"), actions)
+        val trigger = Trigger.valueOf(o.getString("trigger"))
+        return Routine(trigger, o.optBoolean("enabled"), actions, o.optString("id").ifEmpty { trigger.name }, o.optString("name"))
     }
 
     companion object {
