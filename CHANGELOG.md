@@ -6,6 +6,10 @@
 - Color y temperatura de las luces Hue: cuatro blancos (de muy cálido a frío) y ocho colores, por luz o por sala (solo en casa, por el puente).
 - Música con Spotify y rutinas al llegar y al salir de casa.
 - Rutinas propias de ejecución manual: se crean con «+» (nombre y pasos), se ejecutan desde Inicio o Rutinas y se pueden borrar.
+- Widget para la pantalla de inicio (favoritos y rutinas propias con un toque, y «Apagar luces») y azulejos de ajustes rápidos («Apagar luces» y los tres primeros favoritos), que funcionan con la app cerrada.
+- Fuera de casa: escenas (las del puente, reproducidas luz por luz por Google Home) y color y temperatura.
+- «Al salir de casa» funciona con la app cerrada; las órdenes de Google Home se reintentan y una luz que falle ya no para las demás.
+- Los favoritos se mantienen al pasar de casa a fuera.
 - «Apagar en» 15 min, 30 min, 1 h o 2 h para una luz o una sala, con apagado suave; lo cuenta el puente, así que funciona con la app cerrada.
 - El inicio de sesión de Spotify deja en Diagnóstico el motivo si no se completa.
 - Probado en el S26 (2026-12-13): puente emparejado, Mesa de noche por el puente y por Google Home, cambio automático casa/fuera al entrar o salir de la wifi.

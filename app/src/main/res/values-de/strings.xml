@@ -90,7 +90,7 @@
     <string name="routine_failed_tap">Konnte nicht fertig werden. Tippe, um es jetzt zu tun.</string>
     <string name="routines_channel">Routinen</string>
     <string name="routines_running">Routine läuft…</string>
-    <string name="routines_note">Beim Ankommen wartet Cehome auf dein WLAN und spricht mit der Hue Bridge. Beim Gehen läuft es über Google Home, das nur Befehle von einer offenen App annimmt: Klappt es nicht, bekommst du eine Benachrichtigung, um es mit einem Tippen fertigzumachen.</string>
+    <string name="routines_note">Beim Ankommen wartet Cehome auf dein WLAN und spricht mit der Hue Bridge. Beim Verlassen geht es über Google Home, auch wenn Cehome geschlossen ist; klappt das nicht, bekommst du eine Mitteilung, um es mit einem Tipp zu beenden.</string>
     <string name="kind_all_off">Alles aus</string>
     <string name="kind_room_on">Raum einschalten</string>
     <string name="kind_room_off">Raum ausschalten</string>
@@ -152,4 +152,15 @@
     <string name="timer_hours">%1$d Std.</string>
     <string name="timer_ends">Geht um %1$s aus</string>
     <string name="timer_cancel">Timer abbrechen</string>
+    <string name="tile_all_off">Licht aus</string>
+    <string name="tile_favorite">Favorit %1$d</string>
+    <string name="tile_favorite_1">Cehome-Favorit 1</string>
+    <string name="tile_favorite_2">Cehome-Favorit 2</string>
+    <string name="tile_favorite_3">Cehome-Favorit 3</string>
+    <string name="tile_no_favorite">Noch kein Favorit</string>
+    <string name="shortcut_busy">Einen Moment…</string>
+    <string name="shortcut_failed">Keine Antwort</string>
+    <string name="routine_one">Routine</string>
+    <string name="widget_description">Favoriten und Routinen: schalte sie, ohne Cehome zu öffnen.</string>
+    <string name="widget_empty">Öffne Cehome einmal, um hier dein Zuhause zu sehen.</string>
 </resources>

@@ -91,7 +91,7 @@
     <string name="routine_failed_tap">No se ha podido terminar. Toca para hacerlo ahora.</string>
     <string name="routines_channel">Rutinas</string>
     <string name="routines_running">Haciendo una rutina…</string>
-    <string name="routines_note">Al llegar, Cehome espera a la wifi de casa y habla con el puente de Hue. Al salir, va por Google Home, que solo acepta órdenes de una app abierta: si no puede, te avisa para terminarla con un toque.</string>
+    <string name="routines_note">Al llegar, Cehome espera a la wifi de casa y habla con el puente de Hue. Al salir, va por Google Home, también con Cehome cerrada; si falla, te avisa para terminarla con un toque.</string>
     <string name="kind_all_off">Apagar todo</string>
     <string name="kind_room_on">Encender una sala</string>
     <string name="kind_room_off">Apagar una sala</string>
@@ -153,4 +153,15 @@
     <string name="timer_hours">%1$d h</string>
     <string name="timer_ends">Se apaga a las %1$s</string>
     <string name="timer_cancel">Cancelar temporizador</string>
+    <string name="tile_all_off">Apagar luces</string>
+    <string name="tile_favorite">Favorito %1$d</string>
+    <string name="tile_favorite_1">Favorito 1 de Cehome</string>
+    <string name="tile_favorite_2">Favorito 2 de Cehome</string>
+    <string name="tile_favorite_3">Favorito 3 de Cehome</string>
+    <string name="tile_no_favorite">Sin favorito</string>
+    <string name="shortcut_busy">Un momento…</string>
+    <string name="shortcut_failed">Sin respuesta</string>
+    <string name="routine_one">Rutina</string>
+    <string name="widget_description">Favoritos y rutinas: úsalos sin abrir Cehome.</string>
+    <string name="widget_empty">Abre Cehome una vez para ver aquí tu casa.</string>
 </resources>

@@ -3,6 +3,7 @@ package com.cehome.app.google
 import android.content.Context
 import androidx.activity.ComponentActivity
 import com.cehome.app.home.Light
+import com.cehome.app.home.LightColor
 import com.cehome.app.home.Media
 import com.cehome.app.home.Room
 import com.cehome.app.home.Source
@@ -25,6 +26,7 @@ import com.google.home.google.LightEffects
 import com.google.home.google.MediaActivityState
 import com.google.home.matter.standard.BasicInformation
 import com.google.home.matter.standard.ColorControl
+import com.google.home.matter.standard.ColorControlTrait
 import com.google.home.matter.standard.ColorTemperatureLightDevice
 import com.google.home.matter.standard.DimmableLightDevice
 import com.google.home.matter.standard.ExtendedColorLightDevice
@@ -45,8 +47,9 @@ import kotlinx.coroutines.withTimeout
 
 /**
  * Google Home through Google's cloud (the Home APIs): the same lights as the bridge, reachable away from home, plus the
- * speakers, TVs and projectors. Commands only work while Cehome is on screen (Google's rule), and Google sometimes
- * answers a command with a passing error: every command is tried twice.
+ * speakers, TVs and projectors. Commands also work with Cehome closed (routines, the widget,
+ * Quick Settings; checked on a phone with the SDK 17.12), and Google sometimes answers one with a passing error: every
+ * command is retried.
  */
 class GoogleHome(context: Context) {
     private val client: HomeClient = Home.getClient(
@@ -106,6 +109,9 @@ class GoogleHome(context: Context) {
                         plug = types.any { it is OnOffPluginUnitDevice },
                         reachable = online,
                         source = Source.GOOGLE,
+                        whites = types.any { it is ColorTemperatureLightDevice || it is ExtendedColorLightDevice },
+                        colors = types.any { it is ExtendedColorLightDevice },
+                        color = traits.filterIsInstance<ColorControl>().firstOrNull()?.let(::colorOf),
                     )
             }
         }
@@ -115,11 +121,40 @@ class GoogleHome(context: Context) {
         rooms to media.sortedBy { it.name.lowercase() }
     }
 
-    private suspend fun <T> retry(block: suspend () -> T): T = try {
-        block()
-    } catch (e: Exception) {
-        delay(600)
-        block()
+    private fun colorOf(control: ColorControl): LightColor? = runCatching {
+        if (control.colorMode == ColorControlTrait.ColorModeEnum.ColorTemperatureMireds) {
+            control.colorTemperatureMireds?.let { LightColor.White(it.toInt()) }
+        } else {
+            val x = control.currentX
+            val y = control.currentY
+            if (x == null || y == null) null else LightColor.Xy(x.toInt() / 65536f, y.toInt() / 65536f)
+        }
+    }.getOrNull()
+
+    /** A white or a colour, as the bridge takes them (mireds, or a CIE xy point as Matter counts it). The light must be on. */
+    suspend fun setColor(id: String, color: LightColor) = retry {
+        val control = trait(id).filterIsInstance<ColorControl>().first()
+        val none = ColorControlTrait.OptionsBitmap()
+        when (color) {
+            is LightColor.White -> control.moveToColorTemperature(color.mirek.toUShort(), 4u, none, none)
+            is LightColor.Xy -> control.moveToColor(matter(color.x), matter(color.y), 4u, none, none)
+        }
+    }
+
+    private fun matter(value: Float): UShort = (value * 65536f).toInt().coerceIn(0, 65279).toUShort()
+
+    /** Google's passing errors come now and then: an order is tried up to four times. */
+    private suspend fun <T> retry(block: suspend () -> T): T {
+        repeat(3) { attempt ->
+            try {
+                return block()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                delay(600L * (attempt + 1))
+            }
+        }
+        return block()
     }
 
     private suspend fun trait(id: String): List<Trait> {

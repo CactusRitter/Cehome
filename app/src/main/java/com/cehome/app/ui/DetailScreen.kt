@@ -79,11 +79,11 @@ fun DetailScreen(app: CehomeApp, key: String, onBack: () -> Unit) {
                         color = onBackdrop(colors.onSurfaceVariant),
                     )
                 }
-                val favorite = key in settings.favorites
+                val favorite = device != null && device.stable in settings.favorites
                 GlassIconButton(
                     Icons.Filled.Star,
                     stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add),
-                    { app.settings.toggleFavorite(key) },
+                    { device?.let { app.settings.toggleFavorite(it.stable) } },
                     tint = if (favorite) colors.primary else colors.onSurfaceVariant,
                 )
             }

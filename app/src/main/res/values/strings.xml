@@ -91,7 +91,7 @@
     <string name="routine_failed_tap">Could not finish it. Tap to do it now.</string>
     <string name="routines_channel">Routines</string>
     <string name="routines_running">Running a routine…</string>
-    <string name="routines_note">Arriving, Cehome waits for your home Wi‑Fi and talks to the Hue Bridge. Leaving, it goes through Google Home, which only takes orders from an open app: if it cannot, you get a notification to finish it with one tap.</string>
+    <string name="routines_note">Arriving, Cehome waits for your home Wi‑Fi and talks to the Hue Bridge. Leaving, it goes through Google Home, also with Cehome closed; if that fails you get a notification to finish it with one tap.</string>
     <string name="kind_all_off">Everything off</string>
     <string name="kind_room_on">Turn on a room</string>
     <string name="kind_room_off">Turn off a room</string>
@@ -153,4 +153,15 @@
     <string name="timer_hours">%1$d h</string>
     <string name="timer_ends">Turns off at %1$s</string>
     <string name="timer_cancel">Cancel timer</string>
+    <string name="tile_all_off">Lights off</string>
+    <string name="tile_favorite">Favourite %1$d</string>
+    <string name="tile_favorite_1">Cehome favourite 1</string>
+    <string name="tile_favorite_2">Cehome favourite 2</string>
+    <string name="tile_favorite_3">Cehome favourite 3</string>
+    <string name="tile_no_favorite">No favourite yet</string>
+    <string name="shortcut_busy">Working…</string>
+    <string name="shortcut_failed">No answer</string>
+    <string name="routine_one">Routine</string>
+    <string name="widget_description">Favourites and routines: switch them without opening Cehome.</string>
+    <string name="widget_empty">Open Cehome once to see your home here.</string>
 </resources>

@@ -64,7 +64,7 @@ fun DevicesTab(home: HomeRepository, state: HomeState, padding: PaddingValues, o
     LaunchedEffect(pager.currentPage) { tabs.animateScrollToItem((pager.currentPage - 1).coerceAtLeast(0)) }
 
     fun LazyGridScope.cards(list: List<Device>) = items(list, key = { it.key }) { d ->
-        DeviceCard(d, { toggle(home, state, d.key) }, { open.value = d.key }, onFavorite = { onFavorite(d.key) })
+        DeviceCard(d, { toggle(home, state, d.key) }, { open.value = d.key }, onFavorite = { onFavorite(d.stable) })
     }
 
     Column(Modifier.fillMaxSize()) {

@@ -4,6 +4,8 @@ import com.cehome.app.home.Light
 import com.cehome.app.home.LightColor
 import com.cehome.app.home.Room
 import com.cehome.app.home.Scene
+import com.cehome.app.home.SceneRecipe
+import com.cehome.app.home.SceneStep
 import com.cehome.app.home.Source
 import okhttp3.Response
 import okhttp3.sse.EventSource
@@ -67,6 +69,28 @@ class HueSource(private val bridge: HueBridge) {
                 source = Source.HUE,
             )
         }.filter { it.lights.isNotEmpty() }.sortedBy { it.name.lowercase() }
+    }
+
+    /** What each scene of each room does, light by light (kept to replay them away from home, see [SceneCache]). */
+    fun sceneRecipes(): Map<String, List<SceneRecipe>> = synchronized(resources) {
+        val names = resources.values.filter { it.optString("type") == "light" }
+            .associate { it.getString("id") to it.optJSONObject("metadata")?.optString("name").orEmpty() }
+        val rooms = resources.values.filter { it.optString("type") == "room" }
+            .associate { it.getString("id") to it.optJSONObject("metadata")?.optString("name").orEmpty() }
+        resources.values.filter { it.optString("type") == "scene" }.mapNotNull { scene ->
+            val room = rooms[scene.optJSONObject("group")?.optString("rid")] ?: return@mapNotNull null
+            val steps = scene.optJSONArray("actions").objects().mapNotNull step@{ entry ->
+                val light = names[entry.optJSONObject("target")?.optString("rid")] ?: return@step null
+                val action = entry.optJSONObject("action") ?: return@step null
+                SceneStep(
+                    light,
+                    on = action.optJSONObject("on")?.optBoolean("on") != false,
+                    level = action.optJSONObject("dimming")?.optDouble("brightness")?.let { (it / 100).toFloat() },
+                    color = colorOf(action.apply { optJSONObject("color_temperature")?.let { if (!it.isNull("mirek")) it.put("mirek_valid", true) } }),
+                )
+            }
+            room to SceneRecipe(scene.optJSONObject("metadata")?.optString("name").orEmpty(), steps)
+        }.groupBy({ it.first }, { it.second })
     }
 
     private fun colorOf(light: JSONObject): LightColor? {

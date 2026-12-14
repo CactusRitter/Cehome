@@ -38,5 +38,56 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- The widget and the Quick Settings tiles. -->
+        <receiver
+            android:name=".shortcuts.HomeWidgetReceiver"
+            android:exported="true"
+            android:label="@string/home_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_home_info" />
+        </receiver>
+        <service
+            android:name=".shortcuts.AllOffTile"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_off"
+            android:label="@string/tile_all_off"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".shortcuts.Favorite1Tile"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_light"
+            android:label="@string/tile_favorite_1"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".shortcuts.Favorite2Tile"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_light"
+            android:label="@string/tile_favorite_2"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".shortcuts.Favorite3Tile"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_light"
+            android:label="@string/tile_favorite_3"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

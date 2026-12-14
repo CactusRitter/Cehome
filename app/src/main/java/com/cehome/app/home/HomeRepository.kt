@@ -10,6 +10,8 @@ import com.google.home.PermissionsState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,9 +29,15 @@ import okhttp3.sse.EventSource
  * live updates) and otherwise from Google Home (away from home); speakers, TVs and projectors always come from Google Home.
  */
 class HomeRepository(private val context: Context, private val scope: CoroutineScope) {
+    private companion object {
+        /** Marks the id of a scene replayed through Google Home. */
+        const val CACHED = "cached:"
+    }
+
     val bridge = HueBridge(context)
     private val hue = HueSource(bridge)
     val google = GoogleHome(context)
+    private val sceneCache = SceneCache(context)
 
     private val _state = MutableStateFlow(HomeState())
     val state: StateFlow<HomeState> = _state.asStateFlow()
@@ -86,6 +94,21 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
         return _state.value
     }
 
+    /** Away from home the rooms offer the scenes last seen on the bridge. */
+    private fun withScenes(rooms: List<Room>): List<Room> = rooms.map { room ->
+        room.copy(scenes = sceneCache.of(room.name).map { Scene(CACHED + room.name + "/" + it.name, it.name, active = false) })
+    }
+
+    /**
+     * Like [loadNow] but without waiting for Google Home when the bridge is here: for the widget and Quick Settings,
+     * which only switch lights and must be quick.
+     */
+    suspend fun loadLights(): HomeState {
+        if (!bridgeNearby() || !loadHue()) return loadNow()
+        _state.update { it.copy(rooms = hue.rooms(), lightsFrom = Source.HUE, loading = false, problem = null) }
+        return _state.value
+    }
+
     /** Whether the bridge can be reached from here (the phone is on a Wi‑Fi or wired network and a bridge is paired). */
     fun bridgeNearby(): Boolean = bridge.paired && onLocalNetwork()
 
@@ -105,7 +128,7 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
         }
         val hueOk = bridge.paired && onLocalNetwork() && loadHue()
         val (granted, fromGoogle) = googleJob.await()
-        val rooms = if (hueOk) hue.rooms() else fromGoogle?.first.orEmpty()
+        val rooms = if (hueOk) hue.rooms().also { sceneCache.save(hue.sceneRecipes()) } else withScenes(fromGoogle?.first.orEmpty())
         _state.value = HomeState(
             rooms = rooms,
             media = fromGoogle?.second.orEmpty(),
@@ -198,8 +221,7 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
     fun setRoom(room: Room, on: Boolean) {
         room.lights.forEach { l -> patchLight(l.id) { it.copy(on = on) } }
         send {
-            if (room.groupId != null) hue.setGroup(room.groupId, on)
-            else room.lights.filter { it.reachable }.forEach { google.setOn(it.id, on) }
+            switchRoom(room, on)
         }
     }
 
@@ -207,23 +229,40 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
         room.lights.filter { it.level != null }.forEach { l -> patchLight(l.id) { it.copy(level = level, on = level > 0.005f) } }
         sendLevel(room.id) {
             if (room.groupId != null) hue.setGroupLevel(room.groupId, level)
-            else room.lights.filter { it.reachable && it.level != null }.forEach { google.setLevel(it.id, level) }
+            else eachOf(room.lights.filter { it.reachable && it.level != null }) { google.setLevel(it.id, level) }
         }
     }
 
-    /** Colour and temperature go through the bridge only. */
+    /** Choosing a colour also turns the light on. */
     fun setLightColor(light: Light, color: LightColor) {
         patchLight(light.id) { it.copy(on = true, color = color) }
-        send { hue.setColor(light.id, color) }
+        send { if (light.source == Source.HUE) hue.setColor(light.id, color) else googleColor(light, color) }
     }
 
     fun setRoomColor(room: Room, color: LightColor) {
-        val group = room.groupId ?: return
-        room.lights.forEach { l -> patchLight(l.id) { it.copy(on = true, color = color) } }
-        send { hue.setGroupColor(group, color) }
+        val lights = room.lights.filter { it.reachable && (it.colors || (it.whites && color is LightColor.White)) }
+        lights.forEach { l -> patchLight(l.id) { it.copy(on = true, color = color) } }
+        send {
+            if (room.groupId != null) hue.setGroupColor(room.groupId, color)
+            else eachOf(lights) { googleColor(it, color) }
+        }
     }
 
-    fun recall(scene: Scene) = send { hue.recall(scene.id) }
+    private suspend fun googleColor(light: Light, color: LightColor) {
+        google.setOn(light.id, true)
+        google.setColor(light.id, color)
+    }
+
+    /** Through Google Home a room is switched light by light, all at once: one that fails does not stop the others. */
+    private suspend fun eachOf(lights: List<Light>, order: suspend (Light) -> Unit) {
+        val failed = coroutineScope { lights.map { async { runCatching { order(it) }.exceptionOrNull() } }.awaitAll() }.filterNotNull()
+        failed.firstOrNull()?.let { throw it }
+    }
+
+    fun recall(scene: Scene) = send {
+        recallScene(scene)
+        if (scene.id.startsWith(CACHED)) refresh()
+    }
 
     /** The bridge's "turn off in…" timer of a light or a room's group (at home only). */
     suspend fun timer(id: String): HueTimer? = runCatching { hue.timer(id) }.onFailure { AppLog.e("Timer", "could not read", it) }.getOrNull()
@@ -236,10 +275,45 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
 
     suspend fun switchRoom(room: Room, on: Boolean) {
         if (room.groupId != null) hue.setGroup(room.groupId, on)
-        else room.lights.filter { it.reachable }.forEach { google.setOn(it.id, on) }
+        else eachOf(room.lights.filter { it.reachable }) { google.setOn(it.id, on) }
     }
 
-    suspend fun recallScene(scene: Scene) = hue.recall(scene.id)
+    suspend fun switchLight(light: Light, on: Boolean) =
+        if (light.source == Source.HUE) hue.setLight(light.id, on) else google.setOn(light.id, on)
+
+    // --- For the widget and the tiles: wait for the order, then show it (nobody else reads the house with Cehome closed) ---
+
+    suspend fun switchRoomNow(room: Room, on: Boolean) {
+        switchRoom(room, on)
+        room.lights.forEach { l -> patchLight(l.id) { it.copy(on = on) } }
+    }
+
+    suspend fun switchLightNow(light: Light, on: Boolean) {
+        switchLight(light, on)
+        patchLight(light.id) { it.copy(on = on) }
+    }
+
+    suspend fun switchMediaNow(media: Media, on: Boolean) {
+        google.setOn(media.id, on)
+        _state.update { s -> s.copy(media = s.media.map { if (it.id == media.id) it.copy(on = on) else it }) }
+    }
+
+    /** A scene of the bridge, or (away) the same thing done light by light through Google Home. */
+    suspend fun recallScene(scene: Scene) {
+        if (!scene.id.startsWith(CACHED)) return hue.recall(scene.id)
+        val room = _state.value.rooms.firstOrNull { r -> r.scenes.any { it.id == scene.id } } ?: error("no room for ${scene.name}")
+        val recipe = sceneCache.of(room.name).firstOrNull { it.name == scene.name } ?: error("no scene ${scene.name}")
+        eachOf(room.lights.filter { it.reachable }) { light ->
+            val step = recipe.steps.firstOrNull { it.light == light.name } ?: return@eachOf
+            when {
+                !step.on -> google.setOn(light.id, false)
+                step.level != null && light.level != null -> google.setLevel(light.id, step.level.coerceAtLeast(0.01f))
+                else -> google.setOn(light.id, true)
+            }
+            val color = step.color
+            if (step.on && color != null && (light.colors || (light.whites && color is LightColor.White))) google.setColor(light.id, color)
+        }
+    }
 
     fun setMediaOn(media: Media, on: Boolean) {
         _state.update { s -> s.copy(media = s.media.map { if (it.id == media.id) it.copy(on = on) else it }) }

@@ -48,6 +48,11 @@ data class Device(
     val enabled: Boolean,
     val level: Float?,
     val canSwitch: Boolean,
+    /**
+     * The same at home and away (the bridge and Google Home give different ids but the same names): what favourites,
+     * the widget and the Quick Settings tiles remember.
+     */
+    val stable: String = key,
 )
 
 fun lightIcon(light: Light): ImageVector = when {
@@ -59,9 +64,9 @@ fun lightIcon(light: Light): ImageVector = when {
     else -> LightIcon
 }
 
-fun device(light: Light, room: Room) = Device("l:" + light.id, light.name, room.name, lightIcon(light), light.on, light.reachable, light.level, true)
+fun device(light: Light, room: Room) = Device("l:" + light.id, light.name, room.name, lightIcon(light), light.on, light.reachable, light.level, true, stable = "l:" + room.name + "/" + light.name)
 
-fun device(room: Room) = Device("r:" + room.id, room.name, null, LightGroupIcon, room.anyOn, room.lights.any { it.reachable }, room.level, true)
+fun device(room: Room) = Device("r:" + room.id, room.name, null, LightGroupIcon, room.anyOn, room.lights.any { it.reachable }, room.level, true, stable = "r:" + room.name)
 
 fun device(media: Media) = Device("m:" + media.id, media.name, media.room, SpeakerIcon, media.on == true, media.online, media.volume, media.on != null)
 

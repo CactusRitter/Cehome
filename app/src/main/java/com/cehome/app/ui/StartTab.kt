@@ -63,7 +63,7 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
     // The routine just tapped: null while it runs, then whether every step worked.
     var ran by remember { mutableStateOf<Pair<String, Boolean?>?>(null) }
     val all = state.devices()
-    val chosen = settings.favorites.mapNotNull { key -> all.firstOrNull { it.key == key } }
+    val chosen = settings.favorites.mapNotNull { key -> all.firstOrNull { it.stable == key } }.distinctBy { it.key }
     // Until a favourite is chosen, the rooms stand in for them.
     val shown = chosen.ifEmpty { state.rooms.map { device(it) } }
 
@@ -87,7 +87,7 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
         }
         item(key = "favTitle", span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.favorites)) }
         items(shown, key = { "f:" + it.key }) { d ->
-            DeviceCard(d, { toggle(home, state, d.key) }, { open.value = d.key }, showRoom = true, onFavorite = { app.settings.toggleFavorite(d.key) })
+            DeviceCard(d, { toggle(home, state, d.key) }, { open.value = d.key }, showRoom = true, onFavorite = { app.settings.toggleFavorite(d.stable) })
         }
         if (chosen.isEmpty() && state.rooms.isNotEmpty()) item(key = "favHint", span = { GridItemSpan(maxLineSpan) }) {
             Text(stringResource(R.string.favorites_hint), Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall, color = onBackdrop(MaterialTheme.colorScheme.onSurfaceVariant))

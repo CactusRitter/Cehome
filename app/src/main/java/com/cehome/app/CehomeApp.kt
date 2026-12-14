@@ -8,12 +8,25 @@ import com.cehome.app.home.HomeRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 class CehomeApp : Application() {
     override fun onCreate() {
         super.onCreate()
         com.ce.kit.CeKit.init(this, com.ce.kit.CeAppConfig("Cehome", BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, "CactusRitter/Cehome"))
         appScope.launch { com.cehome.app.routines.RoutineRunner.sync(this@CehomeApp) }
+        // Keeps the widget and the tiles as the house is (once it has settled).
+        appScope.launch {
+            combine(home.state, settings.state.map { it.favorites }.distinctUntilChanged(), routines.routines) { state, _, _ -> state }
+                .collectLatest { state ->
+                    delay(700)
+                    com.cehome.app.shortcuts.Shortcuts.publish(this@CehomeApp, state)
+                }
+        }
     }
 
     val settings: SettingsRepository by lazy { SettingsRepository(this) }

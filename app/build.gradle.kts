@@ -69,6 +69,7 @@ dependencies {
     implementation(project(":kit"))
     implementation(project(":kitauth"))
     implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.glance.appwidget)
     implementation(libs.play.services.location)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
