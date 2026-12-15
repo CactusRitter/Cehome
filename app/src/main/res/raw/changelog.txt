@@ -1,3 +1,10 @@
+## 0.5.0
+- Cehome is ready for daily use: lights, rooms and scenes of your Hue Bridge at home, Google Home away from home, speakers and screens, routines and a timer to turn lights off.
+- New look of the top bar: the menu is on the left like in the other Ce apps, and Spotify is connected in Settings > Connections.
+- Home shows what is playing (with pause), warns about devices that are not reachable, and you pull down to refresh.
+- Music: a modern player with the cover as background, seek bar and volume; the speakers of your house are listed, and Nest speakers work while they play.
+- Widgets and quick settings tiles for lights, routines and music, which work with Cehome closed.
+
 ## 0.1.0
 - First version of Cehome: your house in one app. Hue lights, rooms and scenes at home through the bridge; away from home through Google Home; speakers and screens; routines (manual, arriving and leaving home) and a timer to turn lights off.
 - Colour and temperature like SmartThings: a colour plane and a warm-to-cool bar.

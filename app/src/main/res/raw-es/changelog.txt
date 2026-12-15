@@ -1,3 +1,10 @@
+## 0.5.0
+- Cehome está lista para el día a día: luces, salas y escenas de tu puente Hue en casa, Google Home fuera de casa, altavoces y pantallas, rutinas y un temporizador para apagar luces.
+- Cabecera nueva: el menú está a la izquierda como en las demás apps Ce, y Spotify se conecta en Ajustes > Conexiones.
+- Inicio muestra lo que suena (con pausa), avisa de los aparatos sin conexión y se actualiza tirando hacia abajo.
+- Música: un reproductor moderno con la portada de fondo, barra de progreso y volumen; salen los altavoces de la casa y los Nest funcionan mientras suenan.
+- Widgets y azulejos de ajustes rápidos para luces, rutinas y música, que funcionan con Cehome cerrada.
+
 ## 0.1.0
 - Primera versión de Cehome: tu casa en una sola app. Luces, salas y escenas de Hue en casa por el puente; fuera de casa por Google Home; altavoces y pantallas; rutinas (manuales, al llegar y al salir de casa) y un temporizador para apagar las luces.
 - Color y temperatura como en SmartThings: un plano de color y una barra de cálido a frío.
