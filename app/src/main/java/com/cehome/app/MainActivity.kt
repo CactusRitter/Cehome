@@ -47,9 +47,10 @@ class MainActivity : ComponentActivity() {
             }
             CeTheme(settings) {
                 var showSettings by rememberSaveable { mutableStateOf(false) }
+                var toConnections by rememberSaveable { mutableStateOf(false) }
                 AnimatedContent(showSettings, transitionSpec = { fadeIn(glassSpring()) togetherWith fadeOut(glassSpring()) }, label = "screen") { inSettings ->
-                    if (inSettings) SettingsScreen(settings, repo, app.home, onBack = { showSettings = false })
-                    else HomeScreen(app, onSettings = { showSettings = true })
+                    if (inSettings) SettingsScreen(settings, repo, app, startOnConnections = toConnections, onBack = { showSettings = false })
+                    else HomeScreen(app, onSettings = { toConnections = false; showSettings = true }, onConnections = { toConnections = true; showSettings = true })
                 }
             }
         }

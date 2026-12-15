@@ -85,7 +85,7 @@ fun rememberWebImage(url: String?): ImageBitmap? = produceState<ImageBitmap?>(nu
 
 /** Spotify: what is playing and where, the speakers to send it to, and the playlists. */
 @Composable
-fun MusicTab(app: CehomeApp, padding: PaddingValues) {
+fun MusicTab(app: CehomeApp, padding: PaddingValues, onConnections: () -> Unit) {
     val spotify = app.spotify
     val state by spotify.state.collectAsState()
     val scope = rememberCoroutineScope()
@@ -93,9 +93,7 @@ fun MusicTab(app: CehomeApp, padding: PaddingValues) {
     fun run(block: suspend () -> Unit) = scope.launch {
         runCatching { block() }.onFailure { AppLog.e("Music", "command failed", it); failed = true }
     }
-    val signIn = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        scope.launch { if (spotify.auth.handleResult(result.data)) { spotify.signedIn(); run { spotify.refresh(true) } } }
-    }
+    val house by app.home.state.collectAsState()
     // While the tab is open, what plays is read again every few seconds (another phone may change it).
     LaunchedEffect(state.signedIn) {
         while (state.signedIn) { runCatching { spotify.refresh() }; delay(5_000) }
@@ -119,7 +117,7 @@ fun MusicTab(app: CehomeApp, padding: PaddingValues) {
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    if (state.configured) AccentButton(stringResource(R.string.spotify_connect), { spotify.auth.signInIntent()?.let(signIn::launch) }, icon = MusicIcon)
+                    AccentButton(stringResource(R.string.spotify_go_settings), onConnections, icon = MusicIcon)
                 }
             }
             return@LazyVerticalGrid
@@ -136,9 +134,21 @@ fun MusicTab(app: CehomeApp, padding: PaddingValues) {
                 ),
             )
         }
-        if (state.devices.isNotEmpty()) {
+        // The speakers of the house (Google Home, listed even when Spotify does not know them) and the rest Spotify lists.
+        val houseOnly = house.media.filter { m -> state.devices.none { it.name.equals(m.name, ignoreCase = true) } }
+        if (state.devices.isNotEmpty() || houseOnly.isNotEmpty()) {
             item(span = full) { SectionTitle(stringResource(R.string.music_speakers)) }
             items(state.devices, key = { "d:" + it.id }) { device -> SpeakerTile(device) { run { spotify.transfer(device.id) } } }
+            items(houseOnly, key = { "h:" + it.id }) { media ->
+                ControlTile(
+                    icon = SpeakerIcon,
+                    name = media.name,
+                    status = stringResource(if (media.online) R.string.music_play_here else R.string.unreachable),
+                    on = false,
+                    enabled = media.online,
+                    onToggle = { run { spotify.deviceNamed(media.name)?.let { spotify.transfer(it) } } },
+                )
+            }
         }
         if (state.playlists.isNotEmpty()) {
             item(span = full) { SectionTitle(stringResource(R.string.music_playlists)) }

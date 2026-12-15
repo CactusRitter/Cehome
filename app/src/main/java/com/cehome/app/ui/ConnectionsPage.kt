@@ -37,7 +37,8 @@ private sealed interface HueStep {
 
 /** Where Cehome gets the house from: the Hue Bridge (at home) and Google Home (away and for the speakers). */
 @Composable
-fun ConnectionsPage(home: HomeRepository) {
+fun ConnectionsPage(app: com.cehome.app.CehomeApp) {
+    val home = app.home
     val scope = rememberCoroutineScope()
     var paired by remember { mutableStateOf(home.bridge.paired) }
     var step by remember { mutableStateOf<HueStep>(HueStep.Idle) }
@@ -107,6 +108,30 @@ fun ConnectionsPage(home: HomeRepository) {
                 home.refresh()
             }
         })
+    }
+    SpotifyCard(app)
+}
+
+/** Spotify: signing in and out lives here, not in the Music tab. */
+@Composable
+private fun SpotifyCard(app: com.cehome.app.CehomeApp) {
+    val spotify = app.spotify
+    val state by spotify.state.collectAsState()
+    val scope = rememberCoroutineScope()
+    val signIn = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { result ->
+        scope.launch { if (spotify.auth.handleResult(result.data)) { spotify.signedIn(); runCatching { spotify.refresh(true) } } }
+    }
+    SettingsCard {
+        Text(stringResource(R.string.spotify_connect_title), style = MaterialTheme.typography.titleSmall)
+        Text(
+            stringResource(when { !state.configured -> R.string.spotify_not_configured; state.signedIn -> R.string.spotify_connected; else -> R.string.spotify_connect_body }),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (state.configured) {
+            if (state.signedIn) SoftButton(stringResource(R.string.spotify_disconnect), { spotify.signedOut() })
+            else AccentButton(stringResource(R.string.spotify_connect), { spotify.auth.signInIntent()?.let(signIn::launch) }, icon = MusicIcon)
+        }
     }
 }
 

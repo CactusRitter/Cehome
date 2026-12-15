@@ -1,6 +1,9 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Cabecera como en Cenotes y Cemail (pedido por César, 2026-12-15): menú ☰ arriba a la izquierda (Inicio, Aparatos, Música, Rutinas y Conexiones, con Ajustes en la esquina), título en el centro, sin botón de actualizar y sin «Menú» en la barra de abajo.
+- Conectar Spotify está ahora en Ajustes > Conexiones (con «Desconectar»); la pestaña Música, si no hay Spotify, trae un botón que lleva allí.
+- Música muestra los altavoces de la casa (Google Home) aunque Spotify no los liste; probado en el OPPO con Spotify real.
 
 ## 0.1.0 — 2026-12-15
 - Primera versión (0.1.0): salas, luces, enchufes y escenas del puente de Hue en casa; Google Home fuera de casa; altavoces y pantallas; diseño, ajustes, actualizaciones y diagnóstico de CeKit.

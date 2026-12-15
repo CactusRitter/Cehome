@@ -8,6 +8,28 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import com.ce.kit.ui.GlassDrawerSheet
+import com.ce.kit.ui.glass.GlassKind
+import com.ce.kit.ui.glass.glass
+import com.ce.kit.ui.glass.popIn
+import com.ce.kit.ui.glass.pressScale
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,7 +40,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,7 +85,7 @@ val BottomBarSpace = 112.dp
 
 /** Cehome's main screen, laid out as SmartThings: the home's name on top and a floating bar with named tabs below. */
 @Composable
-fun HomeScreen(app: CehomeApp, onSettings: () -> Unit) {
+fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit) {
     val home = app.home
     val state by home.state.collectAsState()
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
@@ -76,19 +98,52 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit) {
     val sheet = remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
     val detail = rememberSaveable { mutableStateOf<String?>(null) }
     val haze = dev.chrisbanes.haze.rememberHazeState()
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
     androidx.compose.runtime.CompositionLocalProvider(LocalSheet provides sheet, LocalDetail provides detail, com.ce.kit.ui.glass.LocalHazeState provides haze) {
+        ModalNavigationDrawer(
+            drawerState = drawerState,
+            drawerContent = {
+                GlassDrawerSheet({ scope.launch { drawerState.close() } }) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        Box(
+                            Modifier.pressScale(0.85f).size(44.dp).clip(CircleShape)
+                                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.settings)) { scope.launch { drawerState.close() }; onSettings() },
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(Icons.Filled.Settings, stringResource(R.string.settings), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                    val revealed = drawerState.targetValue == DrawerValue.Open
+                    val places = listOf(
+                        Triple(Tab.HOME, Icons.Filled.Home, R.string.tab_home),
+                        Triple(Tab.DEVICES, DevicesIcon, R.string.tab_devices),
+                        Triple(Tab.MUSIC, MusicIcon, R.string.tab_music),
+                        Triple(Tab.ROUTINES, RoutineIcon, R.string.tab_routines),
+                    )
+                    places.forEachIndexed { i, (place, icon, text) ->
+                        MenuRow(icon, stringResource(text), tab == place, revealed, (i + 1) * 22) { tab = place; scope.launch { drawerState.close() } }
+                    }
+                    MenuRow(LinkIcon, stringResource(R.string.connections), false, revealed, 5 * 22) { scope.launch { drawerState.close() }; onConnections() }
+                }
+            },
+            scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.3f),
+        ) {
         Box(Modifier.fillMaxSize()) {
             // As in Cenotes: the background and the content are what the floating glass blurs (siblings, never ancestors).
             GlassBackground(Modifier.hazeSource(haze, zIndex = com.ce.kit.ui.glass.GlassLayers.BACKGROUND)) {}
             val padding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = BottomBarSpace)
             Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 Column(Modifier.fillMaxSize()) {
-                    Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 20.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
+                    // As in Cenotes and Cemail: the menu on the left, the title in the middle, what the screen adds on the right.
+                    Box(Modifier.fillMaxWidth().height(72.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                        GlassIconButton(Icons.Filled.Menu, stringResource(R.string.menu_open), { scope.launch { drawerState.open() } }, Modifier.align(Alignment.CenterStart), hazeState = haze)
+                        Column(Modifier.padding(horizontal = 64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                stringResource(if (tab == Tab.MUSIC) R.string.tab_music else R.string.home_title),
+                                stringResource(when (tab) { Tab.MUSIC -> R.string.tab_music; Tab.DEVICES -> R.string.tab_devices; Tab.ROUTINES -> R.string.tab_routines; else -> R.string.home_title }),
                                 style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
                                 color = onBackdrop(MaterialTheme.colorScheme.onSurface),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                             val where = when {
                                 failed -> stringResource(R.string.command_failed)
@@ -106,16 +161,15 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit) {
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        if (tab == Tab.HOME || tab == Tab.DEVICES) GlassIconButton(Icons.Filled.Refresh, stringResource(R.string.refresh), home::refresh)
                         if (tab == Tab.ROUTINES) GlassIconButton(Icons.Filled.Add, stringResource(R.string.routine_new), {
                             sheet.value = { NewRoutineDialog(app, onDismiss = { sheet.value = null }) { id -> openRoutine = id; sheet.value = null } }
-                        })
+                        }, Modifier.align(Alignment.CenterEnd), hazeState = haze)
                     }
                     AnimatedContent(tab, Modifier.weight(1f).hazeSource(haze, zIndex = com.ce.kit.ui.glass.GlassLayers.CONTENT), transitionSpec = { fadeIn(glassSpring()) togetherWith fadeOut(glassSpring()) }, label = "tab") { shown ->
                         when (shown) {
-                            Tab.HOME -> StartTab(app, state, padding, onDevices = { tab = Tab.DEVICES }, onSettings = onSettings)
+                            Tab.HOME -> StartTab(app, state, padding, onDevices = { tab = Tab.DEVICES }, onSettings = onConnections)
                             Tab.DEVICES -> DevicesTab(home, state, padding, app.settings::toggleFavorite)
-                            Tab.MUSIC -> MusicTab(app, padding)
+                            Tab.MUSIC -> MusicTab(app, padding, onConnections)
                             Tab.ROUTINES -> RoutinesTab(app, padding, openRoutine) { openRoutine = it }
                         }
                     }
@@ -125,11 +179,30 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit) {
                     PillTab(DevicesIcon, stringResource(R.string.tab_devices), tab == Tab.DEVICES, { tab = Tab.DEVICES })
                     PillTab(MusicIcon, stringResource(R.string.tab_music), tab == Tab.MUSIC, { tab = Tab.MUSIC })
                     PillTab(RoutineIcon, stringResource(R.string.tab_routines), tab == Tab.ROUTINES, { tab = Tab.ROUTINES })
-                    PillTab(Icons.Filled.Menu, stringResource(R.string.tab_menu), false, onSettings)
                 }
             }
             detail.value?.let { key -> DetailScreen(app, key) { detail.value = null } }
             sheet.value?.invoke()
         }
+        }
+    }
+}
+
+/** One row of the side menu (as in Cenotes): a glass pill, raised and with its icon in the accent colour when it is the one on screen. */
+@Composable
+private fun MenuRow(icon: ImageVector, text: String, selected: Boolean, revealed: Boolean, delayMillis: Int, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .popIn(revealed, delayMillis = delayMillis, initialScale = 0.8f)
+            .pressScale(0.96f)
+            .fillMaxWidth()
+            .glass(RoundedCornerShape(50), if (selected) GlassKind.Pinned else GlassKind.Card)
+            .selectable(selected = selected, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(icon, null, tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

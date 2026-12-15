@@ -71,8 +71,8 @@ private object SettingsRoute {
 }
 
 @Composable
-fun SettingsScreen(settings: AppSettings, repo: SettingsRepository, home: HomeRepository, onBack: () -> Unit) {
-    var route by rememberSaveable { mutableStateOf(SettingsRoute.MAIN) }
+fun SettingsScreen(settings: AppSettings, repo: SettingsRepository, app: com.cehome.app.CehomeApp, startOnConnections: Boolean, onBack: () -> Unit) {
+    var route by rememberSaveable { mutableStateOf(if (startOnConnections) SettingsRoute.CONNECTIONS else SettingsRoute.MAIN) }
     val goBack = { SettingsRoute.parent(route)?.let { route = it } ?: onBack() }
     BackHandler(onBack = goBack)
     val title = when (route) {
@@ -119,7 +119,7 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository, home: HomeRe
                 ) {
                     when (target) {
                         SettingsRoute.MAIN -> MainPage { route = it }
-                        SettingsRoute.CONNECTIONS -> ConnectionsPage(home)
+                        SettingsRoute.CONNECTIONS -> ConnectionsPage(app)
                         SettingsRoute.APPEARANCE -> AppearancePage(settings, repo)
                         SettingsRoute.UPDATES -> com.ce.kit.ui.update.UpdatesPage(settings.checkUpdates, repo::setCheckUpdates, rememberChangelog())
                         SettingsRoute.DIAGNOSTICS -> com.ce.kit.ui.update.DiagnosticsPage()

@@ -72,7 +72,7 @@
     <string name="music_previous">Previous</string>
     <string name="music_speakers">Play on</string>
     <string name="music_playlists">Your playlists</string>
-    <string name="music_play_here">Tap to play here</string>
+    <string name="music_play_here">Play here</string>
     <string name="music_playing_here">Playing here</string>
     <!-- Routines -->
     <string name="home_place_title">Your home</string>
@@ -114,7 +114,6 @@
     <string name="home_title">My home</string>
     <string name="tab_home">Home</string>
     <string name="tab_devices">Devices</string>
-    <string name="tab_menu">Menu</string>
     <string name="all_devices">All</string>
     <string name="favorites">Favourites</string>
     <string name="favorites_hint">Press and hold a device to add it to your favourites.</string>
@@ -169,4 +168,8 @@
     <string name="routine_one">Routine</string>
     <string name="widget_description">Favourites and routines: switch them without opening Cehome.</string>
     <string name="widget_empty">Open Cehome once to see your home here.</string>
+    <string name="menu_open">Open menu</string>
+    <string name="spotify_go_settings">Connect Spotify in Settings</string>
+    <string name="spotify_connected">Spotify is connected.</string>
+    <string name="spotify_disconnect">Disconnect Spotify</string>
 </resources>
