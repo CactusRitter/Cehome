@@ -23,6 +23,10 @@ data class NowPlaying(
     val artist: String,
     val artUrl: String?,
     val device: SpotifyDevice?,
+    /** Where the song was when it was read, its length and the moment of the reading (to move the bar between readings). */
+    val progressMs: Long = 0,
+    val durationMs: Long = 0,
+    val readAt: Long = 0,
 )
 
 data class Playlist(val uri: String, val name: String, val imageUrl: String?)
@@ -78,6 +82,9 @@ class Spotify(context: Context) {
                         .ifEmpty { item?.optJSONObject("show")?.optString("name").orEmpty() },
                     artUrl = (item?.optJSONObject("album") ?: item)?.optJSONArray("images").objects().firstOrNull()?.optString("url"),
                     device = p.optJSONObject("device")?.let(::device),
+                    progressMs = p.optLong("progress_ms"),
+                    durationMs = item?.optLong("duration_ms") ?: 0,
+                    readAt = System.currentTimeMillis(),
                 )
             },
             devices = devices,
@@ -100,6 +107,8 @@ class Spotify(context: Context) {
     suspend fun pause() { call("PUT", "/me/player/pause"); refresh(false) }
     suspend fun next() { call("POST", "/me/player/next"); refresh(false) }
     suspend fun previous() { call("POST", "/me/player/previous"); refresh(false) }
+
+    suspend fun seek(positionMs: Long) { call("PUT", "/me/player/seek?position_ms=${positionMs.coerceAtLeast(0)}"); refresh(false) }
 
     suspend fun volume(percent: Int) { call("PUT", "/me/player/volume?volume_percent=${percent.coerceIn(0, 100)}") }
 

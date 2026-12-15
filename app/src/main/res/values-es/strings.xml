@@ -126,6 +126,7 @@
     <string name="routines_auto">Rutinas automáticas</string>
     <string name="routine_no_steps">Sin pasos</string>
     <string name="color_and_temperature">Color y temperatura</string>
+    <string name="room_with_temperature">%1$s · %2$s °C</string>
     <string name="color">Color</string>
     <string name="temperature">Temperatura</string>
     <string-array name="light_colors">
@@ -154,6 +155,9 @@
     <string name="timer_hours">%1$d h</string>
     <string name="timer_ends">Se apaga a las %1$s</string>
     <string name="timer_cancel">Cancelar temporizador</string>
+    <string name="tile_music">Música</string>
+    <string name="tile_music_connect">Conecta Spotify</string>
+    <string name="widget_music_description">Reproduce y pausa, y muestra lo que suena. Portada, siguiente canción y volumen sin abrir Cehome.</string>
     <string name="tile_all_off">Apagar luces</string>
     <string name="tile_favorite">Favorito %1$d</string>
     <string name="tile_favorite_1">Favorito 1 de Cehome</string>

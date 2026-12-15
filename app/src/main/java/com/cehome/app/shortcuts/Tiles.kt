@@ -77,3 +77,60 @@ abstract class FavoriteTile(private val index: Int) : ShortcutTile() {
 class Favorite1Tile : FavoriteTile(0)
 class Favorite2Tile : FavoriteTile(1)
 class Favorite3Tile : FavoriteTile(2)
+
+/** A Quick Settings tile for the music: it plays or pauses, and shows what plays. */
+class MusicTile : TileService() {
+    override fun onStartListening() = render()
+
+    private fun render() {
+        val tile = qsTile ?: return
+        val now = MusicShortcuts.snapshot(this)
+        tile.label = now.title.ifEmpty { getString(R.string.tile_music) }
+        tile.state = if (now.playing) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
+        tile.subtitle = when {
+            !now.signedIn -> getString(R.string.tile_music_connect)
+            MusicShortcuts.busy.value -> getString(R.string.shortcut_busy)
+            MusicShortcuts.failed.value -> getString(R.string.shortcut_failed)
+            now.artist.isNotEmpty() -> now.artist
+            else -> getString(if (now.playing) R.string.music_playing_here else R.string.music_play)
+        }
+        tile.updateTile()
+    }
+
+    @SuppressLint("StartActivityAndCollapseDeprecated")
+    override fun onClick() {
+        if (!MusicShortcuts.snapshot(this).signedIn) {
+            val intent = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startActivityAndCollapse(PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE))
+            } else {
+                @Suppress("DEPRECATION")
+                startActivityAndCollapse(intent)
+            }
+            return
+        }
+        val app = application as CehomeApp
+        app.appScope.launch(kotlinx.coroutines.Dispatchers.Main) {
+            val job = launch { MusicShortcuts.act(app, MusicShortcuts.TOGGLE) }
+            render()
+            job.join()
+            render()
+        }
+    }
+}
+
+/** A Quick Settings tile that skips to the next song. */
+class MusicNextTile : TileService() {
+    override fun onStartListening() {
+        val tile = qsTile ?: return
+        tile.label = getString(R.string.music_next)
+        tile.state = Tile.STATE_INACTIVE
+        tile.subtitle = MusicShortcuts.snapshot(this).title.takeIf { it.isNotEmpty() }
+        tile.updateTile()
+    }
+
+    override fun onClick() {
+        val app = application as CehomeApp
+        app.appScope.launch { MusicShortcuts.act(app, MusicShortcuts.NEXT) }
+    }
+}

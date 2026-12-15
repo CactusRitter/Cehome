@@ -67,6 +67,7 @@ class HueSource(private val bridge: HueBridge) {
                 }.sortedBy { it.name.lowercase() },
                 groupId = room.optJSONArray("services").objects().firstOrNull { it.optString("rtype") == "grouped_light" }?.optString("rid"),
                 source = Source.HUE,
+                sensors = parseSensors(all, room.optJSONArray("children").objects().filter { it.optString("rtype") == "device" }.map { it.optString("rid") }.toSet()),
             )
         }.filter { it.lights.isNotEmpty() }.sortedBy { it.name.lowercase() }
     }

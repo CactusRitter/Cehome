@@ -27,6 +27,10 @@ class CehomeApp : Application() {
                     com.cehome.app.shortcuts.Shortcuts.publish(this@CehomeApp, state)
                 }
         }
+        // The same for the music widget and tiles: what plays.
+        appScope.launch {
+            spotify.state.collectLatest { com.cehome.app.shortcuts.MusicShortcuts.publish(this@CehomeApp, it) }
+        }
     }
 
     val settings: SettingsRepository by lazy { SettingsRepository(this) }

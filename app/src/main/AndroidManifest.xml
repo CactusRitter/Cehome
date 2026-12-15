@@ -49,6 +49,35 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_home_info" />
         </receiver>
+        <receiver
+            android:name=".shortcuts.MusicWidgetReceiver"
+            android:exported="true"
+            android:label="@string/tile_music">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_music_info" />
+        </receiver>
+        <service
+            android:name=".shortcuts.MusicTile"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_music"
+            android:label="@string/tile_music"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".shortcuts.MusicNextTile"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_music"
+            android:label="@string/music_next"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
         <service
             android:name=".shortcuts.AllOffTile"
             android:exported="true"

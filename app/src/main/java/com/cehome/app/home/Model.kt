@@ -26,6 +26,11 @@ data class Light(
     val color: LightColor? = null,
 )
 
+/** What a Hue sensor reports: motion (1 = movement), temperature in °C, light level (Hue's log scale). */
+enum class SensorKind { MOTION, TEMPERATURE, LIGHT }
+
+data class Sensor(val id: String, val device: String, val kind: SensorKind, val value: Double)
+
 data class Scene(val id: String, val name: String, val active: Boolean)
 
 /** A room of the house: its lights and, with the bridge, its Hue scenes and its group (on/off of the whole room). */
@@ -37,7 +42,15 @@ data class Room(
     /** The Hue grouped_light of the room; null through Google Home (the room is switched light by light). */
     val groupId: String? = null,
     val source: Source,
+    /** Hue sensors of the room; empty in a house without them. */
+    val sensors: List<Sensor> = emptyList(),
 ) {
+    /** °C of the first temperature sensor, if the room has one. */
+    val temperature: Double? get() = sensors.firstOrNull { it.kind == SensorKind.TEMPERATURE }?.value
+
+    /** True while a motion sensor sees movement; null without one. */
+    val motion: Boolean? get() = sensors.filter { it.kind == SensorKind.MOTION }.takeIf { it.isNotEmpty() }?.any { it.value > 0.5 }
+
     val anyOn: Boolean get() = lights.any { it.on && it.reachable }
 
     /** The room's brightness: the mean of its dimmable lights that are on, null if none can be dimmed. */

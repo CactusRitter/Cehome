@@ -8,6 +8,9 @@
 - Rutinas propias de ejecución manual: se crean con «+» (nombre y pasos), se ejecutan desde Inicio o Rutinas y se pueden borrar.
 - Color y temperatura como en SmartThings: pestañas «Temperatura» y «Color», plano de color (tono y intensidad) y barra de cálido a frío, además de los círculos rápidos.
 - Las casillas de dispositivos son más compactas (icono más pequeño): los nombres como «Dormitorio» o «Escritorio 1» ya no se parten a mitad de palabra en pantallas estrechas.
+- Reproductor de música nuevo: la portada desenfocada de fondo y grande al centro, barra de progreso (se puede mover), anterior/pausa/siguiente y volumen.
+- Música en un widget propio (portada, canción, anterior, pausa, siguiente y volumen) y en dos azulejos de ajustes rápidos («Música», que pausa y reproduce, y «Siguiente»), que funcionan con la app cerrada.
+- Preparada para sensores de Hue (movimiento, temperatura, luz): si algún día hay, las salas muestran su temperatura; sin sensores no se ve nada.
 - Widget para la pantalla de inicio (favoritos y rutinas propias con un toque, y «Apagar luces») y azulejos de ajustes rápidos («Apagar luces» y los tres primeros favoritos), que funcionan con la app cerrada.
 - Fuera de casa: escenas (las del puente, reproducidas luz por luz por Google Home) y color y temperatura.
 - «Al salir de casa» funciona con la app cerrada; las órdenes de Google Home se reintentan y una luz que falle ya no para las demás.

@@ -150,5 +150,7 @@ private fun RoomSummary(room: Room, home: HomeRepository, onOpen: () -> Unit) {
 @Composable
 fun roomStatus(room: Room): String {
     val on = room.lights.count { it.on && it.reachable }
-    return if (on == 0) stringResource(R.string.room_all_off) else pluralStringResource(R.plurals.room_lights_on, on, on)
+    val lights = if (on == 0) stringResource(R.string.room_all_off) else pluralStringResource(R.plurals.room_lights_on, on, on)
+    // Only rooms with a Hue temperature sensor show it.
+    return room.temperature?.let { stringResource(R.string.room_with_temperature, lights, String.format(java.util.Locale.getDefault(), "%.1f", it)) } ?: lights
 }

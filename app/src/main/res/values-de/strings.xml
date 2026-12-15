@@ -125,6 +125,7 @@
     <string name="routines_auto">Automatische Routinen</string>
     <string name="routine_no_steps">Noch leer</string>
     <string name="color_and_temperature">Farbe und Farbtemperatur</string>
+    <string name="room_with_temperature">%1$s · %2$s °C</string>
     <string name="color">Farbe</string>
     <string name="temperature">Farbtemperatur</string>
     <string-array name="light_colors">
@@ -153,6 +154,9 @@
     <string name="timer_hours">%1$d Std.</string>
     <string name="timer_ends">Geht um %1$s aus</string>
     <string name="timer_cancel">Timer abbrechen</string>
+    <string name="tile_music">Musik</string>
+    <string name="tile_music_connect">Spotify verbinden</string>
+    <string name="widget_music_description">Spielt und pausiert und zeigt, was läuft. Cover, Überspringen und Lautstärke, ohne Cehome zu öffnen.</string>
     <string name="tile_all_off">Licht aus</string>
     <string name="tile_favorite">Favorit %1$d</string>
     <string name="tile_favorite_1">Cehome-Favorit 1</string>
