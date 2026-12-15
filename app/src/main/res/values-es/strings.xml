@@ -126,6 +126,7 @@
     <string name="routines_auto">Rutinas automáticas</string>
     <string name="routine_no_steps">Sin pasos</string>
     <string name="color_and_temperature">Color y temperatura</string>
+    <string name="color">Color</string>
     <string name="temperature">Temperatura</string>
     <string-array name="light_colors">
         <item>Blanco muy cálido</item>

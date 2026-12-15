@@ -126,6 +126,7 @@
     <string name="routines_auto">Automatic routines</string>
     <string name="routine_no_steps">No steps yet</string>
     <string name="color_and_temperature">Colour and temperature</string>
+    <string name="color">Colour</string>
     <string name="temperature">Temperature</string>
     <string-array name="light_colors">
         <item>Very warm white</item>

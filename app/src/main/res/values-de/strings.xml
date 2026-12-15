@@ -125,6 +125,7 @@
     <string name="routines_auto">Automatische Routinen</string>
     <string name="routine_no_steps">Noch leer</string>
     <string name="color_and_temperature">Farbe und Farbtemperatur</string>
+    <string name="color">Farbe</string>
     <string name="temperature">Farbtemperatur</string>
     <string-array name="light_colors">
         <item>Sehr warmes Weiß</item>
