@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -112,7 +113,7 @@ fun DeviceCard(
     Row(
         modifier
             .fillMaxWidth()
-            .height(100.dp)
+            .heightIn(min = 96.dp)
             .glass(shape, GlassKind.Card)
             .clip(shape)
             .background(colors.surface.copy(alpha = if (lit) 0.45f else 0f))
@@ -120,7 +121,7 @@ fun DeviceCard(
                 onClick = onOpen,
                 onLongClick = onFavorite?.let { { haptics.performHapticFeedback(HapticFeedbackType.LongPress); it() } },
             )
-            .padding(start = 18.dp, end = 12.dp),
+            .padding(start = 16.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).alpha(if (lit) 1f else 0.65f)) {
@@ -128,17 +129,17 @@ fun DeviceCard(
             Text(device.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(deviceStatus(device), style = MaterialTheme.typography.bodySmall, color = if (device.enabled) colors.onSurfaceVariant else colors.error, maxLines = 1)
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(6.dp))
         val square = LocalSkin.current.shape(RoundedCornerShape(20.dp))
         Box(
             Modifier
-                .size(60.dp)
+                .size(48.dp)
                 .clip(square)
                 .background(if (lit) colors.primaryContainer else colors.surfaceVariant.copy(alpha = 0.6f))
                 .combinedClickable(enabled = device.enabled, role = Role.Switch, onClick = if (device.canSwitch) onToggle else onOpen),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(device.icon, device.name, Modifier.size(30.dp), tint = if (lit) colors.primary else colors.onSurfaceVariant)
+            Icon(device.icon, device.name, Modifier.size(26.dp), tint = if (lit) colors.primary else colors.onSurfaceVariant)
         }
     }
 }
