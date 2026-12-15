@@ -1,6 +1,7 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Spotify en un altavoz Google Cast (Nest): las órdenes (pausa, reproducir, volumen) funcionaban pero se daban por fallidas porque Spotify contesta con un texto que no es JSON; arreglado y probado en el OPPO con el Nest del dormitorio. Los Nest solo aparecen en la lista de Spotify mientras suenan o acaban de sonar.
 - Cabecera como en Cenotes y Cemail (pedido por César, 2026-12-15): menú ☰ arriba a la izquierda (Inicio, Aparatos, Música, Rutinas y Conexiones, con Ajustes en la esquina), título en el centro, sin botón de actualizar y sin «Menú» en la barra de abajo.
 - Conectar Spotify está ahora en Ajustes > Conexiones (con «Desconectar»); la pestaña Música, si no hay Spotify, trae un botón que lleva allí.
 - Música muestra los altavoces de la casa (Google Home) aunque Spotify no los liste; probado en el OPPO con Spotify real.

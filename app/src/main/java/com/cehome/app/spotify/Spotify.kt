@@ -59,7 +59,8 @@ class Spotify(context: Context) {
         http.newCall(request).execute().use { r ->
             if (r.code == 204) return@withContext null
             if (!r.isSuccessful) throw SpotifyException(r.code)
-            r.body.string().takeIf { it.isNotBlank() }?.let(::JSONObject)
+            // A command on a Google Cast speaker answers 200 with a bare id (not JSON): the command worked, there is nothing to read.
+            r.body.string().takeIf { it.isNotBlank() }?.let { text -> if (method == "GET") JSONObject(text) else runCatching { JSONObject(text) }.getOrNull() }
         }
     }
 
