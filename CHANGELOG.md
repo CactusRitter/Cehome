@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 0.1.0 — 2026-12-15
 - Primera versión (0.1.0): salas, luces, enchufes y escenas del puente de Hue en casa; Google Home fuera de casa; altavoces y pantallas; diseño, ajustes, actualizaciones y diagnóstico de CeKit.
 - Aspecto al estilo SmartThings (2026-12-13): barra inferior con nombres (Inicio, Aparatos, Música, Rutinas, Menú); Inicio con panel de luces, favoritos (mantener pulsado) y rutinas para ejecutar; Aparatos con una pestaña por sala y secciones plegables en «Todos»; tarjetas a dos columnas con icono según el tipo de lámpara; pantalla propia por aparato con brillo o volumen grande y escenas.
 - Color y temperatura de las luces Hue: cuatro blancos (de muy cálido a frío) y ocho colores, por luz o por sala (solo en casa, por el puente).

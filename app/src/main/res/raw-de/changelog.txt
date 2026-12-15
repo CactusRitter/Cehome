@@ -1,2 +1,8 @@
 ## 0.1.0
+- Erste Version von Cehome: dein Zuhause in einer App. Hue-Lichter, Räume und Szenen zu Hause über die Bridge, unterwegs über Google Home; Lautsprecher und Bildschirme; Routinen (manuell, beim Ankommen und Verlassen) und ein Timer zum Ausschalten.
+- Farbe und Temperatur wie bei SmartThings: eine Farbfläche und ein Balken von warm bis kalt.
+- Musik mit Spotify: ein Player mit dem Cover als Hintergrund, Fortschrittsbalken, Lautstärke und Lautsprechern.
+- Widgets und Schnelleinstellungs-Kacheln für Lichter, Routinen und Musik, die auch bei geschlossenem Cehome funktionieren.
+
+## 0.1.0
 - Erste Version: Räume, Lampen, Steckdosen und Szenen der Hue Bridge zu Hause, Google Home unterwegs und die Lautsprecher.
