@@ -165,13 +165,21 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
                             sheet.value = { NewRoutineDialog(app, onDismiss = { sheet.value = null }) { id -> openRoutine = id; sheet.value = null } }
                         }, Modifier.align(Alignment.CenterEnd), hazeState = haze)
                     }
-                    AnimatedContent(tab, Modifier.weight(1f).hazeSource(haze, zIndex = com.ce.kit.ui.glass.GlassLayers.CONTENT), transitionSpec = { fadeIn(glassSpring()) togetherWith fadeOut(glassSpring()) }, label = "tab") { shown ->
+                    // Pull down on Home or Devices to read the house again (there is no refresh button).
+                    var refreshing by remember { mutableStateOf(false) }
+                    androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+                        isRefreshing = refreshing,
+                        onRefresh = { scope.launch { refreshing = true; home.refresh(); delay(1_200); refreshing = false } },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                    AnimatedContent(tab, Modifier.fillMaxSize().hazeSource(haze, zIndex = com.ce.kit.ui.glass.GlassLayers.CONTENT), transitionSpec = { fadeIn(glassSpring()) togetherWith fadeOut(glassSpring()) }, label = "tab") { shown ->
                         when (shown) {
-                            Tab.HOME -> StartTab(app, state, padding, onDevices = { tab = Tab.DEVICES }, onSettings = onConnections)
+                            Tab.HOME -> StartTab(app, state, padding, onDevices = { tab = Tab.DEVICES }, onMusic = { tab = Tab.MUSIC }, onSettings = onConnections)
                             Tab.DEVICES -> DevicesTab(home, state, padding, app.settings::toggleFavorite)
                             Tab.MUSIC -> MusicTab(app, padding, onConnections)
                             Tab.ROUTINES -> RoutinesTab(app, padding, openRoutine) { openRoutine = it }
                         }
+                    }
                     }
                 }
                 GlassPill(Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp), height = 66.dp) {

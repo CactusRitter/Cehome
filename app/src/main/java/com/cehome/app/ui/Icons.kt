@@ -96,3 +96,5 @@ val TableLampIcon: ImageVector by lazy { pathIcon("TableLamp", "M8,4h8l3,9H5zM11
 val StripIcon: ImageVector by lazy { pathIcon("Strip", "M3,4h18v4H3zM3,16h18v4H3zM19,8v3L5,16v-3z") }
 val LightGroupIcon: ImageVector by lazy { pathIcon("LightGroup", "M7,4a4.8,4.8 0 0,0 -2.5,8.9V15h5v-2.1A4.8,4.8 0 0,0 7,4zM4.5,16.5h5v2h-5zM17,4a4.8,4.8 0 0,0 -2.5,8.9V15h5v-2.1A4.8,4.8 0 0,0 17,4zM14.5,16.5h5v2h-5z") }
 val DevicesIcon: ImageVector by lazy { pathIcon("Dashboard", "M3,3h18v7H3zM3,13h8v8H3zM13,13h8v8h-8z") }
+
+val AttentionIcon: ImageVector by lazy { pathIcon("Attention", "M12,2L1,21h22L12,2zM13,18h-2v-2h2v2zM13,14h-2v-4h2v4z") }

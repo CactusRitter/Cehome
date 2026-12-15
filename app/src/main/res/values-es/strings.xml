@@ -172,4 +172,9 @@
     <string name="spotify_go_settings">Conectar Spotify en Ajustes</string>
     <string name="spotify_connected">Spotify está conectado.</string>
     <string name="spotify_disconnect">Desconectar Spotify</string>
+    <string name="attention_title">Hay que echarle un vistazo</string>
+    <plurals name="attention_body">
+        <item quantity="one">%d aparato sin conexión</item>
+        <item quantity="other">%d aparatos sin conexión</item>
+    </plurals>
 </resources>

@@ -1,6 +1,7 @@
 package com.cehome.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -53,7 +54,7 @@ import kotlinx.coroutines.launch
 
 /** "Inicio": how many lights are on, the favourites and the routines that can be run with a tap. */
 @Composable
-fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices: () -> Unit, onSettings: () -> Unit) {
+fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices: () -> Unit, onMusic: () -> Unit, onSettings: () -> Unit) {
     val home = app.home
     val open = LocalDetail.current
     val settings by app.settings.state.collectAsState()
@@ -62,6 +63,11 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
     val scope = rememberCoroutineScope()
     // The routine just tapped: null while it runs, then whether every step worked.
     var ran by remember { mutableStateOf<Pair<String, Boolean?>?>(null) }
+    val music by app.spotify.state.collectAsState()
+    // While Home is open, what plays is read again now and then (the Music tab does the same on its own).
+    androidx.compose.runtime.LaunchedEffect(music.signedIn) {
+        while (music.signedIn) { runCatching { app.spotify.refresh(false) }; delay(10_000) }
+    }
     val all = state.devices()
     val chosen = settings.favorites.mapNotNull { key -> all.firstOrNull { it.stable == key } }.distinctBy { it.key }
     // Until a favourite is chosen, the rooms stand in for them.
@@ -84,6 +90,16 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
                 on > 0,
                 onDevices,
             )
+        }
+        // Needs a look: lights, plugs and speakers the house lists but cannot reach.
+        val lost = state.rooms.sumOf { room -> room.lights.count { !it.reachable } } + state.media.count { !it.online }
+        if (lost > 0) item(key = "attention", span = { GridItemSpan(maxLineSpan) }) {
+            Panel(stringResource(R.string.attention_title), pluralStringResource(R.plurals.attention_body, lost, lost), false, onDevices, AttentionIcon)
+        }
+        music.now?.takeIf { music.signedIn }?.let { now ->
+            item(key = "miniPlayer", span = { GridItemSpan(maxLineSpan) }) {
+                MiniPlayer(now, onMusic) { scope.launch { runCatching { if (now.playing) app.spotify.pause() else app.spotify.play(now.device?.id) } } }
+            }
         }
         item(key = "favTitle", span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.favorites)) }
         items(shown, key = { "f:" + it.key }) { d ->
@@ -120,7 +136,7 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
 }
 
 @Composable
-private fun Panel(title: String, status: String, lit: Boolean, onClick: () -> Unit) {
+private fun Panel(title: String, status: String, lit: Boolean, onClick: () -> Unit, icon: androidx.compose.ui.graphics.vector.ImageVector = LightIcon) {
     val shape = LocalSkin.current.shape(RoundedCornerShape(32.dp))
     val colors = MaterialTheme.colorScheme
     Row(
@@ -128,13 +144,42 @@ private fun Panel(title: String, status: String, lit: Boolean, onClick: () -> Un
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconBubble(44.dp, background = if (lit) colors.primaryContainer else colors.surfaceVariant.copy(alpha = 0.6f)) {
-            Icon(LightIcon, null, Modifier.size(24.dp), tint = if (lit) colors.primary else colors.onSurfaceVariant)
+            Icon(icon, null, Modifier.size(24.dp), tint = if (lit) colors.primary else colors.onSurfaceVariant)
         }
         Spacer(Modifier.width(14.dp))
         Column {
             Text(title, style = MaterialTheme.typography.titleSmall)
             Text(status, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
+    }
+}
+
+/** What plays now, on Home: the cover, the song and a play/pause button; a tap on the card opens the player. */
+@Composable
+private fun MiniPlayer(now: com.cehome.app.spotify.NowPlaying, onOpen: () -> Unit, onToggle: () -> Unit) {
+    val shape = LocalSkin.current.shape(RoundedCornerShape(32.dp))
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().glass(shape, GlassKind.Card).clip(shape).springClickable(onClick = onOpen).padding(start = 12.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val art = rememberWebImage(now.artUrl)
+        Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+            if (art != null) androidx.compose.foundation.Image(art, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+            else Icon(MusicIcon, null, tint = colors.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(now.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                listOfNotNull(now.artist, now.device?.name).joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        com.ce.kit.ui.glass.GlassIconButton(
+            if (now.playing) PauseIcon else PlayIcon,
+            stringResource(if (now.playing) R.string.music_pause else R.string.music_play), onToggle,
+        )
     }
 }
 

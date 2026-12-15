@@ -172,4 +172,9 @@
     <string name="spotify_go_settings">Connect Spotify in Settings</string>
     <string name="spotify_connected">Spotify is connected.</string>
     <string name="spotify_disconnect">Disconnect Spotify</string>
+    <string name="attention_title">Needs a look</string>
+    <plurals name="attention_body">
+        <item quantity="one">%d device is not reachable</item>
+        <item quantity="other">%d devices are not reachable</item>
+    </plurals>
 </resources>
