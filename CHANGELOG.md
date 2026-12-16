@@ -1,6 +1,7 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Icono nuevo: símbolo centrado y punto coral arriba a la derecha, igual en todas las apps Ce.
 
 ## 0.5.0 — 2026-12-15
 - Inicio: reproductor pequeño con pausa, aviso «Hay que echarle un vistazo» si hay aparatos sin conexión y tirar hacia abajo para actualizar (probado en el OPPO).
