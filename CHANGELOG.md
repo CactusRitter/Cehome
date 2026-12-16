@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Música: la portada del reproductor sigue la forma, el borde y la sombra de cada diseño (en Brutalista y Retro 98 salía con las esquinas cortadas). Las listas miden todas lo mismo, la primera ya no se corta por la izquierda y un botón cambia entre portadas y lista (se recuerda).
+- Los títulos de sección se leen sobre el fondo de Retro 98.
 - Icono nuevo: símbolo centrado y punto coral arriba a la derecha, igual en todas las apps Ce.
 
 ## 0.5.0 — 2026-12-15

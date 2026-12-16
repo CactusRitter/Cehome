@@ -35,7 +35,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ce.kit.ui.AccentButton
-import com.ce.kit.ui.SectionTitle
 import com.ce.kit.ui.glass.GlassKind
 import com.ce.kit.ui.glass.glass
 import com.ce.kit.ui.glass.onBackdrop
@@ -101,7 +100,7 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
                 MiniPlayer(now, onMusic) { scope.launch { runCatching { if (now.playing) app.spotify.pause() else app.spotify.play(now.device?.id) } } }
             }
         }
-        item(key = "favTitle", span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.favorites)) }
+        item(key = "favTitle", span = { GridItemSpan(maxLineSpan) }) { BackdropTitle(stringResource(R.string.favorites)) }
         items(shown, key = { "f:" + it.key }) { d ->
             DeviceCard(d, { toggle(home, state, d.key) }, { open.value = d.key }, showRoom = true, onFavorite = { app.settings.toggleFavorite(d.stable) })
         }
@@ -109,7 +108,7 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
             Text(stringResource(R.string.favorites_hint), Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall, color = onBackdrop(MaterialTheme.colorScheme.onSurfaceVariant))
         }
         val runnable = routines.filter { it.actions.isNotEmpty() }
-        if (runnable.isNotEmpty()) item(key = "routTitle", span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.tab_routines)) }
+        if (runnable.isNotEmpty()) item(key = "routTitle", span = { GridItemSpan(maxLineSpan) }) { BackdropTitle(stringResource(R.string.tab_routines)) }
         items(runnable, key = { "rt:" + it.id }) { routine ->
             val status = ran?.takeIf { it.first == routine.id }
             RoutineTile(
@@ -164,7 +163,7 @@ private fun MiniPlayer(now: com.cehome.app.spotify.NowPlaying, onOpen: () -> Uni
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val art = rememberWebImage(now.artUrl)
-        Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(52.dp).clip(LocalSkin.current.shape(RoundedCornerShape(16.dp))), contentAlignment = Alignment.Center) {
             if (art != null) androidx.compose.foundation.Image(art, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
             else Icon(MusicIcon, null, tint = colors.onSurfaceVariant)
         }

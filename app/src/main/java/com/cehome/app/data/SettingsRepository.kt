@@ -27,6 +27,8 @@ data class AppSettings(
     val checkUpdates: Boolean = true,
     /** Devices shown on "Inicio", in the order chosen ("l:", "r:" or "m:" + id). */
     val favorites: List<String> = emptyList(),
+    /** Your playlists as rows (true) or as covers side by side. */
+    val playlistsAsList: Boolean = false,
 ) : CeAppearance {
     override val accentPalette: AccentPalette
         get() = customHue?.let { customPalette(it) } ?: accent.palette
@@ -42,7 +44,8 @@ class SettingsRepository(context: Context) {
     private fun read(): AppSettings {
         val c = CommonSettings.read(prefs, CommonKeys())
         return AppSettings(c.accent, c.customHue, c.themeMode, c.themeStyle, c.skin, c.depth3d, c.transparency, c.checkUpdates,
-            prefs.getString(KEY_FAVORITES, "").orEmpty().split("\n").filter { it.isNotEmpty() })
+            prefs.getString(KEY_FAVORITES, "").orEmpty().split("\n").filter { it.isNotEmpty() },
+            prefs.getBoolean(KEY_PLAYLISTS_LIST, false))
     }
 
     private fun save(edit: android.content.SharedPreferences.Editor.() -> Unit) {
@@ -58,6 +61,7 @@ class SettingsRepository(context: Context) {
     fun setDepth3d(value: Boolean) = save { putBoolean(KEY_DEPTH, value) }
     fun setTransparency(value: Int) = save { putInt(KEY_TRANSPARENCY, value) }
     fun setCheckUpdates(value: Boolean) = save { putBoolean(KEY_UPDATES, value) }
+    fun setPlaylistsAsList(value: Boolean) = save { putBoolean(KEY_PLAYLISTS_LIST, value) }
     fun toggleFavorite(key: String) {
         val now = _state.value.favorites
         save { putString(KEY_FAVORITES, (if (key in now) now - key else now + key).joinToString("\n")) }
@@ -76,5 +80,6 @@ class SettingsRepository(context: Context) {
         private const val KEY_TRANSPARENCY = "transparency"
         private const val KEY_UPDATES = "check_updates"
         private const val KEY_FAVORITES = "favorites"
+        private const val KEY_PLAYLISTS_LIST = "playlists_list"
     }
 }

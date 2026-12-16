@@ -71,6 +71,8 @@
     <string name="music_previous">Zurück</string>
     <string name="music_speakers">Abspielen auf</string>
     <string name="music_playlists">Deine Playlists</string>
+    <string name="view_as_list">Als Liste anzeigen</string>
+    <string name="view_as_covers">Als Cover anzeigen</string>
     <string name="music_play_here">Hier abspielen</string>
     <string name="music_playing_here">Läuft hier</string>
     <!-- Routines -->

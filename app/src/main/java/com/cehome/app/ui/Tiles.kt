@@ -43,12 +43,24 @@ import androidx.compose.ui.unit.dp
 import com.ce.kit.ui.glass.GlassKind
 import com.ce.kit.ui.glass.glass
 import com.ce.kit.ui.glass.glassSpring
+import com.ce.kit.ui.glass.onBackdrop
 import com.ce.kit.ui.settings.IconBubble
 import com.ce.kit.ui.theme.LocalSkin
 
 /** The card shape of the family (Cenotes' note cards), adapted by the chosen look. */
 @Composable
 fun tileShape() = LocalSkin.current.shape(RoundedCornerShape(24.dp))
+
+/** A section title drawn straight on the background, readable in every look (white on the teal of Retro 98). */
+@Composable
+fun BackdropTitle(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text.uppercase(),
+        modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+        style = MaterialTheme.typography.labelMedium,
+        color = onBackdrop(MaterialTheme.colorScheme.onSurfaceVariant),
+    )
+}
 
 /**
  * One light, plug, speaker or room, as in Google Home: tap switches it, sliding sideways sets its brightness (or volume),

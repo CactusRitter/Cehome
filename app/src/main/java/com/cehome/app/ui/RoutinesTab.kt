@@ -38,7 +38,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Box
-import com.ce.kit.ui.SectionTitle
 import com.ce.kit.ui.AccentButton
 import com.ce.kit.ui.GlassDialog
 import com.ce.kit.ui.GlassTextField
@@ -163,7 +162,7 @@ fun RoutinesTab(app: CehomeApp, padding: PaddingValues, open: String?, onOpen: (
     val automatic = routines.filter { it.trigger != Trigger.MANUAL }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { SectionTitle(stringResource(R.string.routines_manual)) }
+        item { BackdropTitle(stringResource(R.string.routines_manual)) }
         item {
             if (manual.isEmpty()) Text(
                 stringResource(R.string.routines_manual_hint),
@@ -174,7 +173,7 @@ fun RoutinesTab(app: CehomeApp, padding: PaddingValues, open: String?, onOpen: (
         }
         manual.firstOrNull { it.id == open }?.let { r -> item(key = "edit:" + r.id) { Editor(r) } }
 
-        item { SectionTitle(stringResource(R.string.routines_auto)) }
+        item { BackdropTitle(stringResource(R.string.routines_auto)) }
         item { Tiles(automatic) }
         automatic.firstOrNull { it.id == open }?.let { r -> item(key = "edit:" + r.id) { Editor(r) } }
         item {

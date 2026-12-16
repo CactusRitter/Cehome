@@ -72,6 +72,8 @@
     <string name="music_previous">Anterior</string>
     <string name="music_speakers">Escuchar en</string>
     <string name="music_playlists">Tus listas</string>
+    <string name="view_as_list">Ver como lista</string>
+    <string name="view_as_covers">Ver como portadas</string>
     <string name="music_play_here">Reproducir aquí</string>
     <string name="music_playing_here">Suena aquí</string>
     <!-- Routines -->

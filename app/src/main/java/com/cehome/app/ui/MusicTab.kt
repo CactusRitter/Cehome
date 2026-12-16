@@ -19,6 +19,8 @@ import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -27,6 +29,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -49,17 +53,24 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ce.kit.log.AppLog
 import com.ce.kit.ui.AccentButton
-import com.ce.kit.ui.SectionTitle
+import com.ce.kit.ui.PlainIconButton
 import com.ce.kit.ui.springClickable
 import com.ce.kit.ui.glass.GlassIconButton
 import com.ce.kit.ui.glass.GlassKind
 import com.ce.kit.ui.glass.GlassSlider
 import com.ce.kit.ui.glass.glass
+import com.ce.kit.ui.glass.onBackdrop
+import com.ce.kit.ui.theme.Edge
+import com.ce.kit.ui.theme.LocalSkin
+import com.ce.kit.ui.theme.Skin
 import com.ce.kit.ui.settings.SettingsCard
 import com.cehome.app.CehomeApp
 import com.cehome.app.R
@@ -93,6 +104,7 @@ fun MusicTab(app: CehomeApp, padding: PaddingValues, onConnections: () -> Unit) 
     fun run(block: suspend () -> Unit) = scope.launch {
         runCatching { block() }.onFailure { AppLog.e("Music", "command failed", it); failed = true }
     }
+    val settings by app.settings.state.collectAsState()
     val house by app.home.state.collectAsState()
     // While the tab is open, what plays is read again every few seconds (another phone may change it).
     LaunchedEffect(state.signedIn) {
@@ -137,7 +149,7 @@ fun MusicTab(app: CehomeApp, padding: PaddingValues, onConnections: () -> Unit) 
         // The speakers of the house (Google Home, listed even when Spotify does not know them) and the rest Spotify lists.
         val houseOnly = house.media.filter { m -> state.devices.none { it.name.equals(m.name, ignoreCase = true) } }
         if (state.devices.isNotEmpty() || houseOnly.isNotEmpty()) {
-            item(span = full) { SectionTitle(stringResource(R.string.music_speakers)) }
+            item(span = full) { BackdropTitle(stringResource(R.string.music_speakers)) }
             items(state.devices, key = { "d:" + it.id }) { device -> SpeakerTile(device) { run { spotify.transfer(device.id) } } }
             items(houseOnly, key = { "h:" + it.id }) { media ->
                 ControlTile(
@@ -150,17 +162,49 @@ fun MusicTab(app: CehomeApp, padding: PaddingValues, onConnections: () -> Unit) 
                 )
             }
         }
-        if (state.playlists.isNotEmpty()) {
-            item(span = full) { SectionTitle(stringResource(R.string.music_playlists)) }
-            item(span = full) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(state.playlists, key = { it.uri }) { list ->
-                        PlaylistCard(list) { run { spotify.playContext(list.uri, state.now?.device?.id ?: state.devices.firstOrNull()?.id) } }
-                    }
-                }
+        playlists(state.playlists, settings.playlistsAsList, padding, app.settings::setPlaylistsAsList) { list ->
+            run { spotify.playContext(list.uri, state.now?.device?.id ?: state.devices.firstOrNull()?.id) }
+        }
+    }
+}
+
+/** Your playlists: covers side by side or one row each, with the button that switches between the two. */
+internal fun LazyGridScope.playlists(lists: List<Playlist>, asList: Boolean, padding: PaddingValues, onAsList: (Boolean) -> Unit, onPlay: (Playlist) -> Unit) {
+    if (lists.isEmpty()) return
+    val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+    item(key = "playlistsTitle", span = full) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BackdropTitle(stringResource(R.string.music_playlists), Modifier.weight(1f))
+            PlainIconButton(
+                if (asList) GridViewIcon else ListViewIcon,
+                stringResource(if (asList) R.string.view_as_covers else R.string.view_as_list),
+                { onAsList(!asList) },
+                tint = onBackdrop(MaterialTheme.colorScheme.onSurfaceVariant),
+            )
+        }
+    }
+    if (asList) {
+        items(lists, key = { "p:" + it.uri }, span = { full() }) { list -> PlaylistRow(list) { onPlay(list) } }
+    } else {
+        item(key = "playlistsCovers", span = full) {
+            // The row reaches the edges of the screen, so the shadow of the first card is not cut by the tab's margin.
+            LazyRow(
+                Modifier.ignoreSides(padding),
+                contentPadding = PaddingValues(start = padding.calculateStartPadding(LocalLayoutDirection.current), end = padding.calculateEndPadding(LocalLayoutDirection.current)),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                items(lists, key = { it.uri }) { list -> PlaylistCard(list) { onPlay(list) } }
             }
         }
     }
+}
+
+/** As wide as the parent plus its side [padding]. */
+private fun Modifier.ignoreSides(padding: PaddingValues) = layout { measurable, constraints ->
+    val start = padding.calculateStartPadding(layoutDirection).roundToPx()
+    val sides = start + padding.calculateEndPadding(layoutDirection).roundToPx()
+    val placeable = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + sides, maxWidth = constraints.maxWidth + sides))
+    layout(constraints.maxWidth, placeable.height) { placeable.placeRelative(-start, 0) }
 }
 
 /** What the player's buttons do; the screen gives them, so the player itself only draws. */
@@ -170,6 +214,8 @@ internal class PlayerActions(val previous: () -> Unit, val togglePlay: (playing:
 internal fun NowPlayingCard(state: MusicState, failed: Boolean, actions: PlayerActions) {
     val now = state.now
     val shape = tileShape()
+    val skin = LocalSkin.current
+    val coverShape = RoundedCornerShape(28.dp)
     val colors = MaterialTheme.colorScheme
     val art = rememberWebImage(now?.artUrl)
     // The bar moves by itself between readings (every few seconds); a drag shows where it will jump to.
@@ -189,8 +235,13 @@ internal fun NowPlayingCard(state: MusicState, failed: Boolean, actions: PlayerA
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(colors.surface.copy(alpha = if (art != null) 0.30f else 0f), colors.surface.copy(alpha = if (art != null) 0.78f else 0f)))))
         Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Box(
-                Modifier.fillMaxWidth(0.7f).aspectRatio(1f).shadow(24.dp, RoundedCornerShape(28.dp)).clip(RoundedCornerShape(28.dp))
-                    .glass(RoundedCornerShape(28.dp), GlassKind.Card),
+                Modifier.fillMaxWidth(0.7f).aspectRatio(1f)
+                    // Only glass has a soft shadow; the other looks draw their own edge and shadow in glass().
+                    .then(if (skin.skin == Skin.GLASS) Modifier.shadow(24.dp, coverShape) else Modifier)
+                    .glass(coverShape, GlassKind.Card)
+                    // The bevel of Retro 98 is drawn under the content: the cover leaves it in sight.
+                    .padding(if (skin.edge == Edge.BEVEL) 2.dp else 0.dp)
+                    .clip(skin.shape(coverShape)),
                 contentAlignment = Alignment.Center,
             ) {
                 if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -254,12 +305,31 @@ private fun SpeakerTile(device: SpotifyDevice, onClick: () -> Unit) {
 private fun PlaylistCard(list: Playlist, onClick: () -> Unit) {
     val shape = tileShape()
     Column(Modifier.width(132.dp).glass(shape, GlassKind.Card).springClickable(onClick = onClick).padding(10.dp)) {
-        val art = rememberWebImage(list.imageUrl)
-        Box(Modifier.size(112.dp).clip(RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
-            if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else Icon(MusicIcon, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        PlaylistCover(list, 112.dp)
         Spacer(Modifier.height(8.dp))
-        Text(list.name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        // Always two lines, so every card has the same height.
+        Text(list.name, style = MaterialTheme.typography.bodyMedium, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun PlaylistRow(list: Playlist, onClick: () -> Unit) {
+    val shape = tileShape()
+    Row(
+        Modifier.fillMaxWidth().glass(shape, GlassKind.Card).clip(shape).springClickable(onClick = onClick).padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PlaylistCover(list, 52.dp)
+        Spacer(Modifier.width(14.dp))
+        Text(list.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun PlaylistCover(list: Playlist, size: Dp) {
+    val art = rememberWebImage(list.imageUrl)
+    Box(Modifier.size(size).clip(LocalSkin.current.shape(RoundedCornerShape(16.dp))), contentAlignment = Alignment.Center) {
+        if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        else Icon(MusicIcon, null, Modifier.size(size * 0.3f + 8.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

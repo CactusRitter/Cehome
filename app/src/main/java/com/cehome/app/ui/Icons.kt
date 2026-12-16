@@ -56,6 +56,14 @@ val PaletteIcon: ImageVector by lazy {
     )
 }
 
+val ListViewIcon: ImageVector by lazy {
+    pathIcon("ViewList", "M3,5h4v4H3zM9,5h12v4H9zM3,10h4v4H3zM9,10h12v4H9zM3,15h4v4H3zM9,15h12v4H9z")
+}
+
+val GridViewIcon: ImageVector by lazy {
+    pathIcon("GridView", "M3,3h8v8H3zM13,3h8v8h-8zM3,13h8v8H3zM13,13h8v8h-8z")
+}
+
 val DownloadIcon: ImageVector by lazy {
     pathIcon("Download", "M19,9h-4V3H9v6H5l7,7 7,-7zM5,18v2h14v-2H5z")
 }
