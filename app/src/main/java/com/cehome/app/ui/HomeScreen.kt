@@ -193,8 +193,11 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
             val hub by app.hub.state.collectAsState()
             detail.value?.let { key ->
                 // The Hub's card from Google Home opens the Hub's own screen at home; away, the usual one (power and volume).
+                // Once there it stays there: coming back to Cehome must not wait for Google Home to know which card it was.
                 val media = state.media.firstOrNull { "m:" + it.id == key }
-                if (key == HUB_KEY || (media != null && media.name == hub.name && hub.link == HubLink.CONNECTED)) HubScreen(app) { detail.value = null }
+                val isHub = media != null && media.name == hub.name && hub.link == HubLink.CONNECTED
+                LaunchedEffect(isHub) { if (isHub) detail.value = HUB_KEY }
+                if (key == HUB_KEY || isHub) HubScreen(app) { detail.value = null }
                 else DetailScreen(app, key) { detail.value = null }
             }
             sheet.value?.invoke()

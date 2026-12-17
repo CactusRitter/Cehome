@@ -70,8 +70,14 @@ object HubProtocol {
         }
     }
 
-    /** What arrives from the source: "Dolby Music (PCM 2.0)" is the mode and, in brackets, the signal. */
-    fun signal(format: String): String = format.substringAfterLast('(', "").substringBefore(')').trim().ifEmpty { format }
+    /** What the Hub writes for a mode alone, without saying what it receives (Stereo never does). */
+    private val MODES_ALONE = setOf("Stereo", "Dolby Music", "Dolby Movie", "Dolby Movie Night", "DTS Neural:X")
+
+    /**
+     * What arrives from the source: "Dolby Music (PCM 2.0)" is the mode and, in brackets, the signal; "Dolby Digital"
+     * alone is the signal (Direct). Null when the Hub only names the mode.
+     */
+    fun signal(format: String): String? = format.substringAfterLast('(', "").substringBefore(')').trim().ifEmpty { format.takeIf { it !in MODES_ALONE } }
 
     /** The Hub's own words for an input with nothing playing. */
     fun noSignal(format: String) = signal(format).equals("No Signal", ignoreCase = true)

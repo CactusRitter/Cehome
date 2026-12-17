@@ -171,9 +171,9 @@ fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.hub_source), style = MaterialTheme.typography.titleMedium)
-                        state.format?.let { format ->
+                        state.format?.let(HubProtocol::signal)?.let { signal ->
                             Text(
-                                if (HubProtocol.noSignal(format)) stringResource(R.string.hub_no_signal) else stringResource(R.string.hub_signal, HubProtocol.signal(format)),
+                                if (HubProtocol.noSignal(signal)) stringResource(R.string.hub_no_signal) else stringResource(R.string.hub_signal, signal),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = colors.onSurfaceVariant,
                             )

@@ -45,6 +45,10 @@ class HubProtocolTest {
     @Test fun signalIsWhatComesInBrackets() {
         assertEquals("PCM 2.0", HubProtocol.signal("Dolby Music (PCM 2.0)"))
         assertEquals("PCM 2.0", HubProtocol.signal("PCM 2.0"))
+        assertEquals("Dolby Digital", HubProtocol.signal("Dolby Digital"))
+        assertEquals("DTS", HubProtocol.signal("Dolby Movie Night (DTS)"))
+        assertNull(HubProtocol.signal("Stereo"))
+        assertTrue(HubProtocol.noSignal("Dolby Music (No Signal)"))
         assertTrue(HubProtocol.noSignal("No Signal"))
     }
 
