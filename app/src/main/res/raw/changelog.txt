@@ -1,3 +1,7 @@
+## 1.0.3
+- Plugs are safe: switching a room, a routine, "All off", a room's brightness, colour or scene no longer touches its plugs. A plug only changes when you switch that plug.
+- Diagnostics shows the parts of each device by name.
+
 ## 1.0.2
 - Your favourites stay put: Home no longer swaps them for the rooms when a device is missing for a moment.
 - Speakers and screens no longer come and go when Google Home is slow or fails.

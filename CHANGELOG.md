@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 1.0.3 — 2026-12-17
 - Diagnóstico: los nombres de las partes de cada aparato (pantalla, altavoz) se leen también en la versión publicada.
 
 ## 1.0.2 — 2026-12-17

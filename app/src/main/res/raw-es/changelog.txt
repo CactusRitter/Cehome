@@ -1,3 +1,7 @@
+## 1.0.3
+- Enchufes a salvo: encender o apagar una sala, una rutina, «Apagar todo», el brillo, el color o una escena de la sala ya no tocan sus enchufes. Un enchufe solo cambia si tocas ese enchufe.
+- El diagnóstico nombra bien las partes de cada aparato.
+
 ## 1.0.2
 - Tus favoritos se quedan fijos: Inicio ya no los cambia por las habitaciones cuando un aparato falta un momento.
 - Los altavoces y las pantallas ya no van y vienen cuando Google Home tarda o falla.
