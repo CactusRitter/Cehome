@@ -14,8 +14,8 @@ android {
         // 29, not the family's 26: the Google Home APIs need Android 10.
         minSdk = 29
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.0.3"
+        versionCode = 9
+        versionName = "1.0.4"
         // Spotify: the app's Client ID (not secret: Spotify uses PKCE). It lives in local.properties like Cemail's ids.
         val localProps = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
         buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"${localProps.getProperty("cehome.spotify.clientId", "")}\"")

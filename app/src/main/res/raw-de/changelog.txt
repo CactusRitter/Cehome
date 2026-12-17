@@ -1,3 +1,10 @@
+## 1.0.4
+- Kleinere Karten mit einem Ein/Aus-Knopf rechts, überall: Der Knopf schaltet, der Rest der Karte öffnet die Steuerung. Kein langes Drücken mehr; Favoriten fügst du mit dem Stern auf dem Gerätebildschirm hinzu.
+- In einem Raum „Licht an“ und „Licht aus“ (nur Lampen, nie Steckdosen), danach Helligkeit und Szenen.
+- Gerätebildschirm: ein Schalter statt der großen Karte und Schieberegler statt sich füllender Balken.
+- Eine Steckdose über ihren Knopf zu schalten fragt vorher nach.
+- Einstellungen > Steckdosen: listet deine Steckdosen und lässt dich eine als Lampe behandeln (nur wenn sie eine Lampe versorgt), mit Bestätigung im Vollbild.
+
 ## 1.0.3
 - Steckdosen sind sicher: Einen Raum schalten, eine Routine, „Alles aus“, Helligkeit, Farbe oder Szene eines Raums schalten seine Steckdosen nicht mehr. Eine Steckdose ändert sich nur, wenn du genau sie schaltest.
 - Die Diagnose nennt die Teile jedes Geräts richtig.

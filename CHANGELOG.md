@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 1.0.4 — 2026-12-18
 - Tarjetas más pequeñas, con un botón de encendido a la derecha en todas partes (Inicio, Aparatos): el botón enciende o apaga y el resto de la tarjeta abre los controles. Ya no hay que mantener pulsado; los favoritos se eligen con la estrella de la pantalla del aparato.
 - En una sala, «Encender luces» y «Apagar luces» (solo luces, nunca enchufes), y detrás «Brillo» y las escenas.
 - Pantalla de cada aparato: interruptor en vez de la tarjeta grande y deslizadores en vez de barras que se rellenan.

@@ -1,3 +1,10 @@
+## 1.0.4
+- Smaller cards with a power button on the right everywhere: the button switches, the rest of the card opens the controls. No more long press; add favourites with the star on the device's screen.
+- In a room, "Lights on" and "Lights off" (lights only, never plugs), then Brightness and the scenes.
+- Device screen: a switch instead of the big card, and sliders instead of filling bars.
+- Switching a plug from its button asks first.
+- Settings > Plugs: lists your plugs and lets you treat one as a light (only if it feeds a lamp), with a full-screen confirmation.
+
 ## 1.0.3
 - Plugs are safe: switching a room, a routine, "All off", a room's brightness, colour or scene no longer touches its plugs. A plug only changes when you switch that plug.
 - Diagnostics shows the parts of each device by name.

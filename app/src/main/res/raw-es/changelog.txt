@@ -1,3 +1,10 @@
+## 1.0.4
+- Tarjetas más pequeñas con un botón de encendido a la derecha en todas partes: el botón enciende o apaga y el resto de la tarjeta abre los controles. Ya no hay que mantener pulsado; los favoritos se añaden con la estrella de la pantalla del aparato.
+- En una sala, «Encender luces» y «Apagar luces» (solo luces, nunca enchufes), y detrás el brillo y las escenas.
+- Pantalla del aparato: un interruptor en vez de la tarjeta grande y deslizadores en vez de barras que se rellenan.
+- Encender o apagar un enchufe desde su botón pide confirmación.
+- Ajustes > Enchufes: lista tus enchufes y permite tratar uno como una luz (solo si alimenta una lámpara), con confirmación a pantalla completa.
+
 ## 1.0.3
 - Enchufes a salvo: encender o apagar una sala, una rutina, «Apagar todo», el brillo, el color o una escena de la sala ya no tocan sus enchufes. Un enchufe solo cambia si tocas ese enchufe.
 - El diagnóstico nombra bien las partes de cada aparato.
