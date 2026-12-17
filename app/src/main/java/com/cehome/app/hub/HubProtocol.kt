@@ -15,6 +15,15 @@ enum class HubMode(val code: Int) {
 /** The speakers of a 5.1 layout, with the number each one has on the wire. */
 enum class HubSpeaker(val code: Int) { FRONT_LEFT(1), CENTER(2), FRONT_RIGHT(9), SURROUND_LEFT(5), SURROUND_RIGHT(8), SUBWOOFER(3) }
 
+/** The groups of speakers that share their crossover, with their number on the wire; EFFECTS is the film's own bass (LFE). */
+enum class HubGroup(val code: Int) { FRONT(1), CENTER(2), SURROUND(5), EFFECTS(3) }
+
+/** A speaker the Hub is paired with. It is listed even when it is switched off. */
+data class HubPaired(val channel: Int, val name: String, val version: String)
+
+/** One of the Hub's equalizer curves and the channels it is for. */
+data class HubCurve(val id: Int, val channels: List<Int>, val active: Boolean)
+
 /** The Hub's own bar over the picture. */
 enum class HubBar(val code: Int) { ON(0), AUTO(1), OFF(2) }
 
@@ -35,6 +44,16 @@ enum class HubSetting(val range: IntRange) {
     MAX_VOLUME(50..100),
     /** [HubBar]. */
     BAR(0..2),
+    /** By [HubGroup]: the Hz its speakers start at; 0 is the whole sound. */
+    HIGH_PASS(0..200),
+    /** By [HubGroup]: the Hz up to which the subwoofer plays its bass; 0 is everything and 1 nothing. */
+    LOW_PASS(0..200),
+    /** By [HubGroup], how much of it the subwoofer gets, in half dB: 30 is 0 dB. */
+    BASS(10..50),
+    /** 1: pairing speakers again works the crossovers out anew; 0: yours are kept. */
+    CROSSOVER_FREE(0..1),
+    /** By [HubGroup], Platin's room correction. */
+    ROOM(0..1),
 }
 
 /** What the Hub said in one frame. */
@@ -45,7 +64,16 @@ sealed interface HubMessage {
     data class Format(val text: String) : HubMessage
     /** The volume kept for an input (the last one written, not always what sounds) and whether the input is locked to it. */
     data class Volume(val source: Int, val locked: Boolean, val value: Int) : HubMessage
-    /** [id] is the input or the speaker; 0 for the settings of the whole Hub. */
+    data class Paired(val speaker: HubPaired) : HubMessage
+    data object PairedEnd : HubMessage
+    data class Curves(val list: List<HubCurve>) : HubMessage
+    /** [filter] is null when it is of a kind Cehome does not know. */
+    data class Filter(val curve: Int, val index: Int, val filter: HubFilter?) : HubMessage
+    /** The versions of the Hub's parts, by its own names for them. */
+    data class Versions(val parts: Map<String, String>) : HubMessage
+    data class Remote(val connected: Boolean, val version: String) : HubMessage
+
+    /** [id] is the input, the speaker or the group; 0 for the settings of the whole Hub. */
     data class Setting(val setting: HubSetting, val id: Int, val value: Int) : HubMessage
 }
 
@@ -86,6 +114,11 @@ object HubProtocol {
         HubSetting.DISTANCE -> frame(0x02, 0x7f, 0x00, 0x28, 0x01, id)
         HubSetting.MAX_VOLUME -> frame(0x02, 0x8b)
         HubSetting.BAR -> frame(0x02, 0x96)
+        HubSetting.HIGH_PASS -> frame(0x02, 0x7d, 0x00, 0x2a, 0x01, id)
+        HubSetting.LOW_PASS -> frame(0x02, 0x7d, 0x00, 0x3b, 0x01, id)
+        HubSetting.BASS -> frame(0x02, 0x7d, 0x00, 0x3c, 0x01, id)
+        HubSetting.CROSSOVER_FREE -> frame(0x02, 0x7d, 0x00, 0x3e)
+        HubSetting.ROOM -> frame(0x07, 0x02, id)
     }
 
     fun set(setting: HubSetting, id: Int, value: Int): ByteArray {
@@ -97,18 +130,75 @@ object HubProtocol {
             HubSetting.DISTANCE -> frame(0x02, 0x7f, 0x01, 0x28, 0x03, id, 0x00, v)
             HubSetting.MAX_VOLUME -> frame(0x02, 0x8c, v)
             HubSetting.BAR -> frame(0x02, 0x95, v)
+            HubSetting.HIGH_PASS -> frame(0x02, 0x7f, 0x01, 0x2a, 0x02, id, v)
+            HubSetting.LOW_PASS -> frame(0x02, 0x7f, 0x01, 0x3b, 0x02, id, v)
+            HubSetting.BASS -> frame(0x02, 0x7f, 0x01, 0x3c, 0x02, id, v)
+            HubSetting.CROSSOVER_FREE -> frame(0x02, 0x7f, 0x01, 0x3e, 0x01, v)
+            HubSetting.ROOM -> frame(0x07, 0x01, id, v)
         }
     }
 
     /** The Hub's own test tone in one speaker, at the volume there is. It sounds until it is told to stop. */
     fun testTone(speaker: HubSpeaker, on: Boolean) = frame(0x02, 0x85, 0x01, speaker.code, if (on) 1 else 0)
 
+    fun askPaired() = frame(0x02, 0x7d, 0x00, 0x17, 0x00)
+    fun askVersions() = frame(0x02, 0x89)
+    fun askRemote() = frame(0x03, 0x07)
+    fun askCurves() = frame(0x08, 0x08)
+
+    /** The Hub answers with one frame per filter, and with nothing for an empty curve. */
+    fun askFilters(curve: Int) = frame(0x08, 0x04, 0x00, curve, 0x00)
+
+    fun setCurve(curve: Int, on: Boolean) = frame(0x03, 0x04, curve, if (on) 1 else 0)
+
+    /** Writes a filter over whatever there was in that place of the curve. */
+    fun setFilter(curve: Int, index: Int, filter: HubFilter): ByteArray {
+        val words = filter.words().flatMap { word -> listOf(word ushr 24, word ushr 16 and 0xff, word ushr 8 and 0xff, word and 0xff) }
+        // The shelves carry a Q of 1; the rest send ff ff for what they do not have.
+        val q = if (filter.type.hasQ) listOf(filter.q / 100, filter.q % 100) else if (filter.type.hasGain) listOf(1, 0) else listOf(0xff, 0xff)
+        val gain = if (filter.type.hasGain) listOf(filter.gain and 0xff, 0x00) else listOf(0xff, 0xff)
+        val data = words + listOf(filter.type.code, 0x01, filter.hz / 100, filter.hz % 100) + q + gain + 0x02
+        return frame(0x08, 0x01, 0x01, curve, index, data.size, *data.toIntArray())
+    }
+
+    fun deleteFilter(curve: Int, index: Int) = frame(0x08, 0x06, 0x01, curve, index, 0x02, 0x00)
+
+    /** The dB a curve needs free; Platin's app sends it after every change of the curve. */
+    fun setHeadroom(curve: Int, decibels: Int) = frame(0x07, 0x0d, curve, decibels)
+
+    private fun json(body: ByteArray) = runCatching { JSONObject(String(body, 3, body.size - 3, Charsets.UTF_8)) }.getOrNull()
+
     /** Understands a frame without its two length bytes; null for everything Cehome does not use. */
     fun parse(body: ByteArray): HubMessage? {
         if (body.size < 4) return null
         fun at(i: Int) = body[i].toInt() and 0xff
+        when (at(1) to at(2)) {
+            0x03 to 0x07 -> return json(body)?.let { HubMessage.Remote(it.optString("connect") == "1", it.optString("version")) }
+            0x07 to 0x03 -> return if (body.size < 5) null else HubMessage.Setting(HubSetting.ROOM, at(3), at(4))
+            0x08 to 0x08 -> return runCatching {
+                val list = json(body)!!.getJSONArray("data")
+                HubMessage.Curves((0 until list.length()).map { list.getJSONObject(it) }.map { curve ->
+                    val channels = curve.getJSONArray("channels")
+                    HubCurve(curve.getString("groupId").toInt(), (0 until channels.length()).map { channels.getString(it).toInt() }, curve.optInt("status") == 1)
+                })
+            }.getOrNull()
+            0x08 to 0x04 -> {
+                if (body.size < 16 || at(3) != 0x02 || at(6) != 0x09) return null
+                val type = FilterType.entries.firstOrNull { it.code == at(7) }
+                return HubMessage.Filter(at(4), at(5), type?.let {
+                    HubFilter(it, at(9) * 100 + at(10), if (it.hasQ) at(11) * 100 + at(12) else 100, if (it.hasGain) body[13].toInt() else 0)
+                })
+            }
+        }
         if (at(1) != 0x02) return null
         return when (at(2)) {
+            0x7e -> when {
+                at(3) != 0x02 -> null
+                at(4) == 0 -> HubMessage.PairedEnd
+                at(4) != 0x17 || body.size < 17 || body.size < 17 + at(16) -> null
+                else -> HubMessage.Paired(HubPaired(at(7), String(body, 17, at(16), Charsets.UTF_8), "${at(15)}.${at(14)}"))
+            }
+            0x89 -> json(body)?.let { all -> HubMessage.Versions(all.keys().asSequence().associateWith { all.optString(it) }) }
             0x02 -> runCatching {
                 val list = JSONObject(String(body, 3, body.size - 3, Charsets.UTF_8)).getJSONArray("src")
                 HubMessage.Sources((0 until list.length()).map { list.getJSONObject(it) }.map { HubSource(it.getInt("ix"), it.getString("name"), it.optInt("sts") == 1) })
@@ -118,11 +208,16 @@ object HubProtocol {
             0x90 -> HubMessage.Format(String(body, 3, body.size - 3, Charsets.UTF_8).trim('\u0000', ' '))
             0x8b -> HubMessage.Setting(HubSetting.MAX_VOLUME, 0, at(3))
             0x96 -> HubMessage.Setting(HubSetting.BAR, 0, at(3))
-            0x7f -> if (body.size < 8 || at(3) != 0x02) null else when (at(4) to at(5)) {
+            0x7f -> if (body.size < 7 || at(3) != 0x02) null
+            else if (at(4) == 0x3e && at(5) == 1) HubMessage.Setting(HubSetting.CROSSOVER_FREE, 0, at(6))
+            else if (body.size < 8) null else when (at(4) to at(5)) {
                 0x3a to 3 -> if (body.size >= 9) HubMessage.Volume(at(6), at(7) == 0, at(8)) else null
                 0x0d to 2 -> HubMessage.Setting(HubSetting.DELAY, at(6), at(7))
                 0x38 to 2 -> HubMessage.Setting(HubSetting.GAIN, at(6), at(7))
                 0x2c to 2 -> HubMessage.Setting(HubSetting.LEVEL, at(6), at(7))
+                0x2a to 2 -> HubMessage.Setting(HubSetting.HIGH_PASS, at(6), at(7))
+                0x3b to 2 -> HubMessage.Setting(HubSetting.LOW_PASS, at(6), at(7))
+                0x3c to 2 -> HubMessage.Setting(HubSetting.BASS, at(6), at(7))
                 0x28 to 3 -> if (body.size >= 9) HubMessage.Setting(HubSetting.DISTANCE, at(6), at(7) * 256 + at(8)) else null
                 else -> null
             }

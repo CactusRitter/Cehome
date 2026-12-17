@@ -110,3 +110,7 @@ val SoundIcon: ImageVector by lazy { pathIcon("VolumeUp", "M3,9v6h4l5,5V4L7,9H3z
 val SilentIcon: ImageVector by lazy { pathIcon("VolumeOff", "M3,9v6h4l5,5V4L7,9H3zM21,9.4L19.6,8L17.5,10.1L15.4,8L14,9.4L16.1,11.5L14,13.6L15.4,15L17.5,12.9L19.6,15L21,13.6L18.9,11.5z") }
 val SubwooferIcon: ImageVector by lazy { pathIcon("Subwoofer", "M5,3h14a2,2 0 0,1 2,2v14a2,2 0 0,1 -2,2H5a2,2 0 0,1 -2,-2V5a2,2 0 0,1 2,-2zM12,6a6,6 0 1,0 0,12a6,6 0 1,0 0,-12zM12,9a3,3 0 1,1 0,6a3,3 0 1,1 0,-6z") }
 val SofaIcon: ImageVector by lazy { pathIcon("Sofa", "M21,10c-1.1,0 -2,0.9 -2,2v3H5v-3c0,-1.1 -0.9,-2 -2,-2s-2,0.9 -2,2v5c0,1.1 0.9,2 2,2h18c1.1,0 2,-0.9 2,-2v-5C23,10.9 22.1,10 21,10zM18,5H6C4.9,5 4,5.9 4,7v2.15c1.16,0.41 2,1.51 2,2.82V14h12v-2.03c0,-1.3 0.84,-2.4 2,-2.82V7C20,5.9 19.1,5 18,5z") }
+
+val EqualizerIcon: ImageVector by lazy {
+    pathIcon("Equalizer", "M3,17v2h6v-2H3zM3,5v2h10V5H3zM13,21v-2h8v-2h-8v-2h-2v6H13zM7,9v2H3v2h4v2h2V9H7zM21,13v-2H11v2H21zM15,9h2V7h4V5h-4V3h-2V9z")
+}

@@ -47,7 +47,79 @@ class HubProtocolTest {
         assertEquals(HubMessage.Setting(HubSetting.DISTANCE, 9, 25), HubProtocol.parse(bytes("00 02 7f 02 28 03 09 00 19")))
         assertEquals(HubMessage.Setting(HubSetting.MAX_VOLUME, 0, 100), HubProtocol.parse(bytes("00 02 8b 64")))
         assertEquals(HubMessage.Setting(HubSetting.BAR, 0, 1), HubProtocol.parse(bytes("00 02 96 01")))
-        assertNull(HubProtocol.parse(bytes("00 02 7f 02 2a 02 01 64")))
+        assertEquals(HubMessage.Setting(HubSetting.HIGH_PASS, 1, 100), HubProtocol.parse(bytes("00 02 7f 02 2a 02 01 64")))
+        assertEquals(HubMessage.Setting(HubSetting.LOW_PASS, 5, 100), HubProtocol.parse(bytes("00 02 7f 02 3b 02 05 64")))
+        assertEquals(HubMessage.Setting(HubSetting.CROSSOVER_FREE, 0, 1), HubProtocol.parse(bytes("00 02 7f 02 3e 01 01")))
+        assertEquals(HubMessage.Setting(HubSetting.ROOM, 5, 0), HubProtocol.parse(bytes("00 07 03 05 00 00")))
+    }
+
+    @Test fun crossoverOrdersAreTheOnesSeenOnTheWire() {
+        assertEquals("0007ab027d002a0101", hex(HubProtocol.ask(HubSetting.HIGH_PASS, 1)))
+        assertEquals("0007bc027d003b0101", hex(HubProtocol.ask(HubSetting.LOW_PASS, 1)))
+        assertEquals("0005bd027d003e", hex(HubProtocol.ask(HubSetting.CROSSOVER_FREE)))
+        assertEquals("0008ff027f012a020150", hex(HubProtocol.set(HubSetting.HIGH_PASS, 1, 80)))
+        assertEquals("000806027f013b020146", hex(HubProtocol.set(HubSetting.LOW_PASS, 1, 70)))
+        assertEquals("0007c1027f013e0100", hex(HubProtocol.set(HubSetting.CROSSOVER_FREE, 0, 0)))
+        assertEquals("00040a070201", hex(HubProtocol.ask(HubSetting.ROOM, 1)))
+        assertEquals("00050a07010101", hex(HubProtocol.set(HubSetting.ROOM, 1, 1)))
+    }
+
+    @Test fun equalizerOrdersAreTheOnesSeenOnTheWire() {
+        assertEquals("0003100808", hex(HubProtocol.askCurves()))
+        assertEquals("00060d0804000100", hex(HubProtocol.askFilters(1)))
+        assertEquals("00050a03040201", hex(HubProtocol.setCurve(2, true)))
+        assertEquals("00081508060102020200", hex(HubProtocol.deleteFilter(2, 2)))
+        assertEquals("000518070d0103", hex(HubProtocol.setHeadroom(1, 3)))
+    }
+
+    /** Every kind of filter as Platin's app sent it; the coefficients may differ in the last bits of the rounding. */
+    @Test fun filtersAreTheOnesSeenOnTheWire() {
+        val seen = listOf(
+            Triple(1, 0, HubFilter(FilterType.PEAK, 1000, 100, 3)) to "08010101001d00ef7629fe0ec6fc0102d3faff0db5dd01f1390407010a000100030002",
+            Triple(2, 2, HubFilter(FilterType.HIGH_PASS, 1000, 70)) to "08010102021d00f45000fe17600000f45000ff16d9f101e819f202010a000046ffff02",
+            Triple(2, 3, HubFilter(FilterType.HIGH_PASS_SOFT, 1000)) to "08010102031d00000000ff081d6b00f7e2950000000000efc52a01010a00ffffffff02",
+            Triple(2, 4, HubFilter(FilterType.LOW_PASS, 1000, 70)) to "08010102041d000043070000860e00004307ff16d9f101e819f204010a000046ffff02",
+            Triple(2, 5, HubFilter(FilterType.LOW_PASS_SOFT, 1000)) to "08010102051d0000000000081d6b00081d6b0000000000efc52a03010a00ffffffff02",
+            Triple(1, 0, HubFilter(FilterType.LOW_SHELF, 1011, 100, -4)) to "08010101001d00e8fc7efe1a9b4400fd40adff19838a01e5257006010a0b0100fc0002",
+            Triple(1, 1, HubFilter(FilterType.HIGH_SHELF, 1000, 100, 2)) to "08010101011d0125bf86fd9ada100140928eff17e84001e6eb9e05010a000100020002",
+            Triple(1, 2, HubFilter(FilterType.PEAK, 1000, 275, 6)) to "08010101021d00f99942fe055c8401022084ff04463901faa37c07010a00024b060002",
+        )
+        fun words(b: ByteArray) = (0 until 5).map { i -> (0 until 4).fold(0) { word, j -> (word shl 8) or (b[6 + i * 4 + j].toInt() and 0xff) } }
+        seen.forEach { (what, frame) ->
+            val sent = HubProtocol.setFilter(what.first, what.second, what.third).drop(3).toByteArray()
+            val expected = bytes(frame)
+            assertEquals(hex(expected.copyOfRange(0, 6)), hex(sent.copyOfRange(0, 6)))
+            assertEquals(hex(expected.copyOfRange(26, expected.size)), hex(sent.copyOfRange(26, sent.size)))
+            words(expected).zip(words(sent)).forEach { (a, b) -> assertTrue("$what: $a $b", kotlin.math.abs(a - b) <= 2) }
+        }
+    }
+
+    @Test fun theCurveAnswersAreUnderstood() {
+        assertEquals(HubMessage.Filter(1, 0, HubFilter(FilterType.LOW_SHELF, 1011, 100, -4)), HubProtocol.parse(bytes("00 08 04 02 01 00 09 06 01 0a 0b 01 00 fc 00 02")))
+        assertEquals(HubMessage.Filter(1, 2, HubFilter(FilterType.PEAK, 1000, 275, 6)), HubProtocol.parse(bytes("00 08 04 02 01 02 09 07 01 0a 00 02 4b 06 00 02")))
+        assertEquals(HubMessage.Filter(2, 3, HubFilter(FilterType.HIGH_PASS_SOFT, 1000)), HubProtocol.parse(bytes("00 08 04 02 02 03 09 01 01 0a 00 ff ff ff ff 02")))
+        assertEquals(HubMessage.Filter(2, 3, null), HubProtocol.parse(bytes("00 08 04 02 02 03 09 09 01 0a 00 ff ff ff ff 02")))
+        val json = """{"data":[{"groupId":"2","groupName":"EQ2","channels":["9"],"status":1}]}"""
+        assertEquals(HubMessage.Curves(listOf(HubCurve(2, listOf(9), true))), HubProtocol.parse(bytes("00 08 08") + json.toByteArray()))
+    }
+
+    @Test fun theCurveIsWorkedOut() {
+        val peak = HubFilter(FilterType.PEAK, 1000, 100, 3)
+        assertEquals(3.0, HubFilter.response(listOf(peak), listOf(1000.0)).first(), 0.01)
+        assertEquals(0.0, HubFilter.response(listOf(peak), listOf(20.0)).first(), 0.05)
+        assertEquals(-4.0, HubFilter.response(listOf(HubFilter(FilterType.LOW_SHELF, 1011, 100, -4)), listOf(20.0)).first(), 0.05)
+        assertEquals(0, HubFilter.headroom(emptyList()))
+        assertEquals(3, HubFilter.headroom(listOf(peak)))
+        assertEquals(0, HubFilter.headroom(listOf(HubFilter(FilterType.LOW_PASS, 1000, 70))))
+        // As Platin's app worked it out for the same three filters.
+        assertEquals(5, HubFilter.headroom(listOf(HubFilter(FilterType.LOW_SHELF, 1011, 100, -4), HubFilter(FilterType.HIGH_SHELF, 1000, 100, 2), HubFilter(FilterType.PEAK, 1000, 275, 6))))
+    }
+
+    @Test fun pairedSpeakersAndVersionsAreUnderstood() {
+        assertEquals(HubMessage.Paired(HubPaired(1, "Platin MW20", "208.3")), HubProtocol.parse(bytes("00 02 7e 02 17 16 00 01 02 00 00 00 00 01 03 d0 0b 50 6c 61 74 69 6e 20 4d 57 32 30")))
+        assertEquals(HubMessage.PairedEnd, HubProtocol.parse(bytes("00 02 7e 02 00 00")))
+        assertEquals(HubMessage.Remote(true, "55"), HubProtocol.parse(bytes("00 03 07") + """{"connect":"1","version":"55","battery":"0"}""".toByteArray()))
+        assertEquals(HubMessage.Versions(mapOf("mcu" to "6.55")), HubProtocol.parse(bytes("00 02 89") + """{"mcu":"6.55"}""".toByteArray()))
     }
 
     @Test fun volumeNeverLeavesItsRange() {

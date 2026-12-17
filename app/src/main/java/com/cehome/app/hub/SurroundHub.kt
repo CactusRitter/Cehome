@@ -4,6 +4,7 @@ import android.content.Context
 import com.ce.kit.log.AppLog
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -35,6 +36,13 @@ data class HubState(
     val volumes: Map<Int, HubMessage.Volume> = emptyMap(),
     /** The advanced settings read so far, by setting and input or speaker (0 for the whole Hub). */
     val settings: Map<Pair<HubSetting, Int>, Int> = emptyMap(),
+    /** The speakers the Hub is paired with; null until read. */
+    val paired: List<HubPaired>? = null,
+    val versions: Map<String, String> = emptyMap(),
+    val remote: HubMessage.Remote? = null,
+    val curves: List<HubCurve> = emptyList(),
+    /** The filters of each curve by their place in it, once read; a null filter is of a kind Cehome does not know. */
+    val filters: Map<Int, Map<Int, HubFilter?>> = emptyMap(),
     /** The speaker with the test tone on. */
     val testing: HubSpeaker? = null,
     /** Your own names for the inputs, by the Hub's number. */
@@ -47,6 +55,8 @@ data class HubState(
     val ready: Boolean get() = link == HubLink.CONNECTED && on != false
 
     fun setting(setting: HubSetting, id: Int = 0): Int? = settings[setting to id]
+
+    fun curveOf(speaker: HubSpeaker): HubCurve? = curves.firstOrNull { speaker.code in it.channels }
 
     fun nameOf(source: HubSource): String = names[source.index] ?: source.name
 
@@ -187,10 +197,25 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
         socket = null
     }
 
+    /** The lists that come one frame at a time, until they are whole. */
+    private val arriving = ConcurrentHashMap<Int, Map<Int, HubFilter?>>()
+    @Volatile private var pairing = emptyList<HubPaired>()
+
     private fun heard(message: HubMessage) {
         val before = _state.value.source?.index
+        when (message) {
+            is HubMessage.Filter -> arriving.merge(message.curve, mapOf(message.index to message.filter)) { a, b -> a + b }
+            is HubMessage.Paired -> pairing = pairing + message.speaker
+            is HubMessage.Setting -> answered += message.setting to message.id
+            else -> Unit
+        }
         _state.update { s ->
             when (message) {
+                is HubMessage.Filter, is HubMessage.Paired -> s
+                is HubMessage.PairedEnd -> s.copy(paired = pairing.distinctBy { it.channel })
+                is HubMessage.Versions -> s.copy(versions = message.parts)
+                is HubMessage.Remote -> s.copy(remote = message)
+                is HubMessage.Curves -> s.copy(curves = message.list)
                 is HubMessage.Sources -> s.copy(sources = message.list)
                 is HubMessage.Power -> s.copy(on = message.on)
                 is HubMessage.Mode -> s.copy(mode = HubMode.of(message.code))
@@ -212,15 +237,31 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
         _state.value.source?.let { send(HubProtocol.askVolume(it.index)) }
     }
 
-    /** Reads the advanced settings, those of the input in use among them; only their own screen asks. */
+    /** The settings the Hub has answered since they were last asked for. */
+    private val answered: MutableSet<Pair<HubSetting, Int>> = ConcurrentHashMap.newKeySet()
+
+    /**
+     * Reads the advanced settings, those of the input in use among them; only their own screens ask. One question at a
+     * time: the Hub loses some when many come together, so it is asked again for what did not come.
+     */
     suspend fun readSettings() {
         val source = _state.value.source?.index
-        val asks = listOfNotNull(source?.let { HubProtocol.ask(HubSetting.DELAY, it) }, source?.let { HubProtocol.ask(HubSetting.GAIN, it) }) +
-            HubSpeaker.entries.flatMap { listOf(HubProtocol.ask(HubSetting.DISTANCE, it.code), HubProtocol.ask(HubSetting.LEVEL, it.code)) } +
-            listOf(HubProtocol.ask(HubSetting.MAX_VOLUME), HubProtocol.ask(HubSetting.BAR))
-        for (ask in asks) {
+        val groups = listOf(HubGroup.FRONT, HubGroup.CENTER, HubGroup.SURROUND)
+        val wanted = listOfNotNull(source?.let { HubSetting.DELAY to it }, source?.let { HubSetting.GAIN to it }) +
+            HubSpeaker.entries.flatMap { listOf(HubSetting.DISTANCE to it.code, HubSetting.LEVEL to it.code) } +
+            groups.flatMap { group -> listOf(HubSetting.HIGH_PASS, HubSetting.LOW_PASS, HubSetting.BASS, HubSetting.ROOM).map { it to group.code } } +
+            listOf(HubSetting.BASS to HubGroup.EFFECTS.code, HubSetting.CROSSOVER_FREE to 0, HubSetting.MAX_VOLUME to 0, HubSetting.BAR to 0)
+        answered.removeAll(wanted.toSet())
+        repeat(3) {
+            for (one in wanted.filter { it !in answered }) {
+                send(HubProtocol.ask(one.first, one.second))
+                for (wait in 1..15) { delay(20); if (one in answered) break }
+            }
+        }
+        pairing = emptyList()
+        for (ask in listOf(HubProtocol.askPaired(), HubProtocol.askVersions(), HubProtocol.askRemote())) {
             send(ask)
-            delay(80)
+            delay(200)
         }
     }
 
@@ -259,6 +300,63 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
     suspend fun set(setting: HubSetting, id: Int, value: Int): Boolean {
         val v = value.coerceIn(setting.range)
         return order(HubProtocol.set(setting, id, v)) { it.setting(setting, id) == v }
+    }
+
+    // --- The equalizer: one change at a time, and then the curve is read again ---
+
+    private val equalizing = Mutex()
+
+    /** Reads every curve with its filters. */
+    suspend fun readEqualizer() = equalizing.withLock {
+        send(HubProtocol.askCurves())
+        for (wait in 1..20) { if (_state.value.curves.isNotEmpty()) break; delay(100) }
+        readFilters(_state.value.curves.map { it.id })
+    }
+
+    private suspend fun readFilters(curves: List<Int>) {
+        curves.forEach { arriving.remove(it) }
+        // An empty curve does not answer, and neither does a question the Hub loses: asked twice, and after a moment
+        // what has not come is not there.
+        repeat(2) {
+            for (curve in curves) {
+                send(HubProtocol.askFilters(curve))
+                delay(150)
+            }
+        }
+        delay(300)
+        _state.update { s -> s.copy(filters = s.filters + curves.associateWith { arriving[it].orEmpty() }) }
+    }
+
+    /** Puts [filter] in its place of the curve (a new one in the first free place) and switches the curve on. */
+    suspend fun setFilter(curve: Int, index: Int?, filter: HubFilter): Boolean = changeCurve(curve) {
+        val place = index ?: (0 until MAX_FILTERS).firstOrNull { it !in _state.value.filters[curve].orEmpty() } ?: return@changeCurve false
+        send(HubProtocol.setFilter(curve, place, filter))
+        delay(200)
+        readFilters(listOf(curve))
+        val done = _state.value.filters[curve]?.get(place) == filter
+        if (done) send(HubProtocol.setCurve(curve, true))
+        done
+    }
+
+    /** Removes one filter; a curve without any is switched off. */
+    suspend fun deleteFilter(curve: Int, index: Int): Boolean = changeCurve(curve) {
+        send(HubProtocol.deleteFilter(curve, index))
+        delay(200)
+        readFilters(listOf(curve))
+        val left = _state.value.filters[curve].orEmpty()
+        if (left.isEmpty()) send(HubProtocol.setCurve(curve, false))
+        index !in left
+    }
+
+    suspend fun setCurve(curve: Int, on: Boolean): Boolean =
+        order(HubProtocol.setCurve(curve, on)) { s -> s.curves.any { it.id == curve && it.active == on } }
+
+    private suspend fun changeCurve(curve: Int, change: suspend () -> Boolean): Boolean = equalizing.withLock {
+        runCatching {
+            val done = change()
+            send(HubProtocol.setHeadroom(curve, HubFilter.headroom(_state.value.filters[curve].orEmpty().values.filterNotNull())))
+            done
+        }.onFailure { AppLog.e("Hub", "equalizer", it) }.getOrDefault(false)
     }
 
     private var tone: Job? = null
@@ -319,11 +417,13 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
     /** Whether silence can be undone (Cehome knows the volume there was). */
     fun canUnsilence(): Boolean = _state.value.source?.let { it.index in beforeSilence } == true
 
-    private companion object {
-        const val TONE_MILLIS = 4_000L
-        const val KEY_IP = "ip"
-        const val KEY_NAME = "name"
-        const val KEY_SOURCE = "source_"
-        const val KEY_LIMIT = "limit"
+    companion object {
+        /** As many filters per curve as were tried on the Hub. */
+        const val MAX_FILTERS = 6
+        private const val TONE_MILLIS = 4_000L
+        private const val KEY_IP = "ip"
+        private const val KEY_NAME = "name"
+        private const val KEY_SOURCE = "source_"
+        private const val KEY_LIMIT = "limit"
     }
 }
