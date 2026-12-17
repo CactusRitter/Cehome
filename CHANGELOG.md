@@ -1,7 +1,6 @@
 # Cambios de Cehome
 
 ## Sin publicar
-La próxima versión será la **1.0.0** (César, 2026-12-17).
 - Surround Hub X, Altavoces: intercambiar dos altavoces de sitio («Intercambiar» y tocar el otro en el dibujo). La distancia, el nivel y la curva se quedan en el sitio. Tarda unos 5 s y se completa aunque se salga de la app; si se corta la wifi, se reintenta hasta 40 s.
 
 ## 0.6.0 — 2026-12-17
