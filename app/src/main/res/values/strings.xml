@@ -246,6 +246,12 @@
     <string name="hub_input_note">Only for this input. To adjust another one, choose it first.</string>
     <string name="hub_paired">Paired · %1$s</string>
     <string name="hub_not_paired">Not paired with the Hub</string>
+    <string name="hub_move">Place</string>
+    <string name="hub_move_body">Swaps it with another speaker. The distance, the level and the curve stay with the place.</string>
+    <string name="hub_move_pick">Now touch, in the drawing, the speaker to swap it with.</string>
+    <string name="hub_move_do">Swap</string>
+    <string name="hub_move_working">Swapping…</string>
+    <string name="hub_move_done">Swapped. With Test you hear which one plays here now.</string>
     <string name="hub_group_front">Front</string>
     <string name="hub_group_surround">Rear</string>
     <string name="hub_bass_note">Small speakers play little bass, so the subwoofer does that part. Usually both frequencies are the same.</string>

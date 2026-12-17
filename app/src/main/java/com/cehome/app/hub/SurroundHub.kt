@@ -5,6 +5,7 @@ import com.ce.kit.log.AppLog
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -99,17 +100,18 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
         val listening = job
         job = null
         val sounding = tone?.takeIf { it.isActive }
-        if (sounding == null) {
+        if (sounding == null && !moving.isLocked) {
             listening?.cancel()
             close()
             return
         }
-        // The tone is silenced before hanging up.
+        // The tone is silenced, and two speakers changing places get there, before hanging up.
         val s = socket
         scope.launch {
-            withTimeoutOrNull(1_000) { sounding.cancelAndJoin() }
+            if (sounding != null) withTimeoutOrNull(1_000) { sounding.cancelAndJoin() }
+            withTimeoutOrNull(15_000) { moving.withLock { } }
             listening?.cancel()
-            runCatching { s?.close() }
+            if (job == null) close() else runCatching { s?.close() }
         }
     }
 
@@ -200,6 +202,8 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
     /** The lists that come one frame at a time, until they are whole. */
     private val arriving = ConcurrentHashMap<Int, Map<Int, HubFilter?>>()
     @Volatile private var pairing = emptyList<HubPaired>()
+    /** How many times the whole list of speakers has come. */
+    @Volatile private var pairedLists = 0
 
     private fun heard(message: HubMessage) {
         val before = _state.value.source?.index
@@ -212,7 +216,7 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
         _state.update { s ->
             when (message) {
                 is HubMessage.Filter, is HubMessage.Paired -> s
-                is HubMessage.PairedEnd -> s.copy(paired = pairing.distinctBy { it.channel })
+                is HubMessage.PairedEnd -> s.copy(paired = pairing.distinctBy { it.number })
                 is HubMessage.Versions -> s.copy(versions = message.parts)
                 is HubMessage.Remote -> s.copy(remote = message)
                 is HubMessage.Curves -> s.copy(curves = message.list)
@@ -224,6 +228,7 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
                 is HubMessage.Setting -> s.copy(settings = s.settings + ((message.setting to message.id) to message.value))
             }.copy(link = HubLink.CONNECTED)
         }
+        if (message is HubMessage.PairedEnd) pairedLists++
         val now = _state.value.source?.index
         if (now != null && now != before) scope.launch { runCatching { send(HubProtocol.askVolume(now)) } }
     }
@@ -300,6 +305,43 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
     suspend fun set(setting: HubSetting, id: Int, value: Int): Boolean {
         val v = value.coerceIn(setting.range)
         return order(HubProtocol.set(setting, id, v)) { it.setting(setting, id) == v }
+    }
+
+    private val moving = Mutex()
+
+    /**
+     * Two speakers change places. The Hub does not confirm the moves and goes quiet for some 5 s while it
+     * does them, so the list is asked for until it is right. If it is not, or the connection broke, the same two moves are
+     * sent again: no place is left empty. The
+     * distance, the level and the curve belong to the place and stay there.
+     */
+    suspend fun swap(one: HubSpeaker, other: HubSpeaker): Boolean = moving.withLock {
+        fun at(place: HubSpeaker) = _state.value.paired.orEmpty().filter { it.channel == place.code }
+        val first = at(one).singleOrNull()?.number ?: return@withLock false
+        val second = at(other).singleOrNull()?.number ?: return@withLock false
+        tone?.cancelAndJoin()
+        fun swapped() = at(other).map { it.number } == listOf(first) && at(one).map { it.number } == listOf(second)
+        // Long enough for the Wi‑Fi to come back.
+        val done = withTimeoutOrNull(40_000) {
+            while (!runCatching {
+                send(HubProtocol.place(first, other))
+                delay(300)
+                send(HubProtocol.place(second, one))
+                delay(300)
+                (1..6).any { readPaired() && swapped() }
+            }.onFailure { if (it is CancellationException) throw it }.getOrDefault(false)) delay(2_000)
+            true
+        } == true
+        if (!done) AppLog.i("Hub", "two speakers could not change places")
+        done
+    }
+
+    private suspend fun readPaired(): Boolean {
+        val before = pairedLists
+        pairing = emptyList()
+        send(HubProtocol.askPaired())
+        for (wait in 1..20) { delay(100); if (pairedLists != before) return true }
+        return false
     }
 
     // --- The equalizer: one change at a time, and then the curve is read again ---

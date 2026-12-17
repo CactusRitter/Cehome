@@ -18,8 +18,8 @@ enum class HubSpeaker(val code: Int) { FRONT_LEFT(1), CENTER(2), FRONT_RIGHT(9),
 /** The groups of speakers that share their crossover, with their number on the wire; EFFECTS is the film's own bass (LFE). */
 enum class HubGroup(val code: Int) { FRONT(1), CENTER(2), SURROUND(5), EFFECTS(3) }
 
-/** A speaker the Hub is paired with. It is listed even when it is switched off. */
-data class HubPaired(val channel: Int, val name: String, val version: String)
+/** A speaker the Hub is paired with, listed even when it is switched off: its own [number] and the [channel] (the place) it plays. */
+data class HubPaired(val number: Int, val channel: Int, val name: String, val version: String)
 
 /** One of the Hub's equalizer curves and the channels it is for. */
 data class HubCurve(val id: Int, val channels: List<Int>, val active: Boolean)
@@ -141,6 +141,12 @@ object HubProtocol {
     /** The Hub's own test tone in one speaker, at the volume there is. It sounds until it is told to stop. */
     fun testTone(speaker: HubSpeaker, on: Boolean) = frame(0x02, 0x85, 0x01, speaker.code, if (on) 1 else 0)
 
+    /**
+     * Gives a paired speaker (by its number) the place of [to]. It does not swap: whoever was there stays too, so it always
+     * goes with another one that fills the place left empty.
+     */
+    fun place(number: Int, to: HubSpeaker) = frame(0x02, 0x7f, 0x01, 0x20, 0x02, number, to.code)
+
     fun askPaired() = frame(0x02, 0x7d, 0x00, 0x17, 0x00)
     fun askVersions() = frame(0x02, 0x89)
     fun askRemote() = frame(0x03, 0x07)
@@ -196,7 +202,7 @@ object HubProtocol {
                 at(3) != 0x02 -> null
                 at(4) == 0 -> HubMessage.PairedEnd
                 at(4) != 0x17 || body.size < 17 || body.size < 17 + at(16) -> null
-                else -> HubMessage.Paired(HubPaired(at(7), String(body, 17, at(16), Charsets.UTF_8), "${at(15)}.${at(14)}"))
+                else -> HubMessage.Paired(HubPaired(at(6), at(7), String(body, 17, at(16), Charsets.UTF_8), "${at(15)}.${at(14)}"))
             }
             0x89 -> json(body)?.let { all -> HubMessage.Versions(all.keys().asSequence().associateWith { all.optString(it) }) }
             0x02 -> runCatching {

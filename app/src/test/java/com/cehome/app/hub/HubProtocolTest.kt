@@ -1,5 +1,6 @@
 package com.cehome.app.hub
 
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -115,8 +116,13 @@ class HubProtocolTest {
         assertEquals(5, HubFilter.headroom(listOf(HubFilter(FilterType.LOW_SHELF, 1011, 100, -4), HubFilter(FilterType.HIGH_SHELF, 1000, 100, 2), HubFilter(FilterType.PEAK, 1000, 275, 6))))
     }
 
+    @Test fun movingASpeakerIsTheCapturedFrame() {
+        assertArrayEquals(bytes("00 08 b0 02 7f 01 20 02 04 08"), HubProtocol.place(4, HubSpeaker.SURROUND_RIGHT))
+        assertArrayEquals(bytes("00 08 ad 02 7f 01 20 02 04 05"), HubProtocol.place(4, HubSpeaker.SURROUND_LEFT))
+    }
+
     @Test fun pairedSpeakersAndVersionsAreUnderstood() {
-        assertEquals(HubMessage.Paired(HubPaired(1, "Platin MW20", "208.3")), HubProtocol.parse(bytes("00 02 7e 02 17 16 00 01 02 00 00 00 00 01 03 d0 0b 50 6c 61 74 69 6e 20 4d 57 32 30")))
+        assertEquals(HubMessage.Paired(HubPaired(0, 1, "Platin MW20", "208.3")), HubProtocol.parse(bytes("00 02 7e 02 17 16 00 01 02 00 00 00 00 01 03 d0 0b 50 6c 61 74 69 6e 20 4d 57 32 30")))
         assertEquals(HubMessage.PairedEnd, HubProtocol.parse(bytes("00 02 7e 02 00 00")))
         assertEquals(HubMessage.Remote(true, "55"), HubProtocol.parse(bytes("00 03 07") + """{"connect":"1","version":"55","battery":"0"}""".toByteArray()))
         assertEquals(HubMessage.Versions(mapOf("mcu" to "6.55")), HubProtocol.parse(bytes("00 02 89") + """{"mcu":"6.55"}""".toByteArray()))

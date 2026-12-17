@@ -70,6 +70,9 @@ private fun meters(distance: Int) = "%.1f m".format(distance / 10f)
 /** Sends an order that outlives the screen, as every order in Cehome, and says so if it fails. */
 internal typealias HubOrder = (suspend () -> Boolean) -> Unit
 
+/** Changing a speaker's place: touching the other one, waiting for the Hub, done. */
+private enum class HubMove { NONE, PICK, WORKING, DONE }
+
 private enum class HubPage { INPUT, SPEAKERS, BASS, EQUALIZER, DEVICE }
 
 /** What is set once and left alone, sorted by what it is about. */
@@ -168,13 +171,22 @@ private fun InputPage(hub: SurroundHub, state: HubState, order: HubOrder) {
 @Composable
 private fun SpeakersPage(hub: SurroundHub, state: HubState, order: HubOrder) {
     var speaker by rememberSaveable { mutableStateOf(HubSpeaker.CENTER) }
+    var move by remember { mutableStateOf(HubMove.NONE) }
     DisposableEffect(Unit) { onDispose { hub.stopTone() } }
     HubNote(R.string.hub_speakers_body)
     if (HubSpeaker.entries.any { state.setting(HubSetting.DISTANCE, it.code) == null || state.setting(HubSetting.LEVEL, it.code) == null }) return
     fun level(of: HubSpeaker) = state.setting(HubSetting.LEVEL, of.code) ?: 30
     fun distance(of: HubSpeaker) = state.setting(HubSetting.DISTANCE, of.code) ?: 0
     HubSection {
-        HubRoom(speaker, { speaker = it }, state.testing, { meters(distance(it)) }) { each -> level(each).takeIf { it != 30 }?.let { decibels((it - 30) / 2f) } }
+        val select = { chosen: HubSpeaker ->
+            val from = speaker
+            if (move == HubMove.PICK && chosen != from && chosen != HubSpeaker.SUBWOOFER) {
+                move = HubMove.WORKING
+                order { hub.swap(from, chosen).also { done -> move = if (done) HubMove.DONE else HubMove.NONE } }
+            } else if (move != HubMove.WORKING) move = HubMove.NONE
+            speaker = chosen
+        }
+        HubRoom(speaker, select, state.testing, { meters(distance(it)) }) { each -> level(each).takeIf { it != 30 }?.let { decibels((it - 30) / 2f) } }
     }
     HubSection {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -192,6 +204,19 @@ private fun SpeakersPage(hub: SurroundHub, state: HubState, order: HubOrder) {
             }
             val sounding = state.testing == speaker
             SoftButton(stringResource(if (sounding) R.string.hub_test_stop else R.string.hub_test), { hub.testTone(speaker) }, icon = if (sounding) SilentIcon else SoundIcon)
+        }
+        // The subwoofer is of another kind: it has no other place to go.
+        if (speaker != HubSpeaker.SUBWOOFER && state.paired?.any { it.channel == speaker.code } == true) {
+            val body = when (move) {
+                HubMove.NONE -> R.string.hub_move_body
+                HubMove.PICK -> R.string.hub_move_pick
+                HubMove.WORKING -> R.string.hub_move_working
+                HubMove.DONE -> R.string.hub_move_done
+            }
+            SettingRow(stringResource(R.string.hub_move), stringResource(body)) {
+                val picking = move == HubMove.PICK
+                if (move != HubMove.WORKING) SoftButton(stringResource(if (picking) com.ce.kit.R.string.action_cancel else R.string.hub_move_do), { move = if (picking) HubMove.NONE else HubMove.PICK })
+            }
         }
         SettingRow(stringResource(R.string.hub_distance), stringResource(R.string.hub_distance_body)) {
             Stepper(distance(speaker), { v -> order { hub.set(HubSetting.DISTANCE, speaker.code, v) } }, HubSetting.DISTANCE.range, meters(distance(speaker)))

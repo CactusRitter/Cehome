@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+La próxima versión será la **1.0.0** (César, 2026-12-17).
+- Surround Hub X, Altavoces: intercambiar dos altavoces de sitio («Intercambiar» y tocar el otro en el dibujo). La distancia, el nivel y la curva se quedan en el sitio. Tarda unos 5 s y se completa aunque se salga de la app; si se corta la wifi, se reintenta hasta 40 s.
 
 ## 0.6.0 — 2026-12-17
 - Surround Hub X: pantalla propia con volumen, silencio, entrada, modo de sonido (Dolby Music, Dolby Movie, DTS…), encendido y la señal que recibe. Se busca en Ajustes > Conexiones y se abre desde Inicio o desde su tarjeta en Aparatos. Solo en casa. Las entradas pueden llevar tu nombre y hay un volumen máximo (30 al principio). Al final de la pantalla, «Ajustes avanzados»: retardo del sonido y nivel de la entrada, un dibujo de la sala con los seis altavoces (distancia, nivel, graves del subgrave y tono de prueba de 4 segundos), volumen máximo del Hub y su barra sobre la imagen.

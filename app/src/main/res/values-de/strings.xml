@@ -245,6 +245,12 @@
     <string name="hub_input_note">Nur für diesen Eingang. Für einen anderen wähle ihn zuerst aus.</string>
     <string name="hub_paired">Gekoppelt · %1$s</string>
     <string name="hub_not_paired">Nicht mit dem Hub gekoppelt</string>
+    <string name="hub_move">Platz</string>
+    <string name="hub_move_body">Tauscht ihn mit einem anderen Lautsprecher. Abstand, Pegel und Kurve bleiben am Platz.</string>
+    <string name="hub_move_pick">Tippe jetzt in der Zeichnung auf den Lautsprecher, mit dem du ihn tauschst.</string>
+    <string name="hub_move_do">Tauschen</string>
+    <string name="hub_move_working">Wird getauscht…</string>
+    <string name="hub_move_done">Getauscht. Mit Testen hörst du, welcher jetzt hier spielt.</string>
     <string name="hub_group_front">Vorne</string>
     <string name="hub_group_surround">Hinten</string>
     <string name="hub_bass_note">Kleine Lautsprecher haben wenig Bass, deshalb übernimmt ihn der Subwoofer. Normalerweise sind beide Frequenzen gleich.</string>

@@ -246,6 +246,12 @@
     <string name="hub_input_note">Solo para esta entrada. Para ajustar otra, elígela antes.</string>
     <string name="hub_paired">Emparejado · %1$s</string>
     <string name="hub_not_paired">Sin emparejar con el Hub</string>
+    <string name="hub_move">Sitio</string>
+    <string name="hub_move_body">Lo intercambia con otro altavoz. La distancia, el nivel y la curva se quedan en el sitio.</string>
+    <string name="hub_move_pick">Ahora toca en el dibujo el altavoz con el que lo intercambias.</string>
+    <string name="hub_move_do">Intercambiar</string>
+    <string name="hub_move_working">Intercambiando…</string>
+    <string name="hub_move_done">Intercambiados. Con Probar oyes cuál suena ahora aquí.</string>
     <string name="hub_group_front">Delanteros</string>
     <string name="hub_group_surround">Traseros</string>
     <string name="hub_bass_note">Los altavoces pequeños dan pocos graves, así que esa parte la hace el subgrave. Lo habitual es que las dos frecuencias sean iguales.</string>
