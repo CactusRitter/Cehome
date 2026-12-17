@@ -1,6 +1,12 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Tarjetas más pequeñas, con un botón de encendido a la derecha en todas partes (Inicio, Aparatos): el botón enciende o apaga y el resto de la tarjeta abre los controles. Ya no hay que mantener pulsado; los favoritos se eligen con la estrella de la pantalla del aparato.
+- En una sala, «Encender luces» y «Apagar luces» (solo luces, nunca enchufes), y detrás «Brillo» y las escenas.
+- Pantalla de cada aparato: interruptor en vez de la tarjeta grande y deslizadores en vez de barras que se rellenan.
+- Encender o apagar un enchufe desde su botón pide confirmación.
+- Ajustes > Enchufes: lista los enchufes de la casa y permite tratar uno como una luz (solo si alimenta una lámpara), con confirmación a pantalla completa.
+- Inicio: «Luces» y el Hub son filas finas; las rutinas, pastillas.
 
 ## 1.0.3 — 2026-12-17
 - Diagnóstico: los nombres de las partes de cada aparato (pantalla, altavoz) se leen también en la versión publicada.
