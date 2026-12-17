@@ -1,3 +1,9 @@
+## 1.0.1
+- El volumen de altavoces, teles y proyectores muestra el número real y cambia cuando lo mueves.
+- Un proyector o una tele apagados ya no salen como encendidos.
+- «Hay que echarle un vistazo» dice qué aparatos están sin conexión y te lleva a ellos.
+- Los altavoces y las pantallas se actualizan solos con Cehome abierta.
+
 ## 1.0.0
 - Surround Hub X: intercambia dos altavoces de sitio desde Cehome. En Ajustes avanzados > Altavoces, toca uno, pulsa Intercambiar y toca el otro en el dibujo. La distancia, el nivel y la curva se quedan en el sitio.
 - Cehome llega a la 1.0.0.

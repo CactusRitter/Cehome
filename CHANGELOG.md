@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 1.0.1 — 2026-12-17
 - Volumen de altavoces, pantallas y proyectores por Google Home: se leía y mandaba de 0 a 254 cuando Google usa de 0 a 100, así que el número era falso y casi ningún cambio valía. Arreglado.
 - Un proyector o TV apagado ya no sale a veces como encendido (Google da dos estados, el de la pantalla y el del altavoz, que siempre dice «encendido»): pone «Apagado o sin conexión» y no cuenta en el aviso.
 - «Hay que echarle un vistazo» dice qué aparatos son; si es uno lo abre, si son varios salen juntos arriba en Aparatos.

@@ -1,3 +1,9 @@
+## 1.0.1
+- Die Lautstärke von Lautsprechern, Fernsehern und Beamern zeigt den echten Wert und ändert sich, wenn du sie verschiebst.
+- Ein ausgeschalteter Beamer oder Fernseher wird nicht mehr als eingeschaltet angezeigt.
+- Der Hinweis auf Probleme sagt dir jetzt, welche Geräte offline sind, und bringt dich zu ihnen.
+- Lautsprecher und Bildschirme aktualisieren sich von selbst, solange Cehome offen ist.
+
 ## 1.0.0
 - Surround Hub X: Tausche zwei Lautsprecher direkt in Cehome. Tippe unter Erweiterte Einstellungen > Lautsprecher auf einen, dann auf Tauschen und in der Zeichnung auf den anderen. Abstand, Pegel und Kurve bleiben am Platz.
 - Cehome erreicht Version 1.0.0.

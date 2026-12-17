@@ -1,3 +1,9 @@
+## 1.0.1
+- The volume of speakers, TVs and projectors shows the real number and changes when you move it.
+- A projector or TV that is off no longer shows as on.
+- "Needs a look" now says which devices are offline and takes you to them.
+- Speakers and screens update by themselves while Cehome is open.
+
 ## 1.0.0
 - Surround Hub X: swap two speakers from Cehome. In Advanced settings > Speakers, touch one, press Swap and touch the other in the drawing. The distance, the level and the curve stay with the place.
 - Cehome reaches 1.0.0.
