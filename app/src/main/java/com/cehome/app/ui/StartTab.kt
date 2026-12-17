@@ -96,9 +96,16 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
             Panel(hub.name, hubStatus(hub), hub.on != false, { open.value = HUB_KEY }, SpeakerIcon)
         }
         // Needs a look: lights, plugs and speakers the house lists but cannot reach.
-        val lost = state.rooms.sumOf { room -> room.lights.count { !it.reachable } } + state.media.count { !it.online }
-        if (lost > 0) item(key = "attention", span = { GridItemSpan(maxLineSpan) }) {
-            Panel(stringResource(R.string.attention_title), pluralStringResource(R.plurals.attention_body, lost, lost), false, onDevices, AttentionIcon)
+        val lost = state.lost()
+        if (lost.isNotEmpty()) item(key = "attention", span = { GridItemSpan(maxLineSpan) }) {
+            // It says which ones; a single one opens itself, several are together at the top of the devices.
+            Panel(
+                stringResource(R.string.attention_title),
+                pluralStringResource(R.plurals.attention_body, lost.size, lost.size, lost.joinToString { it.name }),
+                false,
+                { lost.singleOrNull()?.let { open.value = it.key } ?: onDevices() },
+                AttentionIcon,
+            )
         }
         music.now?.takeIf { music.signedIn }?.let { now ->
             item(key = "miniPlayer", span = { GridItemSpan(maxLineSpan) }) {

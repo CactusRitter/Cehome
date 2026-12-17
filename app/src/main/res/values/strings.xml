@@ -176,9 +176,11 @@
     <string name="spotify_disconnect">Disconnect Spotify</string>
     <string name="attention_title">Needs a look</string>
     <plurals name="attention_body">
-        <item quantity="one">%d device is not reachable</item>
-        <item quantity="other">%d devices are not reachable</item>
+        <item quantity="one">%1$d device offline: %2$s</item>
+        <item quantity="other">%1$d devices offline: %2$s</item>
     </plurals>
+    <string name="lost_title">Offline</string>
+    <string name="screen_off">Off or offline</string>
     <string name="hub_title">Surround Hub X</string>
     <string name="hub_body">Choose the input, the volume and the sound mode of the Platin Surround Hub X from Cehome, at home.</string>
     <string name="hub_connected">%1$s is connected.</string>

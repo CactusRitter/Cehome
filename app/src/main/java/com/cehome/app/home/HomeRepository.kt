@@ -54,12 +54,33 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
     fun start() {
         started = true
         refresh()
+        mediaJob?.cancel()
+        mediaJob = scope.launch { followMedia() }
         runCatching { connectivity.registerDefaultNetworkCallback(networkWatch) }
     }
+
+    /** While Cehome is on screen, what happens to the speakers and screens elsewhere (their remote, another app) shows up. */
+    private suspend fun followMedia() {
+        while (true) {
+            delay(5_000)
+            if (_state.value.loading || _state.value.media.isEmpty()) continue
+            val now = runCatching { google.media() }.getOrNull() ?: continue
+            _state.update { s ->
+                // Google takes some seconds to confirm an order: what was just asked for stays meanwhile.
+                s.copy(media = now.map { m -> s.media.firstOrNull { it.id == m.id && recently(m.id) } ?: m })
+            }
+        }
+    }
+
+    private var mediaJob: Job? = null
+    private val mediaOrders = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    private fun recently(id: String): Boolean = mediaOrders[id]?.let { android.os.SystemClock.elapsedRealtime() - it < 8_000 } == true
 
     /** Cehome left the screen: stop listening (Android would cut the connection anyway). */
     fun stop() {
         started = false
+        mediaJob?.cancel()
         runCatching { connectivity.unregisterNetworkCallback(networkWatch) }
         stream?.cancel()
         stream = null
@@ -131,7 +152,8 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
         val rooms = if (hueOk) hue.rooms().also { sceneCache.save(hue.sceneRecipes()) } else withScenes(fromGoogle?.first.orEmpty())
         _state.value = HomeState(
             rooms = rooms,
-            media = fromGoogle?.second.orEmpty(),
+            // Google Home fails now and then: the speakers and screens there were stay.
+            media = fromGoogle?.second ?: if (granted) _state.value.media else emptyList(),
             lightsFrom = if (hueOk) Source.HUE else if (fromGoogle != null) Source.GOOGLE else null,
             loading = false,
             problem = when {
@@ -316,11 +338,13 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
     }
 
     fun setMediaOn(media: Media, on: Boolean) {
+        mediaOrders[media.id] = android.os.SystemClock.elapsedRealtime()
         _state.update { s -> s.copy(media = s.media.map { if (it.id == media.id) it.copy(on = on) else it }) }
         send { google.setOn(media.id, on) }
     }
 
     fun setVolume(media: Media, volume: Float) {
+        mediaOrders[media.id] = android.os.SystemClock.elapsedRealtime()
         _state.update { s -> s.copy(media = s.media.map { if (it.id == media.id) it.copy(volume = volume) else it }) }
         sendLevel(media.id) { google.setVolume(media.id, volume) }
     }

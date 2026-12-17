@@ -175,9 +175,11 @@
     <string name="spotify_disconnect">Spotify trennen</string>
     <string name="attention_title">Schau mal nach</string>
     <plurals name="attention_body">
-        <item quantity="one">%d Gerät nicht erreichbar</item>
-        <item quantity="other">%d Geräte nicht erreichbar</item>
+        <item quantity="one">%1$d Gerät offline: %2$s</item>
+        <item quantity="other">%1$d Geräte offline: %2$s</item>
     </plurals>
+    <string name="lost_title">Offline</string>
+    <string name="screen_off">Aus oder offline</string>
     <string name="hub_title">Surround Hub X</string>
     <string name="hub_body">Wähle Eingang, Lautstärke und Klangmodus des Platin Surround Hub X in Cehome, zu Hause.</string>
     <string name="hub_connected">%1$s ist verbunden.</string>

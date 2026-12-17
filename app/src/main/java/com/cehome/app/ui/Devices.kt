@@ -54,6 +54,8 @@ data class Device(
      * the widget and the Quick Settings tiles remember.
      */
     val stable: String = key,
+    /** A TV or a projector: out of reach is how it looks when it is switched off. */
+    val screen: Boolean = false,
 )
 
 fun lightIcon(light: Light): ImageVector = when {
@@ -69,10 +71,14 @@ fun device(light: Light, room: Room) = Device("l:" + light.id, light.name, room.
 
 fun device(room: Room) = Device("r:" + room.id, room.name, null, LightGroupIcon, room.anyOn, room.lights.any { it.reachable }, room.level, true, stable = "r:" + room.name)
 
-fun device(media: Media) = Device("m:" + media.id, media.name, media.room, SpeakerIcon, media.on == true, media.online, media.volume, media.on != null)
+fun device(media: Media) = Device("m:" + media.id, media.name, media.room, SpeakerIcon, media.on == true, media.online, media.volume, media.on != null, screen = media.screen)
 
 fun HomeState.devices(): List<Device> =
     rooms.flatMap { room -> listOf(device(room)) + room.lights.map { device(it, room) } } + media.map { device(it) }
+
+/** What needs a look: the lights, plugs, speakers and screens the house lists but cannot reach. A screen does not count: it is so whenever it is off. */
+fun HomeState.lost(): List<Device> =
+    rooms.flatMap { room -> room.lights.filter { !it.reachable }.map { device(it, room) } } + media.filter { !it.online && !it.screen }.map { device(it) }
 
 fun toggle(home: HomeRepository, state: HomeState, key: String) {
     val id = key.drop(2)
@@ -85,7 +91,7 @@ fun toggle(home: HomeRepository, state: HomeState, key: String) {
 
 @Composable
 fun deviceStatus(device: Device): String = when {
-    !device.enabled -> stringResource(R.string.unreachable)
+    !device.enabled -> stringResource(if (device.screen) R.string.screen_off else R.string.unreachable)
     !device.canSwitch && device.level != null -> stringResource(R.string.volume_level, (device.level * 100).toInt())
     device.on -> stringResource(R.string.state_on)
     else -> stringResource(R.string.state_off)
@@ -127,7 +133,7 @@ fun DeviceCard(
         Column(Modifier.weight(1f).alpha(if (lit) 1f else 0.65f)) {
             if (withRoom) Text(device.room.orEmpty(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(device.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(deviceStatus(device), style = MaterialTheme.typography.bodySmall, color = if (device.enabled) colors.onSurfaceVariant else colors.error, maxLines = 1)
+            Text(deviceStatus(device), style = MaterialTheme.typography.bodySmall, color = if (device.enabled || device.screen) colors.onSurfaceVariant else colors.error, maxLines = 1)
         }
         Spacer(Modifier.width(6.dp))
         val square = LocalSkin.current.shape(RoundedCornerShape(20.dp))

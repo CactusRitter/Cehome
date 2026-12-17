@@ -89,6 +89,13 @@ fun DevicesTab(home: HomeRepository, state: HomeState, padding: PaddingValues, o
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (page == 0) {
+                    val lost = state.lost()
+                    if (lost.isNotEmpty()) {
+                        item(key = "h:lost", span = { GridItemSpan(maxLineSpan) }) { SectionHeader(stringResource(R.string.lost_title), true, null) }
+                        items(lost, key = { "lost:" + it.key }) { d ->
+                            DeviceCard(d, { toggle(home, state, d.key) }, { open.value = d.key }, showRoom = true, onFavorite = { onFavorite(d.stable) })
+                        }
+                    }
                     for (room in state.rooms) {
                         val closed = room.id in folded.split(',')
                         item(key = "h:" + room.id, span = { GridItemSpan(maxLineSpan) }) {

@@ -1,6 +1,10 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Volumen de altavoces, pantallas y proyectores por Google Home: se leía y mandaba de 0 a 254 cuando Google usa de 0 a 100, así que el número era falso y casi ningún cambio valía. Arreglado.
+- Un proyector o TV apagado ya no sale a veces como encendido (Google da dos estados, el de la pantalla y el del altavoz, que siempre dice «encendido»): pone «Apagado o sin conexión» y no cuenta en el aviso.
+- «Hay que echarle un vistazo» dice qué aparatos son; si es uno lo abre, si son varios salen juntos arriba en Aparatos.
+- Altavoces y pantallas se actualizan solos cada 5 s con Cehome abierta, y no desaparecen si Google Home falla un momento.
 
 ## 1.0.0 — 2026-12-17
 - Surround Hub X, Altavoces: intercambiar dos altavoces de sitio («Intercambiar» y tocar el otro en el dibujo). La distancia, el nivel y la curva se quedan en el sitio. Tarda unos 5 s y se completa aunque se salga de la app; si se corta la wifi, se reintenta hasta 40 s.

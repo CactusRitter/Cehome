@@ -68,6 +68,8 @@ data class Media(
     val on: Boolean?,
     val volume: Float?,
     val playing: Boolean?,
+    /** A TV or a projector: switched off, Google Home cannot reach it. */
+    val screen: Boolean = false,
 )
 
 /** What Cehome shows. */

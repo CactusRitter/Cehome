@@ -39,6 +39,7 @@ import com.google.home.matter.standard.OnOffPluginUnitDevice
 import com.google.home.matter.standard.RootNodeDevice
 import com.google.home.matter.standard.SpeakerDevice
 import com.google.home.ConnectivityState
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -91,15 +92,7 @@ class GoogleHome(context: Context) {
             val level = traits.filterIsInstance<LevelControl>().firstOrNull()
             val room = device.roomId?.let { roomNames[it] }
             when {
-                types.any { it is SpeakerDevice || it is GoogleTVDevice || it is GoogleDisplayDevice } -> media += Media(
-                    id = device.id.id,
-                    name = device.name,
-                    room = room,
-                    online = online,
-                    on = onOff?.onOff,
-                    volume = level?.currentLevel?.let { it.toInt() / 254f },
-                    playing = null,
-                )
+                isMedia(types) -> media += mediaOf(device, types, room)
                 onOff != null && types.any { it is OnOffLightDevice || it is DimmableLightDevice || it is ColorTemperatureLightDevice || it is ExtendedColorLightDevice || it is OnOffPluginUnitDevice } ->
                     lights += room to Light(
                         id = device.id.id,
@@ -119,6 +112,44 @@ class GoogleHome(context: Context) {
             .map { (name, list) -> Room(id = "google:${name.orEmpty()}", name = name.orEmpty(), lights = list.sortedBy { it.name.lowercase() }, source = Source.GOOGLE) }
             .sortedBy { it.name.lowercase() }
         rooms to media.sortedBy { it.name.lowercase() }
+    }
+
+    private fun isMedia(types: Set<DeviceType>) = types.any { it is SpeakerDevice || it is GoogleTVDevice || it is GoogleDisplayDevice }
+
+    /**
+     * A TV or projector comes as two devices in one, a screen and a speaker, each with its on/off: the speaker says it is on
+     * even in standby, so the screen's counts. Switched off, Google gives it as offline.
+     */
+    private fun mediaOf(device: HomeDevice, types: Set<DeviceType>, room: String?): Media {
+        val online = device.sourceConnectivity.connectivityState != ConnectivityState.OFFLINE
+        val screen = types.any { it is GoogleTVDevice }
+        val on = power(types)?.onOff
+        return Media(
+            id = device.id.id,
+            name = device.name,
+            room = room,
+            online = online,
+            on = if (screen) online && on == true else on,
+            volume = types.flatMap { it.traits() }.filterIsInstance<LevelControl>().firstOrNull()?.let { control -> control.currentLevel?.let { it.toFloat() / loudest(control) } },
+            playing = null,
+            screen = screen,
+        )
+    }
+
+    private fun power(types: Set<DeviceType>): OnOff? =
+        types.sortedByDescending { it is GoogleTVDevice }.firstNotNullOfOrNull { type -> type.traits().filterIsInstance<OnOff>().firstOrNull() }
+
+    /** The volume goes from 0 to 100, not to 254 as the brightness of a light: the device says it. */
+    private fun loudest(control: LevelControl): Float = control.maxLevel?.toFloat()?.takeIf { it > 0f } ?: 100f
+
+    /** The speakers and screens as they are now, from what the SDK keeps up to date by itself. */
+    suspend fun media(): List<Media> = withTimeout(10_000) {
+        val structure = client.structures().first { it.isNotEmpty() }.first()
+        val roomNames = structure.rooms().first().associate { it.id to it.name }
+        structure.devices().first { it.isNotEmpty() }.mapNotNull { device ->
+            val types = device.types().first()
+            if (isMedia(types)) mediaOf(device, types, device.roomId?.let { roomNames[it] }) else null
+        }.sortedBy { it.name.lowercase() }
     }
 
     private fun colorOf(control: ColorControl): LightColor? = runCatching {
@@ -163,7 +194,8 @@ class GoogleHome(context: Context) {
     }
 
     suspend fun setOn(id: String, on: Boolean) = retry {
-        val onOff = trait(id).filterIsInstance<OnOff>().first()
+        val device = synchronized(devices) { devices[id] } ?: error("Unknown Google Home device")
+        val onOff = power(device.types().first()) ?: error("It cannot be switched")
         if (on) onOff.on() else onOff.off()
     }
 
@@ -176,7 +208,8 @@ class GoogleHome(context: Context) {
     /** Volume of a speaker (0..1). */
     suspend fun setVolume(id: String, volume: Float) = retry {
         val control = trait(id).filterIsInstance<LevelControl>().first()
-        control.moveToLevel((volume * 254).toInt().coerceIn(0, 254).toUByte(), null, LevelControlTrait.OptionsBitmap(), LevelControlTrait.OptionsBitmap())
+        val top = loudest(control)
+        control.moveToLevel((volume * top).roundToInt().coerceIn(0, top.toInt()).toUByte(), null, LevelControlTrait.OptionsBitmap(), LevelControlTrait.OptionsBitmap())
     }
 
     companion object {
