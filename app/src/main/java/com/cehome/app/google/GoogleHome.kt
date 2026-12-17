@@ -138,7 +138,7 @@ class GoogleHome(context: Context) {
             val traits = type.traits()
             val power = traits.filterIsInstance<OnOff>().firstOrNull()?.let { "on=${it.onOff}" }
             val level = traits.filterIsInstance<LevelControl>().firstOrNull()?.let { "volume=${it.currentLevel}/${it.maxLevel}" }
-            listOfNotNull(power, level).takeIf { it.isNotEmpty() }?.joinToString(" ", "${type::class.simpleName} ")
+            listOfNotNull(power, level).takeIf { it.isNotEmpty() }?.joinToString(" ", "${part(type)} ")
         }.sorted().joinToString("") { " · $it" })
         return Media(
             id = device.id.id,
@@ -150,6 +150,14 @@ class GoogleHome(context: Context) {
             playing = null,
             screen = screen,
         )
+    }
+
+    /** By hand: the published app has the class names shortened. */
+    private fun part(type: DeviceType) = when (type) {
+        is GoogleTVDevice -> "screen"
+        is GoogleDisplayDevice -> "display"
+        is SpeakerDevice -> "speaker"
+        else -> "other"
     }
 
     private fun power(types: Set<DeviceType>): OnOff? =

@@ -1,6 +1,7 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Diagnóstico: los nombres de las partes de cada aparato (pantalla, altavoz) se leen también en la versión publicada.
 
 ## 1.0.2 — 2026-12-17
 - Favoritos fijos: si un aparato elegido faltaba un momento, Inicio enseñaba todas las habitaciones en su lugar. Ya solo salen las habitaciones si no hay ningún favorito elegido (también en el widget).
