@@ -258,17 +258,18 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
     }
 
     fun setRoom(room: Room, on: Boolean) {
-        room.lights.forEach { l -> patchLight(l.id) { it.copy(on = on) } }
+        room.lamps.forEach { l -> patchLight(l.id) { it.copy(on = on) } }
         send {
             switchRoom(room, on)
         }
     }
 
     fun setRoomLevel(room: Room, level: Float) {
-        room.lights.filter { it.level != null }.forEach { l -> patchLight(l.id) { it.copy(level = level, on = level > 0.005f) } }
+        val lamps = room.lamps.filter { it.level != null }
+        lamps.forEach { l -> patchLight(l.id) { it.copy(level = level, on = level > 0.005f) } }
+        // Light by light, never the room's group: the group would switch its plugs as well.
         sendLevel(room.id) {
-            if (room.groupId != null) hue.setGroupLevel(room.groupId, level)
-            else eachOf(room.lights.filter { it.reachable && it.level != null }) { google.setLevel(it.id, level) }
+            eachOf(lamps.filter { it.reachable }) { if (it.source == Source.HUE) hue.setLightLevel(it.id, level) else google.setLevel(it.id, level) }
         }
     }
 
@@ -279,12 +280,9 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
     }
 
     fun setRoomColor(room: Room, color: LightColor) {
-        val lights = room.lights.filter { it.reachable && (it.colors || (it.whites && color is LightColor.White)) }
+        val lights = room.lamps.filter { it.reachable && (it.colors || (it.whites && color is LightColor.White)) }
         lights.forEach { l -> patchLight(l.id) { it.copy(on = true, color = color) } }
-        send {
-            if (room.groupId != null) hue.setGroupColor(room.groupId, color)
-            else eachOf(lights) { googleColor(it, color) }
-        }
+        send { eachOf(lights) { if (it.source == Source.HUE) hue.setColor(it.id, color) else googleColor(it, color) } }
     }
 
     private suspend fun googleColor(light: Light, color: LightColor) {
@@ -292,7 +290,7 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
         google.setColor(light.id, color)
     }
 
-    /** Through Google Home a room is switched light by light, all at once: one that fails does not stop the others. */
+    /** A room is switched light by light, all at once: one that fails does not stop the others. */
     private suspend fun eachOf(lights: List<Light>, order: suspend (Light) -> Unit) {
         val failed = coroutineScope { lights.map { async { runCatching { order(it) }.exceptionOrNull() } }.awaitAll() }.filterNotNull()
         failed.firstOrNull()?.let { throw it }
@@ -312,10 +310,8 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
 
     // --- The same commands, waited for (routines run them in order and need to know whether they worked) ---
 
-    suspend fun switchRoom(room: Room, on: Boolean) {
-        if (room.groupId != null) hue.setGroup(room.groupId, on)
-        else eachOf(room.lights.filter { it.reachable }) { google.setOn(it.id, on) }
-    }
+    /** Every light of the room at once, never its plugs (and never the bridge's group, which holds the plugs too). */
+    suspend fun switchRoom(room: Room, on: Boolean) = eachOf(room.lamps.filter { it.reachable }) { switchLight(it, on) }
 
     suspend fun switchLight(light: Light, on: Boolean) =
         if (light.source == Source.HUE) hue.setLight(light.id, on) else google.setOn(light.id, on)
@@ -324,7 +320,7 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
 
     suspend fun switchRoomNow(room: Room, on: Boolean) {
         switchRoom(room, on)
-        room.lights.forEach { l -> patchLight(l.id) { it.copy(on = on) } }
+        room.lamps.forEach { l -> patchLight(l.id) { it.copy(on = on) } }
     }
 
     suspend fun switchLightNow(light: Light, on: Boolean) {
@@ -339,10 +335,10 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
 
     /** A scene of the bridge, or (away) the same thing done light by light through Google Home. */
     suspend fun recallScene(scene: Scene) {
-        if (!scene.id.startsWith(CACHED)) return hue.recall(scene.id)
+        if (!scene.id.startsWith(CACHED)) return hue.recallLightsOnly(scene.id)
         val room = _state.value.rooms.firstOrNull { r -> r.scenes.any { it.id == scene.id } } ?: error("no room for ${scene.name}")
         val recipe = sceneCache.of(room.name).firstOrNull { it.name == scene.name } ?: error("no scene ${scene.name}")
-        eachOf(room.lights.filter { it.reachable }) { light ->
+        eachOf(room.lamps.filter { it.reachable }) { light ->
             val step = recipe.steps.firstOrNull { it.light == light.name } ?: return@eachOf
             when {
                 !step.on -> google.setOn(light.id, false)

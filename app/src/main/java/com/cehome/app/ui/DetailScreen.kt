@@ -129,7 +129,7 @@ fun DetailScreen(app: CehomeApp, key: String, onBack: () -> Unit) {
                     }
                 }
                 // Only through the bridge; offered while something is on (a running timer keeps showing).
-                val target = if (key.startsWith("r:")) room?.groupId else id
+                val target = if (key.startsWith("r:")) room?.takeIf { !it.hasPlug }?.groupId else id
                 if (!speaker && device.enabled && state.lightsFrom == Source.HUE && target != null) TimerCard(app, target, device.on)
 
                 if (room != null && room.scenes.isNotEmpty()) {

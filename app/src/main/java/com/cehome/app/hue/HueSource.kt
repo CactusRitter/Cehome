@@ -11,6 +11,9 @@ import okhttp3.Response
 import okhttp3.sse.EventSource
 import okhttp3.sse.EventSourceListener
 import okhttp3.sse.EventSources
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -48,7 +51,7 @@ class HueSource(private val bridge: HueBridge) {
                         name = light.optJSONObject("metadata")?.optString("name").orEmpty(),
                         on = light.optJSONObject("on")?.optBoolean("on") == true,
                         level = light.optJSONObject("dimming")?.optDouble("brightness")?.let { (it / 100).toFloat() },
-                        plug = light.optJSONObject("metadata")?.optString("archetype") == "plug" || light.optJSONObject("dimming") == null,
+                        plug = isPlug(light),
                         reachable = connectivity[device] != false,
                         source = Source.HUE,
                         kind = light.optJSONObject("metadata")?.optString("archetype").orEmpty(),
@@ -150,15 +153,20 @@ class HueSource(private val bridge: HueBridge) {
 
     suspend fun setLightLevel(id: String, level: Float) = bridge.put("/clip/v2/resource/light/$id", levelBody(level))
 
-    suspend fun setGroup(id: String, on: Boolean) = bridge.put("/clip/v2/resource/grouped_light/$id", JSONObject().put("on", JSONObject().put("on", on)))
+    /**
+     * Recalls a scene, but never its plugs: a scene made in the Hue app can hold them (the room's default ones do). With a
+     * plug inside, each light gets its part of the scene at once and the plugs are left as they are.
+     */
+    suspend fun recallLightsOnly(sceneId: String) {
+        val steps = synchronized(resources) { lightSteps(resources[sceneId] ?: return@synchronized null, resources) } ?: return recall(sceneId)
+        if (steps.skipped == 0) return recall(sceneId)
+        coroutineScope { steps.lights.map { (id, action) -> async { runCatching { bridge.put("/clip/v2/resource/light/$id", action) }.exceptionOrNull() } }.awaitAll() }
+            .filterNotNull().firstOrNull()?.let { throw it }
+    }
 
-    suspend fun setGroupLevel(id: String, level: Float) = bridge.put("/clip/v2/resource/grouped_light/$id", levelBody(level))
-
-    suspend fun recall(sceneId: String) = bridge.put("/clip/v2/resource/scene/$sceneId", JSONObject().put("recall", JSONObject().put("action", "active")))
+    private suspend fun recall(sceneId: String) = bridge.put("/clip/v2/resource/scene/$sceneId", JSONObject().put("recall", JSONObject().put("action", "active")))
 
     suspend fun setColor(id: String, color: LightColor) = bridge.put("/clip/v2/resource/light/$id", colorBody(color))
-
-    suspend fun setGroupColor(id: String, color: LightColor) = bridge.put("/clip/v2/resource/grouped_light/$id", colorBody(color))
 
     // --- "Turn off in…": a schedule of the bridge, named after what it turns off ---
 
@@ -203,6 +211,25 @@ class HueSource(private val bridge: HueBridge) {
     private fun levelBody(level: Float): JSONObject =
         if (level <= 0.005f) JSONObject().put("on", JSONObject().put("on", false))
         else JSONObject().put("on", JSONObject().put("on", true)).put("dimming", JSONObject().put("brightness", (level * 100).coerceIn(1f, 100f).toDouble()))
+}
+
+/** The lights of a scene with what each must do, and how many plugs were left out. */
+internal class SceneLights(val lights: List<Pair<String, JSONObject>>, val skipped: Int)
+
+/** A plug, or a light that cannot be dimmed: Cehome leaves it out of anything that acts on many lights at once. */
+internal fun isPlug(light: JSONObject): Boolean =
+    light.optJSONObject("metadata")?.optString("archetype") == "plug" || light.optJSONObject("dimming") == null
+
+internal fun lightSteps(scene: JSONObject, resources: Map<String, JSONObject>): SceneLights {
+    var skipped = 0
+    val lights = scene.optJSONArray("actions").objects().mapNotNull { entry ->
+        val id = entry.optJSONObject("target")?.optString("rid") ?: return@mapNotNull null
+        val light = resources[id]?.takeIf { it.optString("type") == "light" } ?: return@mapNotNull null
+        val action = entry.optJSONObject("action") ?: return@mapNotNull null
+        if (isPlug(light)) { skipped++; return@mapNotNull null }
+        id to JSONObject(action.toString())
+    }
+    return SceneLights(lights, skipped)
 }
 
 internal fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }

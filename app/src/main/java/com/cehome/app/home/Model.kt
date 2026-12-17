@@ -51,7 +51,16 @@ data class Room(
     /** True while a motion sensor sees movement; null without one. */
     val motion: Boolean? get() = sensors.filter { it.kind == SensorKind.MOTION }.takeIf { it.isNotEmpty() }?.any { it.value > 0.5 }
 
-    val anyOn: Boolean get() = lights.any { it.on && it.reachable }
+    /**
+     * The lights without the plugs. Whatever acts on the whole room (its button, routines, "all off", the widget, timers,
+     * brightness, colour) touches only these: a plug can feed a computer that must be switched in a set order, by hand.
+     */
+    val lamps: List<Light> get() = lights.filter { !it.plug }
+
+    val anyOn: Boolean get() = lamps.any { it.on && it.reachable }
+
+    /** True if a plug belongs to the room (its timer would reach it: the room has none then). */
+    val hasPlug: Boolean get() = lights.any { it.plug }
 
     /** The room's brightness: the mean of its dimmable lights that are on, null if none can be dimmed. */
     val level: Float?
