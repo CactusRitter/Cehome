@@ -211,8 +211,8 @@ private fun CurveGraph(filters: List<HubFilter>, active: Boolean, mark: Int? = n
         Canvas(Modifier.fillMaxWidth().height(140.dp).semantics { contentDescription = description }) {
             fun y(decibels: Float) = (size.height / 2 * (1 - decibels / top)).coerceIn(0f, size.height)
             fun x(hz: Int) = ln(hz / 20f) / ln(1000f) * size.width
-            for (line in listOf(-6f, 6f)) drawLine(colors.outlineVariant, Offset(0f, y(line)), Offset(size.width, y(line)), 1.dp.toPx())
-            for (line in listOf(100, 1000, 10000)) drawLine(colors.outlineVariant, Offset(x(line), 0f), Offset(x(line), size.height), 1.dp.toPx())
+            for (line in listOf(-6f, 6f)) drawLine(colors.outline.copy(alpha = 0.4f), Offset(0f, y(line)), Offset(size.width, y(line)), 1.dp.toPx())
+            for (line in listOf(100, 1000, 10000)) drawLine(colors.outline.copy(alpha = 0.4f), Offset(x(line), 0f), Offset(x(line), size.height), 1.dp.toPx())
             drawLine(colors.outline, Offset(0f, y(0f)), Offset(size.width, y(0f)), 1.dp.toPx())
             if (mark != null) drawLine(colors.primary.copy(alpha = 0.4f), Offset(x(mark), 0f), Offset(x(mark), size.height), 2.dp.toPx())
             val path = Path()
