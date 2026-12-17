@@ -1,7 +1,7 @@
 # Cehome: la casa (luces Hue, enchufes, altavoces) en una sola app
 App Android (Kotlin + Compose) de la familia Ce. Normas de la familia: `D:\cesar\Documents\Claude Projects\Ce\CLAUDE.md` (leerlo). Lo común vive en el submódulo `CeKit/` (repo CactusRitter/CeKit): **no se copia código común a la app**; se arregla en CeKit y se actualiza el puntero (`git -C CeKit pull origin main`).
 
-- Paquete `com.cehome.app` · versión `1.0.1` · **minSdk 29** (las Google Home APIs piden Android 10) · targetSdk 36 · repo `https://github.com/CactusRitter/Cehome`.
+- Paquete `com.cehome.app` · versión `1.0.2` · **minSdk 29** (las Google Home APIs piden Android 10) · targetSdk 36 · repo `https://github.com/CactusRitter/Cehome`.
 - Gradle: raíz `.`. Compilar/tests: `./gradlew.bat :app:testDebugUnitTest :app:assembleDebug`; `powershell -File CeKit\scripts\test.ps1`.
 - SDK de Google Home: no está en Maven; ver `docs/HOME_SDK.md` (se descomprime en `~\.m2`). Exige kotlinx-coroutines 1.11.
 - Firma: `keystore/cehome-release.jks` (copia en Drive `Ce Apps\Común`). **Debug también se firma con la clave de release**: el cliente OAuth de Google (proyecto `cehome`, ver `Ce/docs/NUBE.md`) va atado a su SHA-1.
