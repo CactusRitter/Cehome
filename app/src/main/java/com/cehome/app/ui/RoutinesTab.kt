@@ -94,16 +94,22 @@ fun RoutinesTab(app: CehomeApp, padding: PaddingValues, open: String?, onOpen: (
     }
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
+    fun run(routine: Routine) {
+        result = routine.id to null
+        scope.launch { result = routine.id to RoutineRunner.run(context, routine.id, waitForHome = false) }
+    }
+    fun setEnabled(routine: Routine, on: Boolean) {
+        store.save(routine.copy(enabled = on))
+        if (on && !com.ce.kit.notify.Notifications.permissionGranted(context)) notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        changed()
+    }
+
     @Composable
     fun Editor(routine: Routine) {
         RoutineCard(
             routine,
             status = result?.takeIf { it.first == routine.id },
-            onEnabled = { on ->
-                store.save(routine.copy(enabled = on))
-                if (on && !com.ce.kit.notify.Notifications.permissionGranted(context)) notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-                changed()
-            },
+            onEnabled = { on -> setEnabled(routine, on) },
             onRemove = { action -> store.save(routine.copy(actions = routine.actions - action)); changed() },
             onAdd = {
                 val id = routine.id
@@ -115,10 +121,7 @@ fun RoutinesTab(app: CehomeApp, padding: PaddingValues, open: String?, onOpen: (
                     }
                 }
             },
-            onRun = {
-                result = routine.id to null
-                scope.launch { result = routine.id to RoutineRunner.run(context, routine.id, waitForHome = false) }
-            },
+            onRun = { run(routine) },
             onDelete = {
                 val id = routine.id
                 val name = routine.name
@@ -144,12 +147,28 @@ fun RoutinesTab(app: CehomeApp, padding: PaddingValues, open: String?, onOpen: (
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     pair.forEach { r ->
                         Box(Modifier.weight(1f)) {
-                            RoutineTile(
+                            val manual = r.trigger == Trigger.MANUAL
+                            val running = result?.let { it.first == r.id && it.second == null } == true
+                            val outcome = result?.takeIf { it.first == r.id }?.second
+                            CardRow(
+                                if (manual) RoutineIcon else PlaceIcon,
                                 routineName(r),
-                                r.actions.map { actionText(it) }.joinToString().ifEmpty { stringResource(R.string.routine_no_steps) },
-                                // Automatic ones light up while they are on; a manual one while its steps are open.
-                                selected = if (r.trigger == Trigger.MANUAL) open == r.id else r.enabled,
-                            ) { onOpen(if (open == r.id) null else r.id) }
+                                when {
+                                    running -> stringResource(R.string.routines_running)
+                                    outcome == true -> stringResource(R.string.routine_done)
+                                    outcome == false -> stringResource(R.string.routine_incomplete)
+                                    else -> r.actions.map { actionText(it) }.joinToString().ifEmpty { stringResource(R.string.routine_no_steps) }
+                                },
+                                // A card lights up while its steps are open; an automatic one also while it is on.
+                                lit = open == r.id || (!manual && r.enabled),
+                                statusError = outcome == false,
+                                onOpen = { onOpen(if (open == r.id) null else r.id) },
+                            ) {
+                                // The quick action: a manual routine runs; an automatic one is switched on or off.
+                                if (manual) {
+                                    if (r.actions.isNotEmpty()) RoundButton(PlayIcon, running, stringResource(R.string.routine_run_now), { if (!running) run(r) })
+                                } else RoundButton(PowerIcon, r.enabled, routineName(r), { setEnabled(r, !r.enabled) }, state = if (r.enabled) "on" else "off")
+                            }
                         }
                     }
                     if (pair.size == 1) Spacer(Modifier.weight(1f))

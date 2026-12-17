@@ -124,10 +124,35 @@ fun DeviceCard(
     modifier: Modifier = Modifier,
     showRoom: Boolean = false,
 ) {
+    val status = deviceStatus(device)
+    CardRow(
+        device.icon,
+        device.name,
+        if (showRoom && device.room != null) device.room + " · " + status else status,
+        lit = device.on && device.enabled,
+        modifier = modifier,
+        statusError = !device.enabled && !device.screen,
+        onOpen = onOpen,
+    ) { if (device.canSwitch && device.enabled) PowerButton(device, onToggle) }
+}
+
+/**
+ * The card every list of Cehome uses (devices, routines): 60 dp of glass with icon, name and state; a tap opens it, and
+ * [button], on the right, is its one quick action.
+ */
+@Composable
+fun CardRow(
+    icon: ImageVector,
+    title: String,
+    status: String,
+    lit: Boolean,
+    modifier: Modifier = Modifier,
+    statusError: Boolean = false,
+    onOpen: () -> Unit,
+    button: @Composable () -> Unit = {},
+) {
     val shape = tileShape()
     val colors = MaterialTheme.colorScheme
-    val lit = device.on && device.enabled
-    val status = deviceStatus(device)
     Row(
         modifier
             .fillMaxWidth()
@@ -139,46 +164,48 @@ fun DeviceCard(
             .padding(start = 14.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(device.icon, null, Modifier.size(22.dp), tint = if (lit) colors.primary else colors.onSurfaceVariant)
+        Icon(icon, null, Modifier.size(22.dp), tint = if (lit) colors.primary else colors.onSurfaceVariant)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(device.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                if (showRoom && device.room != null) device.room + " · " + status else status,
+                status,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (device.enabled || device.screen) colors.onSurfaceVariant else colors.error,
+                color = if (statusError) colors.error else colors.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (device.canSwitch && device.enabled) {
-            Spacer(Modifier.width(6.dp))
-            PowerButton(device, onToggle)
-        }
+        Spacer(Modifier.width(6.dp))
+        button()
+    }
+}
+
+/** The round 40 dp button on the right of a card: filled in the accent while [lit]. */
+@Composable
+fun RoundButton(icon: ImageVector, lit: Boolean, description: String, onClick: () -> Unit, state: String? = null) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(if (lit) colors.primary else colors.surfaceVariant.copy(alpha = 0.5f))
+            .springClickable(onClick = onClick)
+            .semantics {
+                role = if (state != null) Role.Switch else Role.Button
+                contentDescription = description
+                if (state != null) stateDescription = state
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, null, Modifier.size(20.dp), tint = if (lit) colors.onPrimary else colors.onSurfaceVariant)
     }
 }
 
 /** The round power button of a card: filled in the accent while on. A plug is switched only after a confirmation. */
 @Composable
 fun PowerButton(device: Device, onToggle: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val lit = device.on && device.enabled
-    val confirm = rememberPlugConfirm(device, onToggle)
-    Box(
-        Modifier
-            .size(40.dp)
-            .clip(CircleShape)
-            .background(if (lit) colors.primary else colors.surfaceVariant.copy(alpha = 0.5f))
-            .springClickable(onClick = confirm)
-            .semantics {
-                role = Role.Switch
-                contentDescription = device.name
-                stateDescription = if (device.on) "on" else "off"
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(PowerIcon, null, Modifier.size(20.dp), tint = if (lit) colors.onPrimary else colors.onSurfaceVariant)
-    }
+    RoundButton(PowerIcon, device.on && device.enabled, device.name, rememberPlugConfirm(device, onToggle), state = if (device.on) "on" else "off")
 }
 
 /**

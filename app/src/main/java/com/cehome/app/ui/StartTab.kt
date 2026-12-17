@@ -182,25 +182,6 @@ private fun MiniPlayer(now: com.cehome.app.spotify.NowPlaying, onOpen: () -> Uni
     }
 }
 
-/** A routine as a card (the same size as a device's): name and what a tap does, with its round icon. */
-@Composable
-fun RoutineTile(name: String, hint: String, selected: Boolean = false, onClick: () -> Unit) {
-    val shape = LocalSkin.current.shape(RoundedCornerShape(32.dp))
-    val colors = MaterialTheme.colorScheme
-    Row(
-        Modifier.fillMaxWidth().height(100.dp).glass(shape, GlassKind.Card).clip(shape).springClickable(onClick = onClick).padding(start = 18.dp, end = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(hint, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-        IconBubble(48.dp, background = if (selected) colors.primaryContainer else colors.surfaceVariant.copy(alpha = 0.6f)) {
-            Icon(RoutineIcon, null, Modifier.size(24.dp), tint = if (selected) colors.primary else colors.onSurfaceVariant)
-        }
-    }
-}
-
 @Composable
 private fun ProblemCard(problem: Problem, onSettings: () -> Unit, onRetry: () -> Unit) {
     SettingsCard {
