@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 0.6.0 — 2026-12-17
 - Surround Hub X: pantalla propia con volumen, silencio, entrada, modo de sonido (Dolby Music, Dolby Movie, DTS…), encendido y la señal que recibe. Se busca en Ajustes > Conexiones y se abre desde Inicio o desde su tarjeta en Aparatos. Solo en casa. Las entradas pueden llevar tu nombre y hay un volumen máximo (30 al principio). Al final de la pantalla, «Ajustes avanzados»: retardo del sonido y nivel de la entrada, un dibujo de la sala con los seis altavoces (distancia, nivel, graves del subgrave y tono de prueba de 4 segundos), volumen máximo del Hub y su barra sobre la imagen.
 - Surround Hub X, ajustes avanzados ordenados en cinco apartados: la entrada, Altavoces (ahora dice cuáles están emparejados), Graves (nuevo: desde qué frecuencia suena cada grupo y hasta cuál el subgrave), Ecualizador (nuevo: una curva para cada altavoz) y El Hub (nuevo: mando y versiones).
 - Música: la portada del reproductor sigue la forma, el borde y la sombra de cada diseño (en Brutalista y Retro 98 salía con las esquinas cortadas). Las listas miden todas lo mismo, la primera ya no se corta por la izquierda y un botón cambia entre portadas y lista (se recuerda).

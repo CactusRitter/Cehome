@@ -1,3 +1,10 @@
+## 0.6.0
+- Surround Hub X: eigener Bildschirm mit Lautstärke, Stumm, Eingang, Klangmodus, Ein/Aus und dem empfangenen Signal. Nur zu Hause; du findest ihn unter Einstellungen > Verbindungen.
+- Surround Hub X, erweiterte Einstellungen: Verzögerung und Pegel jedes Eingangs, Abstand und Pegel jedes Lautsprechers mit Testton, Bass, ein Equalizer für jeden Lautsprecher, maximale Lautstärke und Informationen zum Hub.
+- Musik: Das Cover folgt der Form jedes Designs, alle Listen sind gleich groß, und eine Taste wechselt zwischen Covern und Liste.
+- Abschnittstitel sind im Design Retro 98 gut lesbar.
+- Neues Symbol, passend zu den anderen Ce-Apps.
+
 ## 0.5.0
 - Cehome ist bereit für den Alltag: Lichter, Räume und Szenen deiner Hue Bridge zu Hause, Google Home unterwegs, Lautsprecher und Bildschirme, Routinen und ein Timer zum Ausschalten.
 - Neue Kopfzeile: Das Menü ist links wie in den anderen Ce-Apps, und Spotify verbindest du unter Einstellungen > Verbindungen.

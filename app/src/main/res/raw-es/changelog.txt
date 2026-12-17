@@ -1,3 +1,10 @@
+## 0.6.0
+- Surround Hub X: pantalla propia con volumen, silencio, entrada, modo de sonido, encendido y la señal que recibe. Solo en casa; se busca en Ajustes > Conexiones.
+- Surround Hub X, ajustes avanzados: retardo y nivel de cada entrada, distancia y nivel de cada altavoz con tono de prueba, graves, un ecualizador para cada altavoz, volumen máximo e información del Hub.
+- Música: la portada sigue la forma de cada diseño, las listas miden todas lo mismo y un botón cambia entre portadas y lista.
+- Los títulos de sección se leen bien en el diseño Retro 98.
+- Icono nuevo, a juego con las demás apps Ce.
+
 ## 0.5.0
 - Cehome está lista para el día a día: luces, salas y escenas de tu puente Hue en casa, Google Home fuera de casa, altavoces y pantallas, rutinas y un temporizador para apagar luces.
 - Cabecera nueva: el menú está a la izquierda como en las demás apps Ce, y Spotify se conecta en Ajustes > Conexiones.
