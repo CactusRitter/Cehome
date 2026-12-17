@@ -2,6 +2,7 @@ package com.cehome.app.google
 
 import android.content.Context
 import androidx.activity.ComponentActivity
+import com.cehome.app.home.HouseLog
 import com.cehome.app.home.Light
 import com.cehome.app.home.LightColor
 import com.cehome.app.home.Media
@@ -15,6 +16,7 @@ import com.google.home.HomeClient
 import com.google.home.HomeConfig
 import com.google.home.HomeDevice
 import com.google.home.PermissionsState
+import com.google.home.Structure
 import com.google.home.Trait
 import com.google.home.TraitFactory
 import com.google.home.google.ExtendedColorControl
@@ -78,7 +80,7 @@ class GoogleHome(context: Context) {
 
     /** Reads the house once. Right after start the SDK may first report an empty house: wait for the real one. */
     suspend fun load(): Pair<List<Room>, List<Media>> = withTimeout(20_000) {
-        val structure = client.structures().first { it.isNotEmpty() }.first()
+        val structure = house()
         val roomNames = structure.rooms().first().associate { it.id to it.name }
         val all = structure.devices().first { it.isNotEmpty() }
         synchronized(devices) { devices.clear(); all.forEach { devices[it.id.id] = it } }
@@ -114,6 +116,13 @@ class GoogleHome(context: Context) {
         rooms to media.sortedBy { it.name.lowercase() }
     }
 
+    /** With several houses in the account, always the one with more devices: Google does not promise an order. */
+    private suspend fun house(): Structure {
+        val all = client.structures().first { it.isNotEmpty() }
+        HouseLog.shared.note("Google Home", "houses", "${all.size}")
+        return if (all.size == 1) all.first() else all.sortedBy { it.id.id }.maxBy { it.devices().first().size }
+    }
+
     private fun isMedia(types: Set<DeviceType>) = types.any { it is SpeakerDevice || it is GoogleTVDevice || it is GoogleDisplayDevice }
 
     /**
@@ -124,6 +133,13 @@ class GoogleHome(context: Context) {
         val online = device.sourceConnectivity.connectivityState != ConnectivityState.OFFLINE
         val screen = types.any { it is GoogleTVDevice }
         val on = power(types)?.onOff
+        // As Google says it, before choosing: each part of the device has its own on/off and volume.
+        HouseLog.shared.note("Google Home", device.name, device.sourceConnectivity.connectivityState.toString() + types.mapNotNull { type ->
+            val traits = type.traits()
+            val power = traits.filterIsInstance<OnOff>().firstOrNull()?.let { "on=${it.onOff}" }
+            val level = traits.filterIsInstance<LevelControl>().firstOrNull()?.let { "volume=${it.currentLevel}/${it.maxLevel}" }
+            listOfNotNull(power, level).takeIf { it.isNotEmpty() }?.joinToString(" ", "${type::class.simpleName} ")
+        }.sorted().joinToString("") { " · $it" })
         return Media(
             id = device.id.id,
             name = device.name,
@@ -144,7 +160,7 @@ class GoogleHome(context: Context) {
 
     /** The speakers and screens as they are now, from what the SDK keeps up to date by itself. */
     suspend fun media(): List<Media> = withTimeout(10_000) {
-        val structure = client.structures().first { it.isNotEmpty() }.first()
+        val structure = house()
         val roomNames = structure.rooms().first().associate { it.id to it.name }
         structure.devices().first { it.isNotEmpty() }.mapNotNull { device ->
             val types = device.types().first()

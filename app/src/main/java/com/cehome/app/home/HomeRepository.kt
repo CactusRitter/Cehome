@@ -39,7 +39,9 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
     val google = GoogleHome(context)
     private val sceneCache = SceneCache(context)
 
-    private val _state = MutableStateFlow(HomeState())
+    private val mediaMemory = MediaMemory(context)
+
+    private val _state = MutableStateFlow(HomeState(media = mediaMemory.last()))
     val state: StateFlow<HomeState> = _state.asStateFlow()
 
     /** A command the house refused (after one retry): the screen says so for a moment. */
@@ -63,15 +65,29 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
     private suspend fun followMedia() {
         while (true) {
             delay(5_000)
-            if (_state.value.loading || _state.value.media.isEmpty()) continue
-            val now = runCatching { google.media() }.getOrNull() ?: continue
+            if (_state.value.loading || !mediaAllowed) continue
+            val now = runCatching { google.media() }.onFailure { if (it is kotlinx.coroutines.CancellationException && it !is kotlinx.coroutines.TimeoutCancellationException) throw it }
+                .also { HouseLog.shared.note("Google Home", "live reading", it.exceptionOrNull()?.let { e -> "failed, ${e.javaClass.simpleName}" } ?: "ok") }.getOrNull() ?: continue
             _state.update { s ->
                 // Google takes some seconds to confirm an order: what was just asked for stays meanwhile.
-                s.copy(media = now.map { m -> s.media.firstOrNull { it.id == m.id && recently(m.id) } ?: m })
+                s.copy(media = settled(s.media, now))
             }
         }
     }
 
+    private var leftOut = emptySet<String>()
+
+    private fun settled(before: List<Media>, now: List<Media>): List<Media> {
+        // Google answered nothing at all: the reading that failed is already in the log.
+        if (now.isEmpty()) return mediaMemory.settle(before, now)
+        val missing = before.filter { old -> now.none { it.id == old.id } }.map { it.name }.toSet()
+        if (missing != leftOut) AppLog.i("Google Home", if (missing.isEmpty()) "nothing left out" else "left out: $missing")
+        leftOut = missing
+        return mediaMemory.settle(before, now.map { m -> before.firstOrNull { it.id == m.id && recently(m.id) } ?: m })
+    }
+
+    /** Whether Google Home lets Cehome in, as far as it has said. */
+    @Volatile private var mediaAllowed = false
     private var mediaJob: Job? = null
     private val mediaOrders = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
@@ -149,11 +165,11 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
         }
         val hueOk = bridge.paired && onLocalNetwork() && loadHue()
         val (granted, fromGoogle) = googleJob.await()
+        mediaAllowed = granted
         val rooms = if (hueOk) hue.rooms().also { sceneCache.save(hue.sceneRecipes()) } else withScenes(fromGoogle?.first.orEmpty())
         _state.value = HomeState(
             rooms = rooms,
-            // Google Home fails now and then: the speakers and screens there were stay.
-            media = fromGoogle?.second ?: if (granted) _state.value.media else emptyList(),
+            media = if (granted) settled(_state.value.media, fromGoogle?.second.orEmpty()) else emptyList(),
             lightsFrom = if (hueOk) Source.HUE else if (fromGoogle != null) Source.GOOGLE else null,
             loading = false,
             problem = when {
@@ -162,6 +178,7 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
                 else -> null
             },
         )
+        HouseLog.shared.note("Home", "", _state.value.run { "lights from ${lightsFrom ?: "nowhere"}, ${rooms.size} rooms, ${rooms.sumOf { it.lights.size }} lights, ${media.size} speakers and screens, Google Home ${if (granted) "allowed" else "not allowed"}${problem?.let { ", $it" }.orEmpty()}" })
         if (hueOk && started) listen()
     }
 
@@ -337,7 +354,12 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
         }
     }
 
+    /** Whoever switches a speaker better than Google Home (the Hub at home); null leaves it to Google. */
+    var switcher: (Media) -> (suspend (Boolean) -> Boolean)? = { null }
+
     fun setMediaOn(media: Media, on: Boolean) {
+        AppLog.i("Command", "${media.name}: ${if (on) "on" else "off"}${if (switcher(media) != null) ", to the Hub itself" else ""}")
+        switcher(media)?.let { switch -> return send { check(switch(on)) { "${media.name} did not answer" } } }
         mediaOrders[media.id] = android.os.SystemClock.elapsedRealtime()
         _state.update { s -> s.copy(media = s.media.map { if (it.id == media.id) it.copy(on = on) else it }) }
         send { google.setOn(media.id, on) }
@@ -346,6 +368,9 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
     fun setVolume(media: Media, volume: Float) {
         mediaOrders[media.id] = android.os.SystemClock.elapsedRealtime()
         _state.update { s -> s.copy(media = s.media.map { if (it.id == media.id) it.copy(volume = volume) else it }) }
-        sendLevel(media.id) { google.setVolume(media.id, volume) }
+        sendLevel(media.id) {
+            AppLog.i("Command", "${media.name}: volume ${(volume * 100).toInt()} %")
+            google.setVolume(media.id, volume)
+        }
     }
 }

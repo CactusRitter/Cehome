@@ -38,6 +38,8 @@ import com.cehome.app.home.HomeState
 import com.cehome.app.home.Light
 import com.cehome.app.home.Media
 import com.cehome.app.home.Room
+import com.cehome.app.hub.HubLink
+import com.cehome.app.hub.HubState
 
 /** Anything that gets a card: a light or plug, a whole room, a speaker or screen. Its [key] is "l:", "r:" or "m:" + id. */
 data class Device(
@@ -75,6 +77,11 @@ fun device(media: Media) = Device("m:" + media.id, media.name, media.room, Speak
 
 fun HomeState.devices(): List<Device> =
     rooms.flatMap { room -> listOf(device(room)) + room.lights.map { device(it, room) } } + media.map { device(it) }
+
+/** Google Home always says the Hub is on and gives a volume of its own: at home the Hub itself knows. */
+fun HomeState.withHub(hub: HubState): HomeState =
+    if (hub.link != HubLink.CONNECTED || hub.on == null) this
+    else copy(media = media.map { if (it.name == hub.name) it.copy(online = true, on = hub.on, volume = hub.volume?.let { v -> v.value / 100f }) else it })
 
 /** What needs a look: the lights, plugs, speakers and screens the house lists but cannot reach. A screen does not count: it is so whenever it is off. */
 fun HomeState.lost(): List<Device> =

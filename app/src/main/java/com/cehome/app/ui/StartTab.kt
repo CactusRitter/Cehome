@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -71,8 +72,10 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
     val hub by app.hub.state.collectAsState()
     val all = state.devices()
     val chosen = settings.favorites.mapNotNull { key -> all.firstOrNull { it.stable == key } }.distinctBy { it.key }
-    // Until a favourite is chosen, the rooms stand in for them.
-    val shown = chosen.ifEmpty { state.rooms.map { device(it) } }
+    // Until a favourite is chosen, the rooms stand in for them; not because one chosen is missing for a moment.
+    val shown = if (settings.favorites.isEmpty()) state.rooms.map { device(it) } else chosen
+    val favoritesLine = "${settings.favorites.size} chosen, shown: ${shown.joinToString { it.name }}"
+    LaunchedEffect(favoritesLine) { com.cehome.app.home.HouseLog.shared.note("Home", "favourites", favoritesLine) }
 
     LazyVerticalGrid(
         DeviceColumns,
@@ -116,7 +119,7 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
         items(shown, key = { "f:" + it.key }) { d ->
             DeviceCard(d, { toggle(home, state, d.key) }, { open.value = d.key }, showRoom = true, onFavorite = { app.settings.toggleFavorite(d.stable) })
         }
-        if (chosen.isEmpty() && state.rooms.isNotEmpty()) item(key = "favHint", span = { GridItemSpan(maxLineSpan) }) {
+        if (settings.favorites.isEmpty() && state.rooms.isNotEmpty()) item(key = "favHint", span = { GridItemSpan(maxLineSpan) }) {
             Text(stringResource(R.string.favorites_hint), Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall, color = onBackdrop(MaterialTheme.colorScheme.onSurfaceVariant))
         }
         val runnable = routines.filter { it.actions.isNotEmpty() }

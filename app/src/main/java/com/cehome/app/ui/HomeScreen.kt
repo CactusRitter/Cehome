@@ -88,7 +88,9 @@ val BottomBarSpace = 112.dp
 @Composable
 fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit) {
     val home = app.home
-    val state by home.state.collectAsState()
+    val house by home.state.collectAsState()
+    val hubNow by app.hub.state.collectAsState()
+    val state = house.withHub(hubNow)
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     // The routine whose steps are shown in "Rutinas" (here because "+", up in the header, opens the new one).
     var openRoutine by rememberSaveable { mutableStateOf<String?>(null) }

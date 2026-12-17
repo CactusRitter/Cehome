@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.map
 class CehomeApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        home.switcher = { media -> hub.state.value.let { if (it.link == com.cehome.app.hub.HubLink.CONNECTED && it.name == media.name) hub::setPower else null } }
         com.ce.kit.CeKit.init(this, com.ce.kit.CeAppConfig("Cehome", BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, "CactusRitter/Cehome"))
         appScope.launch { com.cehome.app.routines.RoutineRunner.sync(this@CehomeApp) }
         // Keeps the widget and the tiles as the house is (once it has settled).
@@ -26,6 +27,13 @@ class CehomeApp : Application() {
                     delay(700)
                     com.cehome.app.shortcuts.Shortcuts.publish(this@CehomeApp, state)
                 }
+        }
+        // For Settings → Diagnostics: what the Hub says, once it has settled.
+        appScope.launch {
+            hub.state.collectLatest { h ->
+                delay(1_500)
+                com.cehome.app.home.HouseLog.shared.note("Hub", "", "${h.link} on=${h.on} input=${h.source?.name} mode=${h.mode} format=${h.format} volume=${h.volume?.value} limit=${h.limit}")
+            }
         }
         // The same for the music widget and tiles: what plays.
         appScope.launch {

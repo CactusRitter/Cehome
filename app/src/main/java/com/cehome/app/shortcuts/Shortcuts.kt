@@ -42,7 +42,7 @@ object Shortcuts {
     fun items(context: Context): List<Shortcut> {
         val saved = all(context)
         val favorites = (context.applicationContext as CehomeApp).settings.state.value.favorites
-        return favorites.mapNotNull { key -> saved.firstOrNull { it.key == key } }.ifEmpty { saved.filter { it.key.startsWith("r:") } }
+        return if (favorites.isEmpty()) saved.filter { it.key.startsWith("r:") } else favorites.mapNotNull { key -> saved.firstOrNull { it.key == key } }
     }
 
     fun favorite(context: Context, index: Int): Shortcut? {
