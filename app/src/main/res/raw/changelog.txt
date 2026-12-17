@@ -1,3 +1,9 @@
+## 1.0.2
+- Your favourites stay put: Home no longer swaps them for the rooms when a device is missing for a moment.
+- Speakers and screens no longer come and go when Google Home is slow or fails.
+- At home, the Surround Hub X card shows whether the Hub is really on, and switches it directly.
+- Diagnostics now records what Google Home and the Hub report, to find odd problems.
+
 ## 1.0.1
 - The volume of speakers, TVs and projectors shows the real number and changes when you move it.
 - A projector or TV that is off no longer shows as on.

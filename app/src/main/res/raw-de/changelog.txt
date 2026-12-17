@@ -1,3 +1,9 @@
+## 1.0.2
+- Deine Favoriten bleiben, wo sie sind: Die Startseite ersetzt sie nicht mehr durch die Räume, wenn ein Gerät kurz fehlt.
+- Lautsprecher und Bildschirme verschwinden nicht mehr, wenn Google Home langsam ist oder ausfällt.
+- Zu Hause zeigt die Karte des Surround Hub X, ob der Hub wirklich an ist, und schaltet ihn direkt.
+- Die Diagnose hält fest, was Google Home und der Hub melden, um seltsame Fehler zu finden.
+
 ## 1.0.1
 - Die Lautstärke von Lautsprechern, Fernsehern und Beamern zeigt den echten Wert und ändert sich, wenn du sie verschiebst.
 - Ein ausgeschalteter Beamer oder Fernseher wird nicht mehr als eingeschaltet angezeigt.

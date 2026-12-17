@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 1.0.2 — 2026-12-17
 - Favoritos fijos: si un aparato elegido faltaba un momento, Inicio enseñaba todas las habitaciones en su lugar. Ya solo salen las habitaciones si no hay ningún favorito elegido (también en el widget).
 - Los altavoces y pantallas se recuerdan entre arranques, y si Google Home se deja uno en una respuesta no desaparece: hace falta que falte 12 lecturas seguidas (1 minuto).
 - El Surround Hub X en Aparatos y Favoritos dice en casa lo que dice el propio Hub (encendido y volumen), no Google Home, que siempre lo da por encendido; encender y apagar desde ahí va también directo al Hub.

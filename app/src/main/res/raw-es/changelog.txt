@@ -1,3 +1,9 @@
+## 1.0.2
+- Tus favoritos se quedan fijos: Inicio ya no los cambia por las habitaciones cuando un aparato falta un momento.
+- Los altavoces y las pantallas ya no van y vienen cuando Google Home tarda o falla.
+- En casa, la tarjeta del Surround Hub X dice si el Hub está encendido de verdad y lo enciende y apaga directamente.
+- El diagnóstico apunta lo que dicen Google Home y el Hub, para encontrar fallos raros.
+
 ## 1.0.1
 - El volumen de altavoces, teles y proyectores muestra el número real y cambia cuando lo mueves.
 - Un proyector o una tele apagados ya no salen como encendidos.
