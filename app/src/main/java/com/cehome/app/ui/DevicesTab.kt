@@ -43,6 +43,8 @@ import androidx.compose.ui.unit.dp
 import com.ce.kit.ui.SelectableChip
 import com.ce.kit.ui.glass.glassSpring
 import com.ce.kit.ui.glass.onBackdrop
+import com.ce.kit.ui.AccentButton
+import com.ce.kit.ui.SoftButton
 import com.ce.kit.ui.springClickable
 import com.cehome.app.R
 import com.cehome.app.home.HomeRepository
@@ -55,7 +57,7 @@ val DeviceColumns = GridCells.Adaptive(164.dp)
 
 /** Every device, with a text tab per room on top (swipe between them); in "All", rooms fold and unfold. */
 @Composable
-fun DevicesTab(home: HomeRepository, state: HomeState, padding: PaddingValues, onFavorite: (String) -> Unit) {
+fun DevicesTab(home: HomeRepository, state: HomeState, padding: PaddingValues) {
     val open = LocalDetail.current
     val pager = rememberPagerState { state.rooms.size + 1 }
     val tabs = rememberLazyListState()
@@ -64,7 +66,7 @@ fun DevicesTab(home: HomeRepository, state: HomeState, padding: PaddingValues, o
     LaunchedEffect(pager.currentPage) { tabs.animateScrollToItem((pager.currentPage - 1).coerceAtLeast(0)) }
 
     fun LazyGridScope.cards(list: List<Device>) = items(list, key = { it.key }) { d ->
-        DeviceCard(d, { toggle(home, state, d.key) }, { open.value = d.key }, onFavorite = { onFavorite(d.stable) })
+        DeviceCard(d, { toggle(home, state, d.key) }, { open.value = d.key })
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -93,7 +95,7 @@ fun DevicesTab(home: HomeRepository, state: HomeState, padding: PaddingValues, o
                     if (lost.isNotEmpty()) {
                         item(key = "h:lost", span = { GridItemSpan(maxLineSpan) }) { SectionHeader(stringResource(R.string.lost_title), true, null) }
                         items(lost, key = { "lost:" + it.key }) { d ->
-                            DeviceCard(d, { toggle(home, state, d.key) }, { open.value = d.key }, showRoom = true, onFavorite = { onFavorite(d.stable) })
+                            DeviceCard(d, { toggle(home, state, d.key) }, { open.value = d.key }, showRoom = true)
                         }
                     }
                     for (room in state.rooms) {
@@ -132,23 +134,21 @@ private fun SectionHeader(title: String, expanded: Boolean, onClick: (() -> Unit
     }
 }
 
-/** On top of a room: the pill that switches it whole (and its brightness), then its Hue scenes. */
+/**
+ * On top of a room: one button to turn its lights on and one to turn them off (never its plugs), then "Brightness"
+ * (the room's own screen) and its Hue scenes.
+ */
 @Composable
 private fun RoomSummary(room: Room, home: HomeRepository, onOpen: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                Modifier.springClickable(onClick = { home.setRoom(room, !room.anyOn) }).padding(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(PowerIcon, stringResource(if (room.anyOn) R.string.room_turn_off else R.string.room_turn_on, room.name), Modifier.size(20.dp), tint = if (room.anyOn) MaterialTheme.colorScheme.primary else onBackdrop(MaterialTheme.colorScheme.onSurfaceVariant))
-                Spacer(Modifier.width(8.dp))
-                Text(roomStatus(room), style = MaterialTheme.typography.titleSmall, color = onBackdrop(MaterialTheme.colorScheme.onSurface))
-            }
-            Spacer(Modifier.weight(1f))
-            SelectableChip(stringResource(R.string.brightness), false, onOpen)
+        if (room.lamps.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val allOn = room.lamps.filter { it.reachable }.all { it.on }
+            if (allOn) SoftButton(stringResource(R.string.room_turn_lights_on), { home.setRoom(room, true) }, Modifier.weight(1f), icon = LightIcon)
+            else AccentButton(stringResource(R.string.room_turn_lights_on), { home.setRoom(room, true) }, Modifier.weight(1f), icon = LightIcon)
+            SoftButton(stringResource(R.string.room_turn_lights_off), { home.setRoom(room, false) }, Modifier.weight(1f), icon = PowerIcon)
         }
-        if (room.scenes.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            item { SelectableChip(stringResource(R.string.brightness), false, onOpen) }
             items(room.scenes, key = { it.id }) { scene -> SelectableChip(scene.name, scene.active, { home.recall(scene) }) }
         }
     }

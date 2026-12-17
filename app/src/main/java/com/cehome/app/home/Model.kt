@@ -24,7 +24,12 @@ data class Light(
     val whites: Boolean = false,
     val colors: Boolean = false,
     val color: LightColor? = null,
+    /** A plug that feeds a lamp, chosen by hand in Settings → Plugs: it then goes with the room's lights. */
+    val asLight: Boolean = false,
 )
+
+/** How a plug is remembered in Settings → Plugs: the same at home and away. */
+fun plugKey(room: Room, light: Light) = room.name + "/" + light.name
 
 /** What a Hue sensor reports: motion (1 = movement), temperature in °C, light level (Hue's log scale). */
 enum class SensorKind { MOTION, TEMPERATURE, LIGHT }
@@ -55,12 +60,12 @@ data class Room(
      * The lights without the plugs. Whatever acts on the whole room (its button, routines, "all off", the widget, timers,
      * brightness, colour) touches only these: a plug can feed a computer that must be switched in a set order, by hand.
      */
-    val lamps: List<Light> get() = lights.filter { !it.plug }
+    val lamps: List<Light> get() = lights.filter { !it.plug || it.asLight }
 
     val anyOn: Boolean get() = lamps.any { it.on && it.reachable }
 
     /** True if a plug belongs to the room (its timer would reach it: the room has none then). */
-    val hasPlug: Boolean get() = lights.any { it.plug }
+    val hasPlug: Boolean get() = lights.any { it.plug && !it.asLight }
 
     /** The room's brightness: the mean of its dimmable lights that are on, null if none can be dimmed. */
     val level: Float?

@@ -132,6 +132,14 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
     }
 
     /** Away from home the rooms offer the scenes last seen on the bridge. */
+    /** "Room/plug" names of the plugs that feed a lamp (Settings → Plugs); every other plug stays out of room orders. */
+    @Volatile var plugsAsLights: Set<String> = emptySet()
+        set(value) { field = value; _state.update { it.copy(rooms = marked(it.rooms)) } }
+
+    private fun marked(rooms: List<Room>): List<Room> = rooms.map { room ->
+        room.copy(lights = room.lights.map { l -> if (l.plug) l.copy(asLight = plugKey(room, l) in plugsAsLights) else l })
+    }
+
     private fun withScenes(rooms: List<Room>): List<Room> = rooms.map { room ->
         room.copy(scenes = sceneCache.of(room.name).map { Scene(CACHED + room.name + "/" + it.name, it.name, active = false) })
     }
@@ -142,7 +150,7 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
      */
     suspend fun loadLights(): HomeState {
         if (!bridgeNearby() || !loadHue()) return loadNow()
-        _state.update { it.copy(rooms = hue.rooms(), lightsFrom = Source.HUE, loading = false, problem = null) }
+        _state.update { it.copy(rooms = marked(hue.rooms()), lightsFrom = Source.HUE, loading = false, problem = null) }
         return _state.value
     }
 
@@ -166,7 +174,7 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
         val hueOk = bridge.paired && onLocalNetwork() && loadHue()
         val (granted, fromGoogle) = googleJob.await()
         mediaAllowed = granted
-        val rooms = if (hueOk) hue.rooms().also { sceneCache.save(hue.sceneRecipes()) } else withScenes(fromGoogle?.first.orEmpty())
+        val rooms = marked(if (hueOk) hue.rooms().also { sceneCache.save(hue.sceneRecipes()) } else withScenes(fromGoogle?.first.orEmpty()))
         _state.value = HomeState(
             rooms = rooms,
             media = if (granted) settled(_state.value.media, fromGoogle?.second.orEmpty()) else emptyList(),
@@ -203,7 +211,7 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
         stream?.cancel()
         stream = hue.listen(
             onChange = { reload ->
-                if (reload) refresh() else _state.update { it.copy(rooms = hue.rooms()) }
+                if (reload) refresh() else _state.update { it.copy(rooms = marked(hue.rooms())) }
             },
             onClosed = { error ->
                 if (error != null) AppLog.i("Hue", "Event stream closed: $error")
@@ -335,7 +343,7 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
 
     /** A scene of the bridge, or (away) the same thing done light by light through Google Home. */
     suspend fun recallScene(scene: Scene) {
-        if (!scene.id.startsWith(CACHED)) return hue.recallLightsOnly(scene.id)
+        if (!scene.id.startsWith(CACHED)) return hue.recallLightsOnly(scene.id, _state.value.rooms.flatMap { it.lights }.filter { it.asLight }.map { it.id }.toSet())
         val room = _state.value.rooms.firstOrNull { r -> r.scenes.any { it.id == scene.id } } ?: error("no room for ${scene.name}")
         val recipe = sceneCache.of(room.name).firstOrNull { it.name == scene.name } ?: error("no scene ${scene.name}")
         eachOf(room.lamps.filter { it.reachable }) { light ->

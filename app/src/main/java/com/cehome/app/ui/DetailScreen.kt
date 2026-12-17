@@ -36,6 +36,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
@@ -48,12 +49,13 @@ import com.ce.kit.ui.glass.GlassKind
 import com.ce.kit.ui.glass.glass
 import com.ce.kit.ui.glass.glassSpring
 import com.ce.kit.ui.glass.onBackdrop
+import com.ce.kit.ui.settings.SettingsCard
 import com.ce.kit.ui.theme.LocalSkin
 import com.cehome.app.CehomeApp
 import com.cehome.app.R
 import com.cehome.app.home.Source
 
-/** All the controls of one device on its own screen: on/off, a big brightness (or volume) card and the room's scenes. */
+/** All the controls of one device on its own screen: on/off, brightness (or volume) with a slider and the room's scenes. */
 @Composable
 fun DetailScreen(app: CehomeApp, key: String, onBack: () -> Unit) {
     val home = app.home
@@ -88,21 +90,13 @@ fun DetailScreen(app: CehomeApp, key: String, onBack: () -> Unit) {
                 )
             }
             if (device != null) {
-                val shape = LocalSkin.current.shape(RoundedCornerShape(32.dp))
-                val lit = device.on && device.enabled
-                Row(
-                    Modifier.fillMaxWidth().glass(shape, GlassKind.Card).clip(shape)
-                        .background(colors.primaryContainer.copy(alpha = if (lit) 0.7f else 0f))
-                        .padding(horizontal = 24.dp, vertical = 18.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(deviceStatus(device), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
-                    if (device.canSwitch && device.enabled) GlassIconButton(
-                        PowerIcon,
-                        stringResource(if (device.on) R.string.room_turn_off else R.string.room_turn_on, device.name),
-                        { toggle(home, state, key) },
-                        tint = if (lit) colors.primary else colors.onSurfaceVariant,
-                    )
+                // On or off: one compact row with the family's switch (a plug asks before it changes).
+                val switchIt = rememberPlugConfirm(device) { toggle(home, state, key) }
+                SettingsCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(deviceStatus(device), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        if (device.canSwitch && device.enabled) com.ce.kit.ui.glass.GlassSwitch(device.on, { switchIt() })
+                    }
                 }
 
                 val id = key.drop(2)
@@ -143,7 +137,10 @@ fun DetailScreen(app: CehomeApp, key: String, onBack: () -> Unit) {
     }
 }
 
-/** The whole card is the slider: tap or slide sideways; the filled part is the level. */
+/**
+ * Brightness or volume: a card with its name and number on top and the family's thin slider under them (a tap on the
+ * track also sets it). [trailing] sits beside the number (the Hub's mute).
+ */
 @Composable
 fun LevelCard(
     label: String,
@@ -152,30 +149,22 @@ fun LevelCard(
     /** Sends the value only when the finger lifts (the volume of the Hub), not while it slides. */
     onRelease: Boolean = false,
     number: (Float) -> String = { "${(it * 100).toInt()} %" },
+    trailing: (@Composable () -> Unit)? = null,
     onChange: (Float) -> Unit,
 ) {
-    val shape = LocalSkin.current.shape(RoundedCornerShape(32.dp))
     var drag by remember { mutableStateOf<Float?>(null) }
     val change by rememberUpdatedState(onChange)
-    val shown by animateFloatAsState(drag ?: value, glassSpring(), label = "level")
-    Box(
-        Modifier.fillMaxWidth().height(150.dp).glass(shape, GlassKind.Card).clip(shape)
-            .pointerInput(enabled) { if (enabled) detectTapGestures { change((it.x / size.width).coerceIn(0f, 1f)) } }
-            .pointerInput(enabled, onRelease) {
-                if (enabled) detectHorizontalDragGestures(
-                    onDragEnd = { drag?.let { change(it) }; drag = null },
-                    onDragCancel = { drag = null },
-                ) { pointer, _ ->
-                    val l = (pointer.position.x / size.width).coerceIn(0f, 1f)
-                    drag = l
-                    if (!onRelease) change(l)
-                }
-            },
-    ) {
-        Box(Modifier.fillMaxHeight().fillMaxWidth(shown.coerceIn(0f, 1f)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)))
-        Column(Modifier.padding(24.dp)) {
-            Text(label, style = MaterialTheme.typography.titleMedium)
-            Text(number(drag ?: value), style = MaterialTheme.typography.headlineLarge)
+    SettingsCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            Text(number(drag ?: value), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            trailing?.invoke()
         }
+        com.ce.kit.ui.glass.GlassSlider(
+            drag ?: value,
+            { v -> if (enabled) { drag = v; if (!onRelease) change(v) } },
+            Modifier.alpha(if (enabled) 1f else 0.5f),
+            onValueChangeFinished = { drag?.let { if (onRelease) change(it) }; drag = null },
+        )
     }
 }

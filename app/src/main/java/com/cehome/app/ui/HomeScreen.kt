@@ -178,7 +178,7 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
                     AnimatedContent(tab, Modifier.fillMaxSize().hazeSource(haze, zIndex = com.ce.kit.ui.glass.GlassLayers.CONTENT), transitionSpec = { fadeIn(glassSpring()) togetherWith fadeOut(glassSpring()) }, label = "tab") { shown ->
                         when (shown) {
                             Tab.HOME -> StartTab(app, state, padding, onDevices = { tab = Tab.DEVICES }, onMusic = { tab = Tab.MUSIC }, onSettings = onConnections)
-                            Tab.DEVICES -> DevicesTab(home, state, padding, app.settings::toggleFavorite)
+                            Tab.DEVICES -> DevicesTab(home, state, padding)
                             Tab.MUSIC -> MusicTab(app, padding, onConnections)
                             Tab.ROUTINES -> RoutinesTab(app, padding, openRoutine) { openRoutine = it }
                         }

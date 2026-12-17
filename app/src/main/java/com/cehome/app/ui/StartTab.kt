@@ -88,26 +88,28 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
         state.problem?.let { problem -> item(key = "problem", span = { GridItemSpan(maxLineSpan) }) { ProblemCard(problem, onSettings, home::refresh) } }
         if (state.rooms.isNotEmpty()) item(key = "panel", span = { GridItemSpan(maxLineSpan) }) {
             val on = state.rooms.sumOf { room -> room.lights.count { it.on && it.reachable && !it.plug } }
-            Panel(
+            GoRow(
+                LightIcon,
                 stringResource(R.string.lights_panel),
                 if (on == 0) stringResource(R.string.room_all_off) else pluralStringResource(R.plurals.room_lights_on, on, on),
                 on > 0,
                 onDevices,
             )
         }
-        if (hub.link == HubLink.CONNECTED) item(key = "hub", span = { GridItemSpan(maxLineSpan) }) {
-            Panel(hub.name, hubStatus(hub), hub.on != false, { open.value = HUB_KEY }, SpeakerIcon)
+        // The Hub's own row, unless it is already among the favourites (its card there does the same and more).
+        if (hub.link == HubLink.CONNECTED && shown.none { it.name == hub.name }) item(key = "hub", span = { GridItemSpan(maxLineSpan) }) {
+            GoRow(SpeakerIcon, hub.name, hubStatus(hub), hub.on != false, { open.value = HUB_KEY })
         }
         // Needs a look: lights, plugs and speakers the house lists but cannot reach.
         val lost = state.lost()
         if (lost.isNotEmpty()) item(key = "attention", span = { GridItemSpan(maxLineSpan) }) {
             // It says which ones; a single one opens itself, several are together at the top of the devices.
-            Panel(
+            GoRow(
+                AttentionIcon,
                 stringResource(R.string.attention_title),
                 pluralStringResource(R.plurals.attention_body, lost.size, lost.size, lost.joinToString { it.name }),
                 false,
                 { lost.singleOrNull()?.let { open.value = it.key } ?: onDevices() },
-                AttentionIcon,
             )
         }
         music.now?.takeIf { music.signedIn }?.let { now ->
@@ -117,53 +119,36 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
         }
         item(key = "favTitle", span = { GridItemSpan(maxLineSpan) }) { BackdropTitle(stringResource(R.string.favorites)) }
         items(shown, key = { "f:" + it.key }) { d ->
-            DeviceCard(d, { toggle(home, state, d.key) }, { open.value = d.key }, showRoom = true, onFavorite = { app.settings.toggleFavorite(d.stable) })
+            DeviceCard(d, { toggle(home, state, d.key) }, { open.value = d.key }, showRoom = true)
         }
         if (settings.favorites.isEmpty() && state.rooms.isNotEmpty()) item(key = "favHint", span = { GridItemSpan(maxLineSpan) }) {
             Text(stringResource(R.string.favorites_hint), Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall, color = onBackdrop(MaterialTheme.colorScheme.onSurfaceVariant))
         }
         val runnable = routines.filter { it.actions.isNotEmpty() }
         if (runnable.isNotEmpty()) item(key = "routTitle", span = { GridItemSpan(maxLineSpan) }) { BackdropTitle(stringResource(R.string.tab_routines)) }
-        items(runnable, key = { "rt:" + it.id }) { routine ->
-            val status = ran?.takeIf { it.first == routine.id }
-            RoutineTile(
-                routineName(routine),
-                stringResource(
-                    when {
-                        status == null -> R.string.routine_run_now
-                        status.second == null -> R.string.routines_running
-                        status.second == true -> R.string.routine_done
-                        else -> R.string.routine_incomplete
-                    },
-                ),
-                selected = status != null,
-            ) {
-                ran = routine.id to null
-                scope.launch {
-                    ran = routine.id to RoutineRunner.run(context, routine.id, waitForHome = false)
-                    delay(3_000)
-                    ran = null
+        // The routines as small buttons in a row that wraps: a tap runs one, its label says how it went.
+        if (runnable.isNotEmpty()) item(key = "routines", span = { GridItemSpan(maxLineSpan) }) {
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                runnable.forEach { routine ->
+                    val status = ran?.takeIf { it.first == routine.id }
+                    val label = when {
+                        status == null -> routineName(routine)
+                        status.second == null -> stringResource(R.string.routines_running)
+                        status.second == true -> stringResource(R.string.routine_done)
+                        else -> stringResource(R.string.routine_incomplete)
+                    }
+                    com.ce.kit.ui.SelectableChip(label, status != null, {
+                        if (ran == null) {
+                            ran = routine.id to null
+                            scope.launch {
+                                ran = routine.id to RoutineRunner.run(context, routine.id, waitForHome = false)
+                                delay(3_000)
+                                ran = null
+                            }
+                        }
+                    })
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun Panel(title: String, status: String, lit: Boolean, onClick: () -> Unit, icon: androidx.compose.ui.graphics.vector.ImageVector = LightIcon) {
-    val shape = LocalSkin.current.shape(RoundedCornerShape(32.dp))
-    val colors = MaterialTheme.colorScheme
-    Row(
-        Modifier.fillMaxWidth().glass(shape, GlassKind.Card).clip(shape).springClickable(onClick = onClick).padding(18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconBubble(44.dp, background = if (lit) colors.primaryContainer else colors.surfaceVariant.copy(alpha = 0.6f)) {
-            Icon(icon, null, Modifier.size(24.dp), tint = if (lit) colors.primary else colors.onSurfaceVariant)
-        }
-        Spacer(Modifier.width(14.dp))
-        Column {
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(status, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
     }
 }

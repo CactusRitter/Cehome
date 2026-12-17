@@ -118,7 +118,7 @@
     <string name="tab_devices">Devices</string>
     <string name="all_devices">All</string>
     <string name="favorites">Favourites</string>
-    <string name="favorites_hint">Press and hold a device to add it to your favourites.</string>
+    <string name="favorites_hint">Open a device and tap the star to add it to your favourites.</string>
     <string name="lights_panel">Lights</string>
     <string name="state_on">On</string>
     <string name="state_off">Off</string>
@@ -310,4 +310,19 @@
         <item quantity="one">%1$d filter</item>
         <item quantity="other">%1$d filters</item>
     </plurals>
+    <string name="room_turn_lights_on">Lights on</string>
+    <string name="room_turn_lights_off">Lights off</string>
+    <string name="plug_confirm_on">Turn on %1$s?</string>
+    <string name="plug_confirm_off">Turn off %1$s?</string>
+    <string name="plug_confirm_body">It is a plug: whatever is connected to it switches on or off with it.</string>
+    <string name="plug_turn_on">Turn on</string>
+    <string name="plug_turn_off">Turn off</string>
+    <string name="settings_plugs">Plugs</string>
+    <string name="settings_plugs_body">Which plugs go with the lights</string>
+    <string name="plugs_intro">Plugs never follow the button of a room, routines, scenes or “All off”: they only change when you switch that plug. Only if a plug feeds a lamp can it be treated as a light.</string>
+    <string name="plug_as_light">Treat as a light</string>
+    <string name="plug_as_light_title">Treat %1$s as a light?</string>
+    <string name="plug_as_light_body">From now on the button of its room, routines, scenes and “All off” will switch it on and off. Do not do this if it feeds a computer or anything that must not lose power.</string>
+    <string name="plug_as_light_confirm">Yes, it is a lamp</string>
+    <string name="plugs_none">No plugs yet. Connect the Hue Bridge or Google Home first.</string>
 </resources>

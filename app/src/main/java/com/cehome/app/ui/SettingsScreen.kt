@@ -11,6 +11,9 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -65,6 +68,7 @@ private object SettingsRoute {
     const val APPEARANCE = "appearance"
     const val UPDATES = "updates"
     const val DIAGNOSTICS = "diagnostics"
+    const val PLUGS = "plugs"
 
     fun parent(route: String): String? = if (route == MAIN) null else MAIN
     fun depth(route: String): Int = if (route == MAIN) 0 else 1
@@ -80,8 +84,11 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository, app: com.ceh
         SettingsRoute.APPEARANCE -> stringResource(R.string.appearance)
         SettingsRoute.UPDATES -> stringResource(R.string.settings_section_updates)
         SettingsRoute.DIAGNOSTICS -> stringResource(R.string.settings_section_diagnostics)
+        SettingsRoute.PLUGS -> stringResource(R.string.settings_plugs)
         else -> stringResource(R.string.settings)
     }
+    // The plug waiting for "Treat as a light" to be confirmed: its dialog covers the whole screen, above the page.
+    var asking by remember { mutableStateOf<Pair<String, String>?>(null) }
     GlassBackground {
         Column(
             Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(vertical = 8.dp),
@@ -123,10 +130,21 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository, app: com.ceh
                         SettingsRoute.APPEARANCE -> AppearancePage(settings, repo)
                         SettingsRoute.UPDATES -> com.ce.kit.ui.update.UpdatesPage(settings.checkUpdates, repo::setCheckUpdates, rememberChangelog())
                         SettingsRoute.DIAGNOSTICS -> com.ce.kit.ui.update.DiagnosticsPage()
+                        SettingsRoute.PLUGS -> PlugsPage(app, settings) { asking = it }
                     }
                 }
             }
         }
+        val pending = asking
+        com.ce.kit.ui.GlassDialog(
+            visible = pending != null,
+            title = stringResource(R.string.plug_as_light_title, pending?.second.orEmpty()),
+            message = stringResource(R.string.plug_as_light_body),
+            confirmLabel = stringResource(R.string.plug_as_light_confirm),
+            onConfirm = { pending?.let { repo.setPlugAsLight(it.first, true) }; asking = null },
+            onDismiss = { asking = null },
+            destructive = true,
+        )
     }
 }
 
@@ -134,6 +152,7 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository, app: com.ceh
 private fun MainPage(onRoute: (String) -> Unit) {
     val rows: List<Triple<String, String, Pair<String, ImageVector>>> = listOf(
         Triple(stringResource(R.string.connections), stringResource(R.string.connections_body), SettingsRoute.CONNECTIONS to LinkIcon),
+        Triple(stringResource(R.string.settings_plugs), stringResource(R.string.settings_plugs_body), SettingsRoute.PLUGS to PlugIcon),
         Triple(stringResource(R.string.appearance), stringResource(R.string.settings_row_appearance_body), SettingsRoute.APPEARANCE to PaletteIcon),
         Triple(stringResource(R.string.settings_section_updates), stringResource(com.ce.kit.R.string.settings_version, BuildConfig.VERSION_NAME), SettingsRoute.UPDATES to DownloadIcon),
         Triple(stringResource(R.string.settings_section_diagnostics), stringResource(R.string.settings_row_diagnostics_body), SettingsRoute.DIAGNOSTICS to Icons.Filled.Info),
@@ -150,6 +169,32 @@ private fun MainPage(onRoute: (String) -> Unit) {
         color = onBackdrop(MaterialTheme.colorScheme.onSurfaceVariant),
         textAlign = TextAlign.Center,
     )
+}
+
+/**
+ * Settings → Plugs: every plug of the house, and for each one "Treat as a light". Turning it on asks first, in words
+ * that say what it means; turning it off does not ask (it only makes the plug safer).
+ */
+@Composable
+private fun PlugsPage(app: com.cehome.app.CehomeApp, settings: AppSettings, onAsk: (Pair<String, String>) -> Unit) {
+    val house by app.home.state.collectAsState()
+    val plugs = house.rooms.flatMap { room -> room.lights.filter { it.plug }.map { com.cehome.app.home.plugKey(room, it) to (room.name to it.name) } }
+    val colors = MaterialTheme.colorScheme
+    Text(stringResource(R.string.plugs_intro), Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.bodyMedium, color = onBackdrop(colors.onSurfaceVariant))
+    if (plugs.isEmpty()) Text(stringResource(R.string.plugs_none), Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.bodyMedium, color = onBackdrop(colors.onSurface))
+    plugs.forEach { (key, where) ->
+        val on = key in settings.plugsAsLights
+        com.ce.kit.ui.settings.SettingsCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(PlugIcon, null, tint = if (on) colors.primary else colors.onSurfaceVariant)
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                    Text(where.second, style = MaterialTheme.typography.titleSmall)
+                    Text(where.first + " · " + stringResource(R.string.plug_as_light), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
+                com.ce.kit.ui.glass.GlassSwitch(on, { want -> if (want) onAsk(key to where.second) else app.settings.setPlugAsLight(key, false) })
+            }
+        }
+    }
 }
 
 /** The kit's Appearance page, with what each choice stores. */

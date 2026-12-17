@@ -144,24 +144,24 @@ fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
 
             state.volume?.let { volume ->
                 val limit = state.limit.toFloat()
-                Box {
-                    LevelCard(
-                        stringResource(R.string.volume),
-                        (volume.value / limit).coerceIn(0f, 1f),
-                        enabled = !volume.locked,
-                        onRelease = true,
-                        // Above the limit (set with another app) the real number shows, not the end of the bar.
-                        number = { fraction -> if (volume.value > limit && fraction >= 1f) "${volume.value}" else "${(fraction * limit).roundToInt()}" },
-                    ) { value -> order { hub.setVolume((value * limit).roundToInt()) } }
-                    val silent = volume.value == 0
-                    if (!volume.locked && (!silent || hub.canUnsilence())) GlassIconButton(
-                        if (silent) SilentIcon else SoundIcon,
-                        stringResource(if (silent) R.string.hub_unsilence else R.string.hub_silence),
-                        { order { hub.toggleSilence() } },
-                        Modifier.align(Alignment.TopEnd).padding(16.dp),
-                        tint = if (silent) colors.error else colors.onSurfaceVariant,
-                    )
-                }
+                val silent = volume.value == 0
+                LevelCard(
+                    stringResource(R.string.volume),
+                    (volume.value / limit).coerceIn(0f, 1f),
+                    enabled = !volume.locked,
+                    onRelease = true,
+                    // Above the limit (set with another app) the real number shows, not the end of the bar.
+                    number = { fraction -> if (volume.value > limit && fraction >= 1f) "${volume.value}" else "${(fraction * limit).roundToInt()}" },
+                    trailing = if (!volume.locked && (!silent || hub.canUnsilence())) { {
+                        GlassIconButton(
+                            if (silent) SilentIcon else SoundIcon,
+                            stringResource(if (silent) R.string.hub_unsilence else R.string.hub_silence),
+                            { order { hub.toggleSilence() } },
+                            Modifier.padding(start = 8.dp),
+                            tint = if (silent) colors.error else colors.onSurfaceVariant,
+                        )
+                    } } else null,
+                ) { value -> order { hub.setVolume((value * limit).roundToInt()) } }
                 if (volume.locked) HubSection {
                     Text(stringResource(R.string.hub_locked, volume.value), style = MaterialTheme.typography.bodyMedium)
                     SoftButton(stringResource(R.string.hub_unlock), { order { hub.unlock() } })

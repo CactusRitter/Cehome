@@ -1,30 +1,35 @@
 package com.cehome.app.ui
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import com.ce.kit.ui.springClickable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,6 +63,8 @@ data class Device(
     val stable: String = key,
     /** A TV or a projector: out of reach is how it looks when it is switched off. */
     val screen: Boolean = false,
+    /** A plug (not chosen to act as a light): switching it asks first. */
+    val plug: Boolean = false,
 )
 
 fun lightIcon(light: Light): ImageVector = when {
@@ -69,9 +76,9 @@ fun lightIcon(light: Light): ImageVector = when {
     else -> LightIcon
 }
 
-fun device(light: Light, room: Room) = Device("l:" + light.id, light.name, room.name, lightIcon(light), light.on, light.reachable, light.level, true, stable = "l:" + room.name + "/" + light.name)
+fun device(light: Light, room: Room) = Device("l:" + light.id, light.name, room.name, lightIcon(light), light.on, light.reachable, light.level, true, stable = "l:" + room.name + "/" + light.name, plug = light.plug && !light.asLight)
 
-fun device(room: Room) = Device("r:" + room.id, room.name, null, LightGroupIcon, room.anyOn, room.lights.any { it.reachable }, room.level, true, stable = "r:" + room.name)
+fun device(room: Room) = Device("r:" + room.id, room.name, null, LightGroupIcon, room.anyOn, room.lights.any { it.reachable }, room.level, room.lamps.isNotEmpty(), stable = "r:" + room.name)
 
 fun device(media: Media) = Device("m:" + media.id, media.name, media.room, SpeakerIcon, media.on == true, media.online, media.volume, media.on != null, screen = media.screen)
 
@@ -105,10 +112,10 @@ fun deviceStatus(device: Device): String = when {
 }
 
 /**
- * The card of a device, two to a row as in SmartThings: name and state on the left, a big icon square on the right.
- * The square switches it; the rest opens all its controls; a long press adds it to (or takes it from) the favourites.
+ * The card of a device, two to a row: its icon, name and state, and a round power button on the right. The button
+ * switches it (a plug asks first); the rest of the card opens all its controls. Favourites are chosen with the star
+ * on that screen, never with a long press.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DeviceCard(
     device: Device,
@@ -116,43 +123,98 @@ fun DeviceCard(
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
     showRoom: Boolean = false,
-    onFavorite: (() -> Unit)? = null,
 ) {
-    val shape = LocalSkin.current.shape(RoundedCornerShape(32.dp))
+    val shape = tileShape()
     val colors = MaterialTheme.colorScheme
-    val haptics = LocalHapticFeedback.current
     val lit = device.on && device.enabled
-    val withRoom = showRoom && device.room != null
+    val status = deviceStatus(device)
     Row(
         modifier
             .fillMaxWidth()
-            .heightIn(min = 96.dp)
+            .height(60.dp)
             .glass(shape, GlassKind.Card)
             .clip(shape)
             .background(colors.surface.copy(alpha = if (lit) 0.45f else 0f))
-            .combinedClickable(
-                onClick = onOpen,
-                onLongClick = onFavorite?.let { { haptics.performHapticFeedback(HapticFeedbackType.LongPress); it() } },
-            )
-            .padding(start = 16.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+            .springClickable(onClick = onOpen)
+            .padding(start = 14.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f).alpha(if (lit) 1f else 0.65f)) {
-            if (withRoom) Text(device.room.orEmpty(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(device.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(deviceStatus(device), style = MaterialTheme.typography.bodySmall, color = if (device.enabled || device.screen) colors.onSurfaceVariant else colors.error, maxLines = 1)
+        Icon(device.icon, null, Modifier.size(22.dp), tint = if (lit) colors.primary else colors.onSurfaceVariant)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(device.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                if (showRoom && device.room != null) device.room + " · " + status else status,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (device.enabled || device.screen) colors.onSurfaceVariant else colors.error,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
-        Spacer(Modifier.width(6.dp))
-        val square = LocalSkin.current.shape(RoundedCornerShape(20.dp))
-        Box(
-            Modifier
-                .size(48.dp)
-                .clip(square)
-                .background(if (lit) colors.primaryContainer else colors.surfaceVariant.copy(alpha = 0.6f))
-                .combinedClickable(enabled = device.enabled, role = Role.Switch, onClick = if (device.canSwitch) onToggle else onOpen),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(device.icon, device.name, Modifier.size(26.dp), tint = if (lit) colors.primary else colors.onSurfaceVariant)
+        if (device.canSwitch && device.enabled) {
+            Spacer(Modifier.width(6.dp))
+            PowerButton(device, onToggle)
         }
+    }
+}
+
+/** The round power button of a card: filled in the accent while on. A plug is switched only after a confirmation. */
+@Composable
+fun PowerButton(device: Device, onToggle: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val lit = device.on && device.enabled
+    val confirm = rememberPlugConfirm(device, onToggle)
+    Box(
+        Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(if (lit) colors.primary else colors.surfaceVariant.copy(alpha = 0.5f))
+            .springClickable(onClick = confirm)
+            .semantics {
+                role = Role.Switch
+                contentDescription = device.name
+                stateDescription = if (device.on) "on" else "off"
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(PowerIcon, null, Modifier.size(20.dp), tint = if (lit) colors.onPrimary else colors.onSurfaceVariant)
+    }
+}
+
+/**
+ * What a tap on a power control does: a light switches at once; a plug (it may feed a computer) first asks, naming it,
+ * in a dialog of the screen.
+ */
+@Composable
+fun rememberPlugConfirm(device: Device, onToggle: () -> Unit): () -> Unit {
+    if (!device.plug) return onToggle
+    val sheet = LocalSheet.current
+    val title = stringResource(if (device.on) R.string.plug_confirm_off else R.string.plug_confirm_on, device.name)
+    val body = stringResource(R.string.plug_confirm_body)
+    val action = stringResource(if (device.on) R.string.plug_turn_off else R.string.plug_turn_on)
+    return {
+        sheet.value = {
+            var shown by remember { mutableStateOf(true) }
+            com.ce.kit.ui.GlassDialog(shown, title, body, action, onConfirm = { shown = false; sheet.value = null; onToggle() }, onDismiss = { shown = false; sheet.value = null }, destructive = device.on)
+        }
+    }
+}
+
+/** A full-width row for Home (the lights, the Hub, what needs a look): icon, title and state; a tap goes there. */
+@Composable
+fun GoRow(icon: ImageVector, title: String, status: String, lit: Boolean, onClick: () -> Unit) {
+    val shape = tileShape()
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().height(60.dp).glass(shape, GlassKind.Card).clip(shape).springClickable(onClick = onClick).padding(start = 14.dp, end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, Modifier.size(22.dp), tint = if (lit) colors.primary else colors.onSurfaceVariant)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(status, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.onSurfaceVariant)
     }
 }

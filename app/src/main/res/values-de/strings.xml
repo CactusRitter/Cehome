@@ -117,7 +117,7 @@
     <string name="tab_devices">Geräte</string>
     <string name="all_devices">Alle</string>
     <string name="favorites">Favoriten</string>
-    <string name="favorites_hint">Halte ein Gerät gedrückt, um es zu den Favoriten hinzuzufügen.</string>
+    <string name="favorites_hint">Öffne ein Gerät und tippe auf den Stern, um es zu deinen Favoriten hinzuzufügen.</string>
     <string name="lights_panel">Lichter</string>
     <string name="state_on">An</string>
     <string name="state_off">Aus</string>
@@ -309,4 +309,19 @@
         <item quantity="one">%1$d Filter</item>
         <item quantity="other">%1$d Filter</item>
     </plurals>
+    <string name="room_turn_lights_on">Licht an</string>
+    <string name="room_turn_lights_off">Licht aus</string>
+    <string name="plug_confirm_on">%1$s einschalten?</string>
+    <string name="plug_confirm_off">%1$s ausschalten?</string>
+    <string name="plug_confirm_body">Das ist eine Steckdose: Was daran hängt, geht mit ihr an oder aus.</string>
+    <string name="plug_turn_on">Einschalten</string>
+    <string name="plug_turn_off">Ausschalten</string>
+    <string name="settings_plugs">Steckdosen</string>
+    <string name="settings_plugs_body">Welche Steckdosen mit dem Licht gehen</string>
+    <string name="plugs_intro">Steckdosen folgen nie der Taste eines Raums, Routinen, Szenen oder „Alles aus“: Sie ändern sich nur, wenn du genau sie schaltest. Nur wenn eine Steckdose eine Lampe versorgt, kannst du sie wie ein Licht behandeln.</string>
+    <string name="plug_as_light">Wie ein Licht behandeln</string>
+    <string name="plug_as_light_title">%1$s wie ein Licht behandeln?</string>
+    <string name="plug_as_light_body">Ab jetzt schalten die Taste seines Raums, Routinen, Szenen und „Alles aus“ sie ein und aus. Tu das nicht, wenn sie einen Computer oder etwas versorgt, das keinen Strom verlieren darf.</string>
+    <string name="plug_as_light_confirm">Ja, es ist eine Lampe</string>
+    <string name="plugs_none">Noch keine Steckdosen. Verbinde zuerst die Hue Bridge oder Google Home.</string>
 </resources>

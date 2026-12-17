@@ -118,7 +118,7 @@
     <string name="tab_devices">Aparatos</string>
     <string name="all_devices">Todos</string>
     <string name="favorites">Favoritos</string>
-    <string name="favorites_hint">Mantén pulsado un dispositivo para añadirlo a favoritos.</string>
+    <string name="favorites_hint">Abre un aparato y toca la estrella para añadirlo a tus favoritos.</string>
     <string name="lights_panel">Luces</string>
     <string name="state_on">Activado</string>
     <string name="state_off">Desactivado</string>
@@ -311,4 +311,19 @@
         <item quantity="many">%1$d filtros</item>
         <item quantity="other">%1$d filtros</item>
     </plurals>
+    <string name="room_turn_lights_on">Encender luces</string>
+    <string name="room_turn_lights_off">Apagar luces</string>
+    <string name="plug_confirm_on">¿Encender %1$s?</string>
+    <string name="plug_confirm_off">¿Apagar %1$s?</string>
+    <string name="plug_confirm_body">Es un enchufe: lo que tenga conectado se enciende o se apaga con él.</string>
+    <string name="plug_turn_on">Encender</string>
+    <string name="plug_turn_off">Apagar</string>
+    <string name="settings_plugs">Enchufes</string>
+    <string name="settings_plugs_body">Qué enchufes van con las luces</string>
+    <string name="plugs_intro">Los enchufes nunca siguen el botón de una sala, las rutinas, las escenas ni «Apagar todo»: solo cambian si tocas ese enchufe. Solo si un enchufe alimenta una lámpara se puede tratar como una luz.</string>
+    <string name="plug_as_light">Tratar como una luz</string>
+    <string name="plug_as_light_title">¿Tratar %1$s como una luz?</string>
+    <string name="plug_as_light_body">A partir de ahora, el botón de su sala, las rutinas, las escenas y «Apagar todo» lo encenderán y apagarán. No lo hagas si alimenta un ordenador o algo que no deba quedarse sin corriente.</string>
+    <string name="plug_as_light_confirm">Sí, es una lámpara</string>
+    <string name="plugs_none">Todavía no hay enchufes. Conecta antes el puente Hue o Google Home.</string>
 </resources>

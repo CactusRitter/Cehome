@@ -28,6 +28,8 @@ class CehomeApp : Application() {
                     com.cehome.app.shortcuts.Shortcuts.publish(this@CehomeApp, state)
                 }
         }
+        // Plugs chosen to go with the lights (Settings → Plugs).
+        appScope.launch { settings.state.map { it.plugsAsLights }.distinctUntilChanged().collect { home.plugsAsLights = it } }
         // For Settings → Diagnostics: what the Hub says, once it has settled.
         appScope.launch {
             hub.state.collectLatest { h ->

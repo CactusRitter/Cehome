@@ -39,4 +39,24 @@ class PlugSafetyTest {
         assertEquals(2, steps.skipped)
         assertEquals(80.0, steps.lights.single().second.getJSONObject("dimming").getDouble("brightness"), 0.0)
     }
+
+    @Test fun plugTreatedAsLightJoinsTheRoomAndScenes() {
+        val lampPlug = light("lampPlug", false, true).copy(asLight = true)
+        val room = Room("r", "Salón", listOf(light("lamp", false, false), lampPlug, light("pc", true, true)), source = Source.HUE)
+        assertEquals(listOf("lamp", "lampPlug"), room.lamps.map { it.id })
+        assertTrue(room.hasPlug)
+        fun res(id: String, json: String) = id to JSONObject(json).put("id", id)
+        val resources = mapOf(
+            res("p1", """{"type":"light","metadata":{"archetype":"plug"}}"""),
+            res("p2", """{"type":"light","metadata":{"archetype":"plug"}}"""),
+        )
+        val scene = JSONObject(
+            """{"type":"scene","actions":[
+              {"target":{"rid":"p1"},"action":{"on":{"on":true}}},
+              {"target":{"rid":"p2"},"action":{"on":{"on":true}}}]}""",
+        )
+        val steps = lightSteps(scene, resources, setOf("p1"))
+        assertEquals(listOf("p1"), steps.lights.map { it.first })
+        assertEquals(1, steps.skipped)
+    }
 }

@@ -157,8 +157,8 @@ class HueSource(private val bridge: HueBridge) {
      * Recalls a scene, but never its plugs: a scene made in the Hue app can hold them (the room's default ones do). With a
      * plug inside, each light gets its part of the scene at once and the plugs are left as they are.
      */
-    suspend fun recallLightsOnly(sceneId: String) {
-        val steps = synchronized(resources) { lightSteps(resources[sceneId] ?: return@synchronized null, resources) } ?: return recall(sceneId)
+    suspend fun recallLightsOnly(sceneId: String, plugsAsLights: Set<String> = emptySet()) {
+        val steps = synchronized(resources) { lightSteps(resources[sceneId] ?: return@synchronized null, resources, plugsAsLights) } ?: return recall(sceneId)
         if (steps.skipped == 0) return recall(sceneId)
         coroutineScope { steps.lights.map { (id, action) -> async { runCatching { bridge.put("/clip/v2/resource/light/$id", action) }.exceptionOrNull() } }.awaitAll() }
             .filterNotNull().firstOrNull()?.let { throw it }
@@ -220,13 +220,13 @@ internal class SceneLights(val lights: List<Pair<String, JSONObject>>, val skipp
 internal fun isPlug(light: JSONObject): Boolean =
     light.optJSONObject("metadata")?.optString("archetype") == "plug" || light.optJSONObject("dimming") == null
 
-internal fun lightSteps(scene: JSONObject, resources: Map<String, JSONObject>): SceneLights {
+internal fun lightSteps(scene: JSONObject, resources: Map<String, JSONObject>, plugsAsLights: Set<String> = emptySet()): SceneLights {
     var skipped = 0
     val lights = scene.optJSONArray("actions").objects().mapNotNull { entry ->
         val id = entry.optJSONObject("target")?.optString("rid") ?: return@mapNotNull null
         val light = resources[id]?.takeIf { it.optString("type") == "light" } ?: return@mapNotNull null
         val action = entry.optJSONObject("action") ?: return@mapNotNull null
-        if (isPlug(light)) { skipped++; return@mapNotNull null }
+        if (isPlug(light) && id !in plugsAsLights) { skipped++; return@mapNotNull null }
         id to JSONObject(action.toString())
     }
     return SceneLights(lights, skipped)
