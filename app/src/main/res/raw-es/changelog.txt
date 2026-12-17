@@ -1,3 +1,7 @@
+## 1.0.0
+- Surround Hub X: intercambia dos altavoces de sitio desde Cehome. En Ajustes avanzados > Altavoces, toca uno, pulsa Intercambiar y toca el otro en el dibujo. La distancia, el nivel y la curva se quedan en el sitio.
+- Cehome llega a la 1.0.0.
+
 ## 0.6.0
 - Surround Hub X: pantalla propia con volumen, silencio, entrada, modo de sonido, encendido y la señal que recibe. Solo en casa; se busca en Ajustes > Conexiones.
 - Surround Hub X, ajustes avanzados: retardo y nivel de cada entrada, distancia y nivel de cada altavoz con tono de prueba, graves, un ecualizador para cada altavoz, volumen máximo e información del Hub.

@@ -1,3 +1,7 @@
+## 1.0.0
+- Surround Hub X: Tausche zwei Lautsprecher direkt in Cehome. Tippe unter Erweiterte Einstellungen > Lautsprecher auf einen, dann auf Tauschen und in der Zeichnung auf den anderen. Abstand, Pegel und Kurve bleiben am Platz.
+- Cehome erreicht Version 1.0.0.
+
 ## 0.6.0
 - Surround Hub X: eigener Bildschirm mit Lautstärke, Stumm, Eingang, Klangmodus, Ein/Aus und dem empfangenen Signal. Nur zu Hause; du findest ihn unter Einstellungen > Verbindungen.
 - Surround Hub X, erweiterte Einstellungen: Verzögerung und Pegel jedes Eingangs, Abstand und Pegel jedes Lautsprechers mit Testton, Bass, ein Equalizer für jeden Lautsprecher, maximale Lautstärke und Informationen zum Hub.
