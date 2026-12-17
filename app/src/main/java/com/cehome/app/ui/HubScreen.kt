@@ -41,6 +41,7 @@ import com.ce.kit.ui.GlassDialog
 import com.ce.kit.ui.GlassTextField
 import com.ce.kit.ui.SelectableChip
 import com.ce.kit.ui.SoftButton
+import com.ce.kit.ui.TextAction
 import com.ce.kit.ui.glass.GlassBackground
 import com.ce.kit.ui.glass.GlassIconButton
 import com.ce.kit.ui.glass.GlassKind
@@ -89,6 +90,7 @@ fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
     val state by hub.state.collectAsState()
     val colors = MaterialTheme.colorScheme
     var failed by remember { mutableStateOf(false) }
+    var advanced by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<HubSource?>(null) }
     LaunchedEffect(failed) { if (failed) { delay(3_000); failed = false } }
     // The remote's power button is not announced: ask while this screen is open, unhurriedly.
@@ -98,6 +100,10 @@ fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
     // The order outlives the screen, as every order in Cehome.
     fun order(block: suspend () -> Boolean) { app.appScope.launch { if (!block()) failed = true } }
 
+    if (advanced) {
+        HubAdvancedScreen(app) { advanced = false }
+        return
+    }
     BackHandler(onBack = onBack)
     // The pointerInput swallows touches so nothing under this screen receives them.
     Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }) {
@@ -192,6 +198,8 @@ fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
                     HubMode.entries.forEach { mode -> SelectableChip(modeName(mode), state.mode == mode, { if (state.mode != mode) order { hub.setMode(mode) } }) }
                 }
             }
+            // Touched once and left alone: out of the way, at the end.
+            TextAction(stringResource(R.string.hub_advanced), { advanced = true }, Modifier.align(Alignment.CenterHorizontally), onBackdrop(colors.onSurfaceVariant))
         }
         var name by remember(renaming?.index) { mutableStateOf(renaming?.let { state.names[it.index] }.orEmpty()) }
         val shown = renaming
@@ -207,7 +215,7 @@ fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
 }
 
 @Composable
-private fun HubSection(content: @Composable ColumnScope.() -> Unit) {
+internal fun HubSection(content: @Composable ColumnScope.() -> Unit) {
     val shape = LocalSkin.current.shape(RoundedCornerShape(32.dp))
     Column(Modifier.fillMaxWidth().glass(shape, GlassKind.Card).clip(shape).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
 }

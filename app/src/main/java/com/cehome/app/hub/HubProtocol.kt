@@ -12,6 +12,31 @@ enum class HubMode(val code: Int) {
     companion object { fun of(code: Int) = entries.firstOrNull { it.code == code } }
 }
 
+/** The speakers of a 5.1 layout, with the number each one has on the wire. */
+enum class HubSpeaker(val code: Int) { FRONT_LEFT(1), CENTER(2), FRONT_RIGHT(9), SURROUND_LEFT(5), SURROUND_RIGHT(8), SUBWOOFER(3) }
+
+/** The Hub's own bar over the picture. */
+enum class HubBar(val code: Int) { ON(0), AUTO(1), OFF(2) }
+
+/**
+ * The settings touched once and left alone. [range] is what Cehome offers, in the Hub's own units; every one was
+ * changed and put back on the real Hub (Ce/docs/SURROUND_HUB.md).
+ */
+enum class HubSetting(val range: IntRange) {
+    /** By input, in steps of 10 ms. */
+    DELAY(0..20),
+    /** By input, in dB: 15 is 0 dB. */
+    GAIN(5..25),
+    /** What each group of channels ([HubProtocol.BASS_GROUPS]) gives the subwoofer, in half dB: 30 is 0 dB. */
+    BASS(10..50),
+    /** By [HubSpeaker], in steps of 10 cm. */
+    DISTANCE(1..100),
+    /** The limit kept in the Hub itself (in steps of 5); whether the remote obeys it is untried. */
+    MAX_VOLUME(50..100),
+    /** [HubBar]. */
+    BAR(0..2),
+}
+
 /** What the Hub said in one frame. */
 sealed interface HubMessage {
     data class Sources(val list: List<HubSource>) : HubMessage
@@ -20,6 +45,8 @@ sealed interface HubMessage {
     data class Format(val text: String) : HubMessage
     /** The volume kept for an input (the last one written, not always what sounds) and whether the input is locked to it. */
     data class Volume(val source: Int, val locked: Boolean, val value: Int) : HubMessage
+    /** [id] is the input, the speaker or the group of channels; 0 for the settings of the whole Hub. */
+    data class Setting(val setting: HubSetting, val id: Int, val value: Int) : HubMessage
 }
 
 /**
@@ -30,6 +57,9 @@ sealed interface HubMessage {
 object HubProtocol {
     const val PORT = 50006
     const val MAX_VOLUME = 100
+
+    /** Front, centre, the film effects (LFE) and surround. Never another number: the Hub's own app sends ff by mistake. */
+    val BASS_GROUPS = listOf(1, 2, 3, 5)
 
     private fun frame(vararg payload: Int): ByteArray {
         val size = payload.size + 1
@@ -52,6 +82,27 @@ object HubProtocol {
     /** Leaves the input unlocked (the 1), so the Hub's own remote keeps working. */
     fun setVolume(source: Int, volume: Int) = frame(0x02, 0x7f, 0x01, 0x3a, 0x03, source, 0x01, volume.coerceIn(0, MAX_VOLUME))
 
+    fun ask(setting: HubSetting, id: Int = 0) = when (setting) {
+        HubSetting.DELAY -> frame(0x02, 0x7d, 0x00, 0x0d, 0x01, id)
+        HubSetting.GAIN -> frame(0x02, 0x7d, 0x00, 0x38, 0x01, id)
+        HubSetting.BASS -> frame(0x02, 0x7d, 0x00, 0x3c, 0x01, id)
+        HubSetting.DISTANCE -> frame(0x02, 0x7f, 0x00, 0x28, 0x01, id)
+        HubSetting.MAX_VOLUME -> frame(0x02, 0x8b)
+        HubSetting.BAR -> frame(0x02, 0x96)
+    }
+
+    fun set(setting: HubSetting, id: Int, value: Int): ByteArray {
+        val v = value.coerceIn(setting.range)
+        return when (setting) {
+            HubSetting.DELAY -> frame(0x02, 0x7f, 0x01, 0x0d, 0x02, id, v)
+            HubSetting.GAIN -> frame(0x02, 0x7f, 0x01, 0x38, 0x02, id, v)
+            HubSetting.BASS -> frame(0x02, 0x7f, 0x01, 0x3c, 0x02, id, v)
+            HubSetting.DISTANCE -> frame(0x02, 0x7f, 0x01, 0x28, 0x03, id, 0x00, v)
+            HubSetting.MAX_VOLUME -> frame(0x02, 0x8c, v)
+            HubSetting.BAR -> frame(0x02, 0x95, v)
+        }
+    }
+
     /** Understands a frame without its two length bytes; null for everything Cehome does not use. */
     fun parse(body: ByteArray): HubMessage? {
         if (body.size < 4) return null
@@ -65,7 +116,16 @@ object HubProtocol {
             0x0e -> HubMessage.Power(at(3) != 0)
             0x92 -> HubMessage.Mode(at(3))
             0x90 -> HubMessage.Format(String(body, 3, body.size - 3, Charsets.UTF_8).trim('\u0000', ' '))
-            0x7f -> if (body.size >= 9 && at(3) == 0x02 && at(4) == 0x3a && at(5) == 0x03) HubMessage.Volume(at(6), at(7) == 0, at(8)) else null
+            0x8b -> HubMessage.Setting(HubSetting.MAX_VOLUME, 0, at(3))
+            0x96 -> HubMessage.Setting(HubSetting.BAR, 0, at(3))
+            0x7f -> if (body.size < 8 || at(3) != 0x02) null else when (at(4) to at(5)) {
+                0x3a to 3 -> if (body.size >= 9) HubMessage.Volume(at(6), at(7) == 0, at(8)) else null
+                0x0d to 2 -> HubMessage.Setting(HubSetting.DELAY, at(6), at(7))
+                0x38 to 2 -> HubMessage.Setting(HubSetting.GAIN, at(6), at(7))
+                0x3c to 2 -> HubMessage.Setting(HubSetting.BASS, at(6), at(7))
+                0x28 to 3 -> if (body.size >= 9) HubMessage.Setting(HubSetting.DISTANCE, at(6), at(7) * 256 + at(8)) else null
+                else -> null
+            }
             else -> null
         }
     }

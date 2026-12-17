@@ -30,6 +30,8 @@ data class HubState(
     /** As the Hub writes it, such as "Dolby Music (PCM 2.0)". */
     val format: String? = null,
     val volumes: Map<Int, HubMessage.Volume> = emptyMap(),
+    /** The advanced settings read so far, by setting and input, speaker or group (0 for the whole Hub). */
+    val settings: Map<Pair<HubSetting, Int>, Int> = emptyMap(),
     /** Your own names for the inputs, by the Hub's number. */
     val names: Map<Int, String> = emptyMap(),
     /** The highest volume Cehome sends. */
@@ -38,6 +40,8 @@ data class HubState(
     val source: HubSource? get() = sources.firstOrNull { it.active }
     val volume: HubMessage.Volume? get() = source?.let { volumes[it.index] }
     val ready: Boolean get() = link == HubLink.CONNECTED && on != false
+
+    fun setting(setting: HubSetting, id: Int = 0): Int? = settings[setting to id]
 
     fun nameOf(source: HubSource): String = names[source.index] ?: source.name
 
@@ -175,6 +179,7 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
                 is HubMessage.Mode -> s.copy(mode = HubMode.of(message.code))
                 is HubMessage.Format -> s.copy(format = message.text)
                 is HubMessage.Volume -> s.copy(volumes = s.volumes + (message.source to message))
+                is HubMessage.Setting -> s.copy(settings = s.settings + ((message.setting to message.id) to message.value))
             }.copy(link = HubLink.CONNECTED)
         }
         val now = _state.value.source?.index
@@ -188,6 +193,19 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
             delay(80)
         }
         _state.value.source?.let { send(HubProtocol.askVolume(it.index)) }
+    }
+
+    /** Reads the advanced settings, those of the input in use among them; only their own screen asks. */
+    suspend fun readSettings() {
+        val source = _state.value.source?.index
+        val asks = listOfNotNull(source?.let { HubProtocol.ask(HubSetting.DELAY, it) }, source?.let { HubProtocol.ask(HubSetting.GAIN, it) }) +
+            HubProtocol.BASS_GROUPS.map { HubProtocol.ask(HubSetting.BASS, it) } +
+            HubSpeaker.entries.map { HubProtocol.ask(HubSetting.DISTANCE, it.code) } +
+            listOf(HubProtocol.ask(HubSetting.MAX_VOLUME), HubProtocol.ask(HubSetting.BAR))
+        for (ask in asks) {
+            send(ask)
+            delay(80)
+        }
     }
 
     private suspend fun send(bytes: ByteArray) = withContext(Dispatchers.IO) {
@@ -221,6 +239,14 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
     }
 
     suspend fun setMode(mode: HubMode): Boolean = order(HubProtocol.setMode(mode)) { it.mode == mode }
+
+    suspend fun set(setting: HubSetting, id: Int, value: Int): Boolean {
+        val v = value.coerceIn(setting.range)
+        return order(HubProtocol.set(setting, id, v)) { it.setting(setting, id) == v }
+    }
+
+    /** More or less bass from every channel at once. */
+    suspend fun setBass(value: Int): Boolean = HubProtocol.BASS_GROUPS.map { set(HubSetting.BASS, it, value) }.all { it }
 
     /** Sets the volume of the input in use, never above the limit; an input locked in Platin's app is left alone. */
     suspend fun setVolume(volume: Int): Boolean {

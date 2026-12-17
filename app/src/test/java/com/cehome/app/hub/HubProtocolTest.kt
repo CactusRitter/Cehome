@@ -22,6 +22,32 @@ class HubProtocolTest {
         assertEquals("0009cc027f013a03030109", hex(HubProtocol.setVolume(3, 9)))
     }
 
+    @Test fun advancedOrdersAreTheOnesSeenOnTheWire() {
+        assertEquals("000790027d000d0103", hex(HubProtocol.ask(HubSetting.DELAY, 3)))
+        assertEquals("0007bb027d00380103", hex(HubProtocol.ask(HubSetting.GAIN, 3)))
+        assertEquals("0007bd027d003c0101", hex(HubProtocol.ask(HubSetting.BASS, 1)))
+        assertEquals("0007ab027f00280101", hex(HubProtocol.ask(HubSetting.DISTANCE, 1)))
+        assertEquals("00038d028b", hex(HubProtocol.ask(HubSetting.MAX_VOLUME)))
+        assertEquals("0003980296", hex(HubProtocol.ask(HubSetting.BAR)))
+        assertEquals("000895027f010d020301", hex(HubProtocol.set(HubSetting.DELAY, 3, 1)))
+        assertEquals("0008cd027f013802030e", hex(HubProtocol.set(HubSetting.GAIN, 3, 14)))
+        assertEquals("0008de027f013c02011d", hex(HubProtocol.set(HubSetting.BASS, 1, 29)))
+        assertEquals("0009c8027f01280301001a", hex(HubProtocol.set(HubSetting.DISTANCE, 1, 26)))
+        assertEquals("0004ed028c5f", hex(HubProtocol.set(HubSetting.MAX_VOLUME, 0, 95)))
+        assertEquals("0004990295" + "02", hex(HubProtocol.set(HubSetting.BAR, 0, HubBar.OFF.code)))
+        assertEquals(20, HubProtocol.set(HubSetting.DELAY, 3, 99).last().toInt())
+    }
+
+    @Test fun advancedAnswersAreUnderstood() {
+        assertEquals(HubMessage.Setting(HubSetting.DELAY, 3, 1), HubProtocol.parse(bytes("00 02 7f 02 0d 02 03 01")))
+        assertEquals(HubMessage.Setting(HubSetting.GAIN, 1, 12), HubProtocol.parse(bytes("00 02 7f 02 38 02 01 0c")))
+        assertEquals(HubMessage.Setting(HubSetting.BASS, 5, 30), HubProtocol.parse(bytes("00 02 7f 02 3c 02 05 1e")))
+        assertEquals(HubMessage.Setting(HubSetting.DISTANCE, 9, 25), HubProtocol.parse(bytes("00 02 7f 02 28 03 09 00 19")))
+        assertEquals(HubMessage.Setting(HubSetting.MAX_VOLUME, 0, 100), HubProtocol.parse(bytes("00 02 8b 64")))
+        assertEquals(HubMessage.Setting(HubSetting.BAR, 0, 1), HubProtocol.parse(bytes("00 02 96 01")))
+        assertNull(HubProtocol.parse(bytes("00 02 7f 02 2a 02 01 64")))
+    }
+
     @Test fun volumeNeverLeavesItsRange() {
         assertEquals(100, HubProtocol.setVolume(3, 300).last().toInt())
         assertEquals(0, HubProtocol.setVolume(3, -5).last().toInt())
