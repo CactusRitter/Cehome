@@ -178,4 +178,32 @@
         <item quantity="one">%d Gerät nicht erreichbar</item>
         <item quantity="other">%d Geräte nicht erreichbar</item>
     </plurals>
+    <string name="hub_title">Surround Hub X</string>
+    <string name="hub_body">Wähle Eingang, Lautstärke und Klangmodus des Platin Surround Hub X in Cehome, zu Hause.</string>
+    <string name="hub_connected">%1$s ist verbunden.</string>
+    <string name="hub_connecting">Verbindung zum Hub…</string>
+    <string name="hub_unreachable">Der Hub antwortet nicht. Prüfe zu Hause, ob er am Strom und im selben WLAN ist.</string>
+    <string name="hub_search">Hub suchen</string>
+    <string name="hub_searching">Der Hub wird in deinem Netzwerk gesucht…</string>
+    <string name="hub_not_found">Kein Surround Hub hat geantwortet. Ist dein Handy im WLAN zu Hause?</string>
+    <string name="hub_forget">Hub vergessen</string>
+    <string name="hub_limit">Höchste Lautstärke: %1$d</string>
+    <string name="hub_limit_body">Cehome stellt den Hub nie lauter ein.</string>
+    <string name="hub_source">Eingang</string>
+    <string name="hub_mode">Klangmodus</string>
+    <string name="hub_signal">Empfängt: %1$s</string>
+    <string name="hub_no_signal">Kein Signal</string>
+    <string name="hub_volume_hint">Das ist die zuletzt in einer App eingestellte Lautstärke. Die Fernbedienung kann sie seitdem geändert haben.</string>
+    <string name="hub_locked">Die Lautstärke dieses Eingangs ist in Platin Harmony auf %1$d festgelegt.</string>
+    <string name="hub_unlock">Freigeben</string>
+    <string name="hub_silence">Stumm schalten</string>
+    <string name="hub_unsilence">Ton wieder einschalten</string>
+    <string name="hub_rename">Diesen Eingang umbenennen</string>
+    <string name="hub_rename_body">Lass das Feld leer, um den Namen des Hubs zu verwenden (%1$s).</string>
+    <string name="hub_rename_save">Speichern</string>
+    <string name="hub_off">Der Hub ist ausgeschaltet.</string>
+    <string name="hub_auto">Automatisch</string>
+    <string name="hub_direct">Direkt</string>
+    <string name="hub_stereo">Stereo</string>
+    <string name="hub_night">Nacht</string>
 </resources>

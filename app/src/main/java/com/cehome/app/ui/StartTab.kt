@@ -46,6 +46,7 @@ import com.ce.kit.ui.update.UpdateBanner
 import com.cehome.app.CehomeApp
 import com.cehome.app.R
 import com.cehome.app.home.HomeState
+import com.cehome.app.hub.HubLink
 import com.cehome.app.home.Problem
 import com.cehome.app.routines.RoutineRunner
 import kotlinx.coroutines.delay
@@ -67,6 +68,7 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
     androidx.compose.runtime.LaunchedEffect(music.signedIn) {
         while (music.signedIn) { runCatching { app.spotify.refresh(false) }; delay(10_000) }
     }
+    val hub by app.hub.state.collectAsState()
     val all = state.devices()
     val chosen = settings.favorites.mapNotNull { key -> all.firstOrNull { it.stable == key } }.distinctBy { it.key }
     // Until a favourite is chosen, the rooms stand in for them.
@@ -89,6 +91,9 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
                 on > 0,
                 onDevices,
             )
+        }
+        if (hub.link == HubLink.CONNECTED) item(key = "hub", span = { GridItemSpan(maxLineSpan) }) {
+            Panel(hub.name, hubStatus(hub), hub.on != false, { open.value = HUB_KEY }, SpeakerIcon)
         }
         // Needs a look: lights, plugs and speakers the house lists but cannot reach.
         val lost = state.rooms.sumOf { room -> room.lights.count { !it.reachable } } + state.media.count { !it.online }

@@ -1,0 +1,95 @@
+package com.cehome.app.hub
+
+import org.json.JSONObject
+
+/** An input of the Hub as it lists it ("HDMI1", "eARC"…). */
+data class HubSource(val index: Int, val name: String, val active: Boolean)
+
+/** The sound modes of the Hub, with the number each one has on the wire. */
+enum class HubMode(val code: Int) {
+    DIRECT(0), AUTO(1), STEREO(2), DOLBY_MUSIC(3), DOLBY_MOVIE(4), DTS(5), NIGHT(6);
+
+    companion object { fun of(code: Int) = entries.firstOrNull { it.code == code } }
+}
+
+/** What the Hub said in one frame. */
+sealed interface HubMessage {
+    data class Sources(val list: List<HubSource>) : HubMessage
+    data class Power(val on: Boolean) : HubMessage
+    data class Mode(val code: Int) : HubMessage
+    data class Format(val text: String) : HubMessage
+    /** The volume kept for an input (the last one written, not always what sounds) and whether the input is locked to it. */
+    data class Volume(val source: Int, val locked: Boolean, val value: Int) : HubMessage
+}
+
+/**
+ * The open control port of the Platin Surround Hub X (TCP 50006, plain). A frame is: length (2 bytes, of what follows),
+ * the sum of the bytes after it, class, operation and data. Only the frames seen in Platin's own app are built here
+ * (Ce/docs/SURROUND_HUB.md): never add an invented one, some overwrite the Hub's settings.
+ */
+object HubProtocol {
+    const val PORT = 50006
+    const val MAX_VOLUME = 100
+
+    private fun frame(vararg payload: Int): ByteArray {
+        val size = payload.size + 1
+        return byteArrayOf((size shr 8).toByte(), size.toByte(), payload.sum().toByte()) + ByteArray(payload.size) { payload[it].toByte() }
+    }
+
+    fun askSources() = frame(0x02, 0x01)
+    fun askPower() = frame(0x02, 0x0d)
+    fun askMode() = frame(0x02, 0x92)
+    fun askFormat() = frame(0x02, 0x90)
+    fun askVolume(source: Int) = frame(0x02, 0x7d, 0x00, 0x3a, 0x01, source)
+
+    fun setPower(on: Boolean) = frame(0x02, 0x0f, if (on) 1 else 0)
+
+    fun setSource(source: Int) = frame(0x02, 0x03, source)
+
+    /** Always with its mode: the same order without data puts the Hub in Direct. */
+    fun setMode(mode: HubMode) = frame(0x02, 0x91, mode.code)
+
+    /** Leaves the input unlocked (the 1), so the Hub's own remote keeps working. */
+    fun setVolume(source: Int, volume: Int) = frame(0x02, 0x7f, 0x01, 0x3a, 0x03, source, 0x01, volume.coerceIn(0, MAX_VOLUME))
+
+    /** Understands a frame without its two length bytes; null for everything Cehome does not use. */
+    fun parse(body: ByteArray): HubMessage? {
+        if (body.size < 4) return null
+        fun at(i: Int) = body[i].toInt() and 0xff
+        if (at(1) != 0x02) return null
+        return when (at(2)) {
+            0x02 -> runCatching {
+                val list = JSONObject(String(body, 3, body.size - 3, Charsets.UTF_8)).getJSONArray("src")
+                HubMessage.Sources((0 until list.length()).map { list.getJSONObject(it) }.map { HubSource(it.getInt("ix"), it.getString("name"), it.optInt("sts") == 1) })
+            }.getOrNull()
+            0x0e -> HubMessage.Power(at(3) != 0)
+            0x92 -> HubMessage.Mode(at(3))
+            0x90 -> HubMessage.Format(String(body, 3, body.size - 3, Charsets.UTF_8).trim('\u0000', ' '))
+            0x7f -> if (body.size >= 9 && at(3) == 0x02 && at(4) == 0x3a && at(5) == 0x03) HubMessage.Volume(at(6), at(7) == 0, at(8)) else null
+            else -> null
+        }
+    }
+
+    /** What arrives from the source: "Dolby Music (PCM 2.0)" is the mode and, in brackets, the signal. */
+    fun signal(format: String): String = format.substringAfterLast('(', "").substringBefore(')').trim().ifEmpty { format }
+
+    /** The Hub's own words for an input with nothing playing. */
+    fun noSignal(format: String) = signal(format).equals("No Signal", ignoreCase = true)
+
+    /** Cuts the bytes of the connection into frames (one read may bring half a frame or several). */
+    class Splitter {
+        private var rest = ByteArray(0)
+
+        fun add(bytes: ByteArray, count: Int = bytes.size): List<ByteArray> {
+            rest += bytes.copyOf(count)
+            val out = mutableListOf<ByteArray>()
+            while (rest.size >= 2) {
+                val end = 2 + ((rest[0].toInt() and 0xff) shl 8 or (rest[1].toInt() and 0xff))
+                if (rest.size < end) break
+                out += rest.copyOfRange(2, end)
+                rest = rest.copyOfRange(end, rest.size)
+            }
+            return out
+        }
+    }
+}

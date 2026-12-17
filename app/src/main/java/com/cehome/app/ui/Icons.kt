@@ -106,3 +106,5 @@ val LightGroupIcon: ImageVector by lazy { pathIcon("LightGroup", "M7,4a4.8,4.8 0
 val DevicesIcon: ImageVector by lazy { pathIcon("Dashboard", "M3,3h18v7H3zM3,13h8v8H3zM13,13h8v8h-8z") }
 
 val AttentionIcon: ImageVector by lazy { pathIcon("Attention", "M12,2L1,21h22L12,2zM13,18h-2v-2h2v2zM13,14h-2v-4h2v4z") }
+val SoundIcon: ImageVector by lazy { pathIcon("VolumeUp", "M3,9v6h4l5,5V4L7,9H3zM16.5,12c0,-1.77 -1.02,-3.29 -2.5,-4.03v8.05c1.48,-0.73 2.5,-2.25 2.5,-4.02zM14,3.23v2.06c2.89,0.86 5,3.54 5,6.71s-2.11,5.85 -5,6.71v2.06c4.01,-0.91 7,-4.49 7,-8.77s-2.99,-7.86 -7,-8.77z") }
+val SilentIcon: ImageVector by lazy { pathIcon("VolumeOff", "M3,9v6h4l5,5V4L7,9H3zM21,9.4L19.6,8L17.5,10.1L15.4,8L14,9.4L16.1,11.5L14,13.6L15.4,15L17.5,12.9L19.6,15L21,13.6L18.9,11.5z") }

@@ -144,7 +144,7 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
     }
 
     /** The bridge can only answer over Wi‑Fi or Ethernet: on mobile data (away) it is not even tried. */
-    private fun onLocalNetwork(): Boolean {
+    fun onLocalNetwork(): Boolean {
         // The emulator reaches the home network through the PC (its own Wi‑Fi is fake): only for testing debug builds.
         if (com.cehome.app.BuildConfig.DEBUG && android.os.Build.HARDWARE == "ranchu") return true
         val caps = connectivity.getNetworkCapabilities(connectivity.activeNetwork) ?: return false

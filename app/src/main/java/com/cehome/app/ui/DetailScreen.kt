@@ -145,29 +145,37 @@ fun DetailScreen(app: CehomeApp, key: String, onBack: () -> Unit) {
 
 /** The whole card is the slider: tap or slide sideways; the filled part is the level. */
 @Composable
-private fun LevelCard(label: String, value: Float, onChange: (Float) -> Unit) {
+fun LevelCard(
+    label: String,
+    value: Float,
+    enabled: Boolean = true,
+    /** Sends the value only when the finger lifts (the volume of the Hub), not while it slides. */
+    onRelease: Boolean = false,
+    number: (Float) -> String = { "${(it * 100).toInt()} %" },
+    onChange: (Float) -> Unit,
+) {
     val shape = LocalSkin.current.shape(RoundedCornerShape(32.dp))
     var drag by remember { mutableStateOf<Float?>(null) }
     val change by rememberUpdatedState(onChange)
     val shown by animateFloatAsState(drag ?: value, glassSpring(), label = "level")
     Box(
         Modifier.fillMaxWidth().height(150.dp).glass(shape, GlassKind.Card).clip(shape)
-            .pointerInput(Unit) { detectTapGestures { change((it.x / size.width).coerceIn(0f, 1f)) } }
-            .pointerInput(Unit) {
-                detectHorizontalDragGestures(
+            .pointerInput(enabled) { if (enabled) detectTapGestures { change((it.x / size.width).coerceIn(0f, 1f)) } }
+            .pointerInput(enabled, onRelease) {
+                if (enabled) detectHorizontalDragGestures(
                     onDragEnd = { drag?.let { change(it) }; drag = null },
                     onDragCancel = { drag = null },
                 ) { pointer, _ ->
                     val l = (pointer.position.x / size.width).coerceIn(0f, 1f)
                     drag = l
-                    change(l)
+                    if (!onRelease) change(l)
                 }
             },
     ) {
         Box(Modifier.fillMaxHeight().fillMaxWidth(shown.coerceIn(0f, 1f)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)))
         Column(Modifier.padding(24.dp)) {
             Text(label, style = MaterialTheme.typography.titleMedium)
-            Text("${((drag ?: value) * 100).toInt()} %", style = MaterialTheme.typography.headlineLarge)
+            Text(number(drag ?: value), style = MaterialTheme.typography.headlineLarge)
         }
     }
 }

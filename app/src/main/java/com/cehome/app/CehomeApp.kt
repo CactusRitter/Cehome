@@ -41,6 +41,9 @@ class CehomeApp : Application() {
     /** The house: Hue at home, Google Home away and for the speakers. */
     val home: HomeRepository by lazy { HomeRepository(this, appScope) }
 
+    /** The Surround Hub X at home: input, volume and sound mode. */
+    val hub: com.cehome.app.hub.SurroundHub by lazy { com.cehome.app.hub.SurroundHub(this, appScope) { home.onLocalNetwork() } }
+
     /** Arriving and leaving home. */
     val routines: com.cehome.app.routines.RoutineStore by lazy { com.cehome.app.routines.RoutineStore(this) }
 

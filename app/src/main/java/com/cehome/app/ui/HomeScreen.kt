@@ -66,6 +66,7 @@ import com.ce.kit.ui.glass.onBackdrop
 import com.cehome.app.CehomeApp
 import com.cehome.app.R
 import com.cehome.app.home.Source
+import com.cehome.app.hub.HubLink
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.delay
 
@@ -189,7 +190,13 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
                     PillTab(RoutineIcon, stringResource(R.string.tab_routines), tab == Tab.ROUTINES, { tab = Tab.ROUTINES })
                 }
             }
-            detail.value?.let { key -> DetailScreen(app, key) { detail.value = null } }
+            val hub by app.hub.state.collectAsState()
+            detail.value?.let { key ->
+                // The Hub's card from Google Home opens the Hub's own screen at home; away, the usual one (power and volume).
+                val media = state.media.firstOrNull { "m:" + it.id == key }
+                if (key == HUB_KEY || (media != null && media.name == hub.name && hub.link == HubLink.CONNECTED)) HubScreen(app) { detail.value = null }
+                else DetailScreen(app, key) { detail.value = null }
+            }
             sheet.value?.invoke()
         }
         }

@@ -22,6 +22,7 @@ import com.ce.kit.ui.glass.GlassProgressBar
 import com.ce.kit.ui.settings.SettingsCard
 import com.cehome.app.R
 import com.cehome.app.home.HomeRepository
+import com.cehome.app.hub.HubLink
 import com.cehome.app.hue.FoundBridge
 import com.google.home.PermissionsState
 import kotlinx.coroutines.launch
@@ -109,7 +110,57 @@ fun ConnectionsPage(app: com.cehome.app.CehomeApp) {
             }
         })
     }
+    HubCard(app)
     SpotifyCard(app)
+}
+
+/** The Surround Hub X: found once on the home network, then remembered; here too its highest volume. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun HubCard(app: com.cehome.app.CehomeApp) {
+    val hub = app.hub
+    val state by hub.state.collectAsState()
+    val scope = rememberCoroutineScope()
+    var searching by remember { mutableStateOf(false) }
+    var missing by remember { mutableStateOf(false) }
+    val known = state.link != HubLink.NOT_SET_UP
+    SettingsCard {
+        Text(stringResource(R.string.hub_title), style = MaterialTheme.typography.titleSmall)
+        Text(
+            when (state.link) {
+                HubLink.NOT_SET_UP -> stringResource(R.string.hub_body)
+                HubLink.CONNECTED -> stringResource(R.string.hub_connected, state.name)
+                HubLink.CONNECTING -> stringResource(R.string.hub_connecting)
+                HubLink.UNREACHABLE -> stringResource(R.string.hub_unreachable)
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (known) {
+            Text(stringResource(R.string.hub_limit, state.limit), style = MaterialTheme.typography.bodyMedium)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(20, 30, 40, 60, 100).forEach { limit -> com.ce.kit.ui.SelectableChip("$limit", state.limit == limit, { hub.setLimit(limit) }) }
+            }
+            Text(stringResource(R.string.hub_limit_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (searching) {
+            Text(stringResource(R.string.hub_searching), style = MaterialTheme.typography.bodyMedium)
+            TimedProgress(4)
+        } else {
+            if (missing) Text(stringResource(R.string.hub_not_found), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AccentButton(stringResource(if (known) R.string.hue_search_again else R.string.hub_search), {
+                    searching = true
+                    missing = false
+                    scope.launch {
+                        missing = runCatching { !hub.search() }.getOrDefault(true)
+                        searching = false
+                    }
+                })
+                if (known) SoftButton(stringResource(R.string.hub_forget), { missing = false; hub.forget() })
+            }
+        }
+    }
 }
 
 /** Spotify: signing in and out lives here, not in the Music tab. */

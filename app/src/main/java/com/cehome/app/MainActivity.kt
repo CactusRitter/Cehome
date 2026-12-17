@@ -76,10 +76,12 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         (application as CehomeApp).home.start()
+        (application as CehomeApp).hub.start()
     }
 
     override fun onStop() {
         (application as CehomeApp).home.stop()
+        (application as CehomeApp).hub.stop()
         super.onStop()
     }
 }

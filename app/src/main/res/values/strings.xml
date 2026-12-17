@@ -179,4 +179,32 @@
         <item quantity="one">%d device is not reachable</item>
         <item quantity="other">%d devices are not reachable</item>
     </plurals>
+    <string name="hub_title">Surround Hub X</string>
+    <string name="hub_body">Choose the input, the volume and the sound mode of the Platin Surround Hub X from Cehome, at home.</string>
+    <string name="hub_connected">%1$s is connected.</string>
+    <string name="hub_connecting">Connecting to the Hub…</string>
+    <string name="hub_unreachable">The Hub does not answer. At home, check that it is plugged in and on the same Wi‑Fi.</string>
+    <string name="hub_search">Find the Hub</string>
+    <string name="hub_searching">Looking for the Hub on your network…</string>
+    <string name="hub_not_found">No Surround Hub answered. Is your phone on the home Wi‑Fi?</string>
+    <string name="hub_forget">Forget the Hub</string>
+    <string name="hub_limit">Highest volume: %1$d</string>
+    <string name="hub_limit_body">Cehome never sets the Hub louder than this.</string>
+    <string name="hub_source">Input</string>
+    <string name="hub_mode">Sound mode</string>
+    <string name="hub_signal">It receives: %1$s</string>
+    <string name="hub_no_signal">No signal</string>
+    <string name="hub_volume_hint">This is the last volume set from an app. The remote may have changed it since.</string>
+    <string name="hub_locked">The volume of this input is locked at %1$d in Platin Harmony.</string>
+    <string name="hub_unlock">Unlock</string>
+    <string name="hub_silence">Silence</string>
+    <string name="hub_unsilence">Sound back on</string>
+    <string name="hub_rename">Rename this input</string>
+    <string name="hub_rename_body">Leave it empty to use the Hub\'s name (%1$s).</string>
+    <string name="hub_rename_save">Save</string>
+    <string name="hub_off">The Hub is off.</string>
+    <string name="hub_auto">Automatic</string>
+    <string name="hub_direct">Direct</string>
+    <string name="hub_stereo">Stereo</string>
+    <string name="hub_night">Night</string>
 </resources>

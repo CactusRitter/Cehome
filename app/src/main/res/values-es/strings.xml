@@ -179,4 +179,32 @@
         <item quantity="one">%d aparato sin conexión</item>
         <item quantity="other">%d aparatos sin conexión</item>
     </plurals>
+    <string name="hub_title">Surround Hub X</string>
+    <string name="hub_body">Elige la entrada, el volumen y el modo de sonido del Surround Hub X de Platin desde Cehome, en casa.</string>
+    <string name="hub_connected">%1$s está conectado.</string>
+    <string name="hub_connecting">Conectando con el Hub…</string>
+    <string name="hub_unreachable">El Hub no responde. En casa, comprueba que está enchufado y en la misma wifi.</string>
+    <string name="hub_search">Buscar el Hub</string>
+    <string name="hub_searching">Buscando el Hub en tu red…</string>
+    <string name="hub_not_found">No ha respondido ningún Surround Hub. ¿Está el móvil en la wifi de casa?</string>
+    <string name="hub_forget">Olvidar el Hub</string>
+    <string name="hub_limit">Volumen máximo: %1$d</string>
+    <string name="hub_limit_body">Cehome nunca sube el Hub por encima de este valor.</string>
+    <string name="hub_source">Entrada</string>
+    <string name="hub_mode">Modo de sonido</string>
+    <string name="hub_signal">Recibe: %1$s</string>
+    <string name="hub_no_signal">Sin señal</string>
+    <string name="hub_volume_hint">Es el último volumen puesto desde una app. El mando puede haberlo cambiado después.</string>
+    <string name="hub_locked">El volumen de esta entrada está fijado a %1$d en Platin Harmony.</string>
+    <string name="hub_unlock">Desbloquear</string>
+    <string name="hub_silence">Silenciar</string>
+    <string name="hub_unsilence">Volver a activar el sonido</string>
+    <string name="hub_rename">Cambiar el nombre de esta entrada</string>
+    <string name="hub_rename_body">Déjalo vacío para usar el nombre del Hub (%1$s).</string>
+    <string name="hub_rename_save">Guardar</string>
+    <string name="hub_off">El Hub está apagado.</string>
+    <string name="hub_auto">Automático</string>
+    <string name="hub_direct">Directo</string>
+    <string name="hub_stereo">Estéreo</string>
+    <string name="hub_night">Noche</string>
 </resources>
