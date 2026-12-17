@@ -59,4 +59,17 @@ class PlugSafetyTest {
         assertEquals(listOf("p1"), steps.lights.map { it.first })
         assertEquals(1, steps.skipped)
     }
+
+    @Test fun chosenSceneIsTheOnlyOneMarked() {
+        fun res(id: String, json: String) = id to JSONObject(json).put("id", id)
+        val resources = mapOf(
+            res("a", """{"type":"scene","group":{"rid":"room"},"status":{"active":"static"}}"""),
+            res("b", """{"type":"scene","group":{"rid":"room"},"status":{"active":"inactive"}}"""),
+            res("c", """{"type":"scene","group":{"rid":"other"},"status":{"active":"static"}}"""),
+        )
+        markActive(resources, "b")
+        assertEquals("inactive", resources.getValue("a").getJSONObject("status").getString("active"))
+        assertEquals("static", resources.getValue("b").getJSONObject("status").getString("active"))
+        assertEquals("static", resources.getValue("c").getJSONObject("status").getString("active"))
+    }
 }

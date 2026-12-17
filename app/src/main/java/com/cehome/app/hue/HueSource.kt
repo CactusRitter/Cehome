@@ -158,11 +158,18 @@ class HueSource(private val bridge: HueBridge) {
      * plug inside, each light gets its part of the scene at once and the plugs are left as they are.
      */
     suspend fun recallLightsOnly(sceneId: String, plugsAsLights: Set<String> = emptySet()) {
-        val steps = synchronized(resources) { lightSteps(resources[sceneId] ?: return@synchronized null, resources, plugsAsLights) } ?: return recall(sceneId)
-        if (steps.skipped == 0) return recall(sceneId)
-        coroutineScope { steps.lights.map { (id, action) -> async { runCatching { bridge.put("/clip/v2/resource/light/$id", action) }.exceptionOrNull() } }.awaitAll() }
+        val steps = synchronized(resources) { lightSteps(resources[sceneId] ?: return@synchronized null, resources, plugsAsLights) }
+        if (steps == null || steps.skipped == 0) recall(sceneId)
+        else coroutineScope { steps.lights.map { (id, action) -> async { runCatching { bridge.put("/clip/v2/resource/light/$id", action) }.exceptionOrNull() } }.awaitAll() }
             .filterNotNull().firstOrNull()?.let { throw it }
+        markActive(sceneId)
     }
+
+    /**
+     * Marks [sceneId] as the room's scene and the others of its room as not. The bridge does not always say so: it never
+     * does when the scene went light by light (a plug inside), and the scene chosen before used to stay marked.
+     */
+    internal fun markActive(sceneId: String) = synchronized(resources) { markActive(resources, sceneId) }
 
     private suspend fun recall(sceneId: String) = bridge.put("/clip/v2/resource/scene/$sceneId", JSONObject().put("recall", JSONObject().put("action", "active")))
 
@@ -219,6 +226,14 @@ internal class SceneLights(val lights: List<Pair<String, JSONObject>>, val skipp
 /** A plug, or a light that cannot be dimmed: Cehome leaves it out of anything that acts on many lights at once. */
 internal fun isPlug(light: JSONObject): Boolean =
     light.optJSONObject("metadata")?.optString("archetype") == "plug" || light.optJSONObject("dimming") == null
+
+internal fun markActive(resources: Map<String, JSONObject>, sceneId: String) {
+    val group = resources[sceneId]?.optJSONObject("group")?.optString("rid") ?: return
+    resources.values.filter { it.optString("type") == "scene" && it.optJSONObject("group")?.optString("rid") == group }.forEach { scene ->
+        val status = scene.optJSONObject("status") ?: JSONObject().also { scene.put("status", it) }
+        status.put("active", if (scene.optString("id") == sceneId) "static" else "inactive")
+    }
+}
 
 internal fun lightSteps(scene: JSONObject, resources: Map<String, JSONObject>, plugsAsLights: Set<String> = emptySet()): SceneLights {
     var skipped = 0

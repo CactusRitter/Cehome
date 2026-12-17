@@ -1,6 +1,7 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Escenas: al elegir una, la app la marca a ella y desmarca la anterior (antes la anterior se quedaba marcada aunque las luces sí cambiaban).
 - Rutinas con las mismas tarjetas que los aparatos: una manual se ejecuta con su botón ▶; una automática (al llegar, al salir) se activa o desactiva con su botón de encendido; tocar el resto abre sus pasos.
 
 ## 1.0.4 — 2026-12-18

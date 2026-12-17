@@ -306,7 +306,7 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
 
     fun recall(scene: Scene) = send {
         recallScene(scene)
-        if (scene.id.startsWith(CACHED)) refresh()
+        if (scene.id.startsWith(CACHED)) refresh() else _state.update { it.copy(rooms = marked(hue.rooms())) }
     }
 
     /** The bridge's "turn off in…" timer of a light or a room's group (at home only). */
