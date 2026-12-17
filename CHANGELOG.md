@@ -1,7 +1,7 @@
 # Cambios de Cehome
 
 ## Sin publicar
-- Surround Hub X: pantalla propia con volumen, silencio, entrada, modo de sonido (Dolby Music, Dolby Movie, DTS…), encendido y la señal que recibe. Se busca en Ajustes > Conexiones y se abre desde Inicio o desde su tarjeta en Aparatos. Solo en casa. Las entradas pueden llevar tu nombre y hay un volumen máximo (30 al principio). Al final de la pantalla, «Ajustes avanzados»: retardo del sonido y nivel de la entrada, graves, distancia de cada altavoz, volumen máximo del Hub y su barra sobre la imagen.
+- Surround Hub X: pantalla propia con volumen, silencio, entrada, modo de sonido (Dolby Music, Dolby Movie, DTS…), encendido y la señal que recibe. Se busca en Ajustes > Conexiones y se abre desde Inicio o desde su tarjeta en Aparatos. Solo en casa. Las entradas pueden llevar tu nombre y hay un volumen máximo (30 al principio). Al final de la pantalla, «Ajustes avanzados»: retardo del sonido y nivel de la entrada, un dibujo de la sala con los seis altavoces (distancia, nivel, graves del subgrave y tono de prueba de 4 segundos), volumen máximo del Hub y su barra sobre la imagen.
 - Música: la portada del reproductor sigue la forma, el borde y la sombra de cada diseño (en Brutalista y Retro 98 salía con las esquinas cortadas). Las listas miden todas lo mismo, la primera ya no se corta por la izquierda y un botón cambia entre portadas y lista (se recuerda).
 - Los títulos de sección se leen sobre el fondo de Retro 98.
 - Icono nuevo: símbolo centrado y punto coral arriba a la derecha, igual en todas las apps Ce.

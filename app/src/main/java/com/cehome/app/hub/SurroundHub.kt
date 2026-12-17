@@ -7,6 +7,8 @@ import java.net.Socket
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 enum class HubLink { NOT_SET_UP, CONNECTING, CONNECTED, UNREACHABLE }
 
@@ -30,8 +33,10 @@ data class HubState(
     /** As the Hub writes it, such as "Dolby Music (PCM 2.0)". */
     val format: String? = null,
     val volumes: Map<Int, HubMessage.Volume> = emptyMap(),
-    /** The advanced settings read so far, by setting and input, speaker or group (0 for the whole Hub). */
+    /** The advanced settings read so far, by setting and input or speaker (0 for the whole Hub). */
     val settings: Map<Pair<HubSetting, Int>, Int> = emptyMap(),
+    /** The speaker with the test tone on. */
+    val testing: HubSpeaker? = null,
     /** Your own names for the inputs, by the Hub's number. */
     val names: Map<Int, String> = emptyMap(),
     /** The highest volume Cehome sends. */
@@ -81,9 +86,21 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
     }
 
     fun stop() {
-        job?.cancel()
+        val listening = job
         job = null
-        close()
+        val sounding = tone?.takeIf { it.isActive }
+        if (sounding == null) {
+            listening?.cancel()
+            close()
+            return
+        }
+        // The tone is silenced before hanging up.
+        val s = socket
+        scope.launch {
+            withTimeoutOrNull(1_000) { sounding.cancelAndJoin() }
+            listening?.cancel()
+            runCatching { s?.close() }
+        }
     }
 
     /** Looks for the Hub and remembers it; false if none answers. */
@@ -199,8 +216,7 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
     suspend fun readSettings() {
         val source = _state.value.source?.index
         val asks = listOfNotNull(source?.let { HubProtocol.ask(HubSetting.DELAY, it) }, source?.let { HubProtocol.ask(HubSetting.GAIN, it) }) +
-            HubProtocol.BASS_GROUPS.map { HubProtocol.ask(HubSetting.BASS, it) } +
-            HubSpeaker.entries.map { HubProtocol.ask(HubSetting.DISTANCE, it.code) } +
+            HubSpeaker.entries.flatMap { listOf(HubProtocol.ask(HubSetting.DISTANCE, it.code), HubProtocol.ask(HubSetting.LEVEL, it.code)) } +
             listOf(HubProtocol.ask(HubSetting.MAX_VOLUME), HubProtocol.ask(HubSetting.BAR))
         for (ask in asks) {
             send(ask)
@@ -245,8 +261,35 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
         return order(HubProtocol.set(setting, id, v)) { it.setting(setting, id) == v }
     }
 
-    /** More or less bass from every channel at once. */
-    suspend fun setBass(value: Int): Boolean = HubProtocol.BASS_GROUPS.map { set(HubSetting.BASS, it, value) }.all { it }
+    private var tone: Job? = null
+
+    /** The test tone in one speaker, and silence again by itself; asked again while it sounds, it stops. */
+    fun testTone(speaker: HubSpeaker) {
+        val before = tone
+        val again = _state.value.testing == speaker
+        tone = scope.launch {
+            before?.cancelAndJoin()
+            if (again) return@launch
+            try {
+                send(HubProtocol.testTone(speaker, true))
+                _state.update { it.copy(testing = speaker) }
+                delay(TONE_MILLIS)
+            } catch (e: java.io.IOException) {
+                AppLog.i("Hub", "test tone: ${e.message}")
+            } finally {
+                withContext(NonCancellable) {
+                    // Never left sounding: if the connection broke, again when it is back.
+                    for (attempt in 1..10) {
+                        if (runCatching { send(HubProtocol.testTone(speaker, false)) }.isSuccess) break
+                        delay(1_000)
+                    }
+                    _state.update { it.copy(testing = null) }
+                }
+            }
+        }
+    }
+
+    fun stopTone() { tone?.cancel() }
 
     /** Sets the volume of the input in use, never above the limit; an input locked in Platin's app is left alone. */
     suspend fun setVolume(volume: Int): Boolean {
@@ -277,6 +320,7 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
     fun canUnsilence(): Boolean = _state.value.source?.let { it.index in beforeSilence } == true
 
     private companion object {
+        const val TONE_MILLIS = 4_000L
         const val KEY_IP = "ip"
         const val KEY_NAME = "name"
         const val KEY_SOURCE = "source_"

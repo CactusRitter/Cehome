@@ -27,8 +27,8 @@ enum class HubSetting(val range: IntRange) {
     DELAY(0..20),
     /** By input, in dB: 15 is 0 dB. */
     GAIN(5..25),
-    /** What each group of channels ([HubProtocol.BASS_GROUPS]) gives the subwoofer, in half dB: 30 is 0 dB. */
-    BASS(10..50),
+    /** How loud each [HubSpeaker] sounds next to the others, in half dB: 30 is 0 dB. */
+    LEVEL(10..50),
     /** By [HubSpeaker], in steps of 10 cm. */
     DISTANCE(1..100),
     /** The limit kept in the Hub itself (in steps of 5); whether the remote obeys it is untried. */
@@ -45,7 +45,7 @@ sealed interface HubMessage {
     data class Format(val text: String) : HubMessage
     /** The volume kept for an input (the last one written, not always what sounds) and whether the input is locked to it. */
     data class Volume(val source: Int, val locked: Boolean, val value: Int) : HubMessage
-    /** [id] is the input, the speaker or the group of channels; 0 for the settings of the whole Hub. */
+    /** [id] is the input or the speaker; 0 for the settings of the whole Hub. */
     data class Setting(val setting: HubSetting, val id: Int, val value: Int) : HubMessage
 }
 
@@ -57,9 +57,6 @@ sealed interface HubMessage {
 object HubProtocol {
     const val PORT = 50006
     const val MAX_VOLUME = 100
-
-    /** Front, centre, the film effects (LFE) and surround. Never another number: the Hub's own app sends ff by mistake. */
-    val BASS_GROUPS = listOf(1, 2, 3, 5)
 
     private fun frame(vararg payload: Int): ByteArray {
         val size = payload.size + 1
@@ -85,7 +82,7 @@ object HubProtocol {
     fun ask(setting: HubSetting, id: Int = 0) = when (setting) {
         HubSetting.DELAY -> frame(0x02, 0x7d, 0x00, 0x0d, 0x01, id)
         HubSetting.GAIN -> frame(0x02, 0x7d, 0x00, 0x38, 0x01, id)
-        HubSetting.BASS -> frame(0x02, 0x7d, 0x00, 0x3c, 0x01, id)
+        HubSetting.LEVEL -> frame(0x02, 0x7d, 0x00, 0x2c, 0x01, id)
         HubSetting.DISTANCE -> frame(0x02, 0x7f, 0x00, 0x28, 0x01, id)
         HubSetting.MAX_VOLUME -> frame(0x02, 0x8b)
         HubSetting.BAR -> frame(0x02, 0x96)
@@ -96,12 +93,15 @@ object HubProtocol {
         return when (setting) {
             HubSetting.DELAY -> frame(0x02, 0x7f, 0x01, 0x0d, 0x02, id, v)
             HubSetting.GAIN -> frame(0x02, 0x7f, 0x01, 0x38, 0x02, id, v)
-            HubSetting.BASS -> frame(0x02, 0x7f, 0x01, 0x3c, 0x02, id, v)
+            HubSetting.LEVEL -> frame(0x02, 0x7f, 0x01, 0x2c, 0x02, id, v)
             HubSetting.DISTANCE -> frame(0x02, 0x7f, 0x01, 0x28, 0x03, id, 0x00, v)
             HubSetting.MAX_VOLUME -> frame(0x02, 0x8c, v)
             HubSetting.BAR -> frame(0x02, 0x95, v)
         }
     }
+
+    /** The Hub's own test tone in one speaker, at the volume there is. It sounds until it is told to stop. */
+    fun testTone(speaker: HubSpeaker, on: Boolean) = frame(0x02, 0x85, 0x01, speaker.code, if (on) 1 else 0)
 
     /** Understands a frame without its two length bytes; null for everything Cehome does not use. */
     fun parse(body: ByteArray): HubMessage? {
@@ -122,7 +122,7 @@ object HubProtocol {
                 0x3a to 3 -> if (body.size >= 9) HubMessage.Volume(at(6), at(7) == 0, at(8)) else null
                 0x0d to 2 -> HubMessage.Setting(HubSetting.DELAY, at(6), at(7))
                 0x38 to 2 -> HubMessage.Setting(HubSetting.GAIN, at(6), at(7))
-                0x3c to 2 -> HubMessage.Setting(HubSetting.BASS, at(6), at(7))
+                0x2c to 2 -> HubMessage.Setting(HubSetting.LEVEL, at(6), at(7))
                 0x28 to 3 -> if (body.size >= 9) HubMessage.Setting(HubSetting.DISTANCE, at(6), at(7) * 256 + at(8)) else null
                 else -> null
             }
