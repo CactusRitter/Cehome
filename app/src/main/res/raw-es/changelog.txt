@@ -1,3 +1,8 @@
+## 1.0.5
+- Los altavoces y proyectores ya no desaparecen y vuelven: con Cehome abierta, la casa se volvía a leer cada 3 segundos. Arreglado.
+- Al elegir una escena se marca ella y se desmarca la anterior (antes la anterior se quedaba marcada, aunque las luces sí cambiaban).
+- Las rutinas usan las mismas tarjetas que los aparatos: una manual se ejecuta con su botón ▶, una automática (al llegar, al salir) se activa o desactiva con su botón de encendido; toca el resto para ver sus pasos.
+
 ## 1.0.4
 - Tarjetas más pequeñas con un botón de encendido a la derecha en todas partes: el botón enciende o apaga y el resto de la tarjeta abre los controles. Ya no hay que mantener pulsado; los favoritos se añaden con la estrella de la pantalla del aparato.
 - En una sala, «Encender luces» y «Apagar luces» (solo luces, nunca enchufes), y detrás el brillo y las escenas.

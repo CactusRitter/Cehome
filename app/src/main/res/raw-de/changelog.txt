@@ -1,3 +1,8 @@
+## 1.0.5
+- Lautsprecher und Projektoren verschwinden nicht mehr kurz: Mit offenem Cehome wurde das Zuhause alle 3 Sekunden neu gelesen. Behoben.
+- Wenn du eine Szene wählst, wird sie markiert und die vorige nicht mehr (früher blieb die alte markiert, obwohl sich die Lampen änderten).
+- Routinen haben dieselben Karten wie Geräte: Eine manuelle startest du mit ▶, eine automatische (beim Ankommen, beim Gehen) schaltest du mit dem Ein/Aus-Knopf; tippe auf den Rest, um ihre Schritte zu sehen.
+
 ## 1.0.4
 - Kleinere Karten mit einem Ein/Aus-Knopf rechts, überall: Der Knopf schaltet, der Rest der Karte öffnet die Steuerung. Kein langes Drücken mehr; Favoriten fügst du mit dem Stern auf dem Gerätebildschirm hinzu.
 - In einem Raum „Licht an“ und „Licht aus“ (nur Lampen, nie Steckdosen), danach Helligkeit und Szenen.

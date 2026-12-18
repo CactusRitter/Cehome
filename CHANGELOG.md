@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 1.0.5 — 2026-12-18
 - Altavoces y proyectores ya no desaparecen y vuelven: con Cehome abierta, la conexión con el puente Hue se cerraba y se volvía a leer toda la casa cada 3 segundos (lo que se veía en el diagnóstico como «Event stream closed: canceled»). Y si Google Home tarda en dar permiso al arrancar, se quedan los altavoces vistos la última vez.
 - Escenas: al elegir una, la app la marca a ella y desmarca la anterior (antes la anterior se quedaba marcada aunque las luces sí cambiaban).
 - Rutinas con las mismas tarjetas que los aparatos: una manual se ejecuta con su botón ▶; una automática (al llegar, al salir) se activa o desactiva con su botón de encendido; tocar el resto abre sus pasos.
