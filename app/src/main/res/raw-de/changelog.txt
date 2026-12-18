@@ -1,3 +1,11 @@
+## 3.0.0
+- Neu: Datensicherung (Einstellungen > Datensicherung). Speichert in einer .zip-Datei, nach Wahl, die Einstellungen des Surround Hub, die Routinen mit dem Ort des Zuhauses und die App-Einstellungen mit den Favoriten. Hue, Google Home und Spotify sind nicht enthalten: Auf einem anderen Handy verbindest du sie neu.
+- Neu: ein Schalter für den Surround Hub X unter Einstellungen > Verbindungen, standardmäßig aus. Ausgeschaltet sucht Cehome ihn nicht und zeigt nichts davon. Ein Handy, das den Hub schon kannte, behält ihn eingeschaltet.
+- Das Zuhause legst du jetzt unter Einstellungen > Zuhause fest (in den Routinen kann man es nicht mehr aus Versehen drücken): Adresse eintippen oder den Standort zu Hause nutzen; beides verlangt eine Bestätigung.
+- Korrektur: Ein „nicht erlaubt“ von Google Home beim Start versteckt Lautsprecher und Favoriten nicht mehr.
+- Korrektur: Routinen registrieren die Heimüberwachung nicht mehr bei jeder Berührung neu (das wiederholte die „Ankunft“-Meldung).
+- Cehome teilt seine Basis (Menüs, Einstellungen, Datensicherungsbildschirm) mit Cemail, Cenotes und Celander (CeKit).
+
 ## 1.2.0
 - Farbige Lampen: Auf dem Bildschirm der Lampe steht „Farbe" an erster Stelle und öffnet sich zuerst; „Temperatur" ist die zweite Option.
 - Tablet: Die Einstellungen lassen sich mit den Pfeilen an den Seiten (durch Wischen im freien Raum) nach links, in die Mitte oder nach rechts schieben, gleich in allen Ce-Apps; sie bleiben, wo du sie lässt.

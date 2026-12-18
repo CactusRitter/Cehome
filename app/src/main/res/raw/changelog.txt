@@ -1,3 +1,11 @@
+## 3.0.0
+- New: Backup (Settings > Backup). Save to a .zip, as you choose, the Surround Hub settings, the routines with the place of home, and the app settings with favourites. Hue, Google Home and Spotify are not included: connect them again on another phone.
+- New: a switch for the Surround Hub X in Settings > Connections, off by default. Off, Cehome does not look for the Hub and shows nothing of it. A phone that already knew the Hub keeps it on.
+- Home is now set in Settings > Home (it can no longer be pressed by mistake in Routines): type an address, or use the location while at home; both ask for confirmation.
+- Fix: Google Home answering "not allowed" at start-up no longer hides the speakers and the favourites.
+- Fix: routines no longer register the home watch again each time one is touched (it repeated the "arrival" notice).
+- Cehome shares its base (menus, settings, backup screen) with Cemail, Cenotes and Celander (CeKit).
+
 ## 1.2.0
 - Colour lights: on a light's screen, "Colour" comes first and is what opens; "Temperature" is the second option.
 - Tablet: Settings can be moved to the left, centre or right with the arrows at the sides (by swiping in the free space), the same in all Ce apps; they stay where you leave them.

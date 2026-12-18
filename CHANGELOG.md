@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 3.0.0 — 2026-12-18
 - Surround Hub X con interruptor (Ajustes > Conexiones), apagado por defecto: apagado, Cehome no lo busca, no se conecta y no enseña nada de él (ni en Inicio, ni en Aparatos, ni como paso nuevo de una rutina; un paso de Hub que ya exista se queda, y si el Hub está apagado falla sin esperar). Un móvil que ya conocía el Hub lo conserva encendido. Encendido es lo de siempre (buscar, límite, olvidar). El estado viaja en la copia de seguridad.
 - Copia de seguridad (Ajustes > Copia de seguridad), con la pantalla común de CeKit como Cenotes y Celander: guarda en un .zip, a elegir, el Surround Hub (IP, nombre, nombres de entradas y límite de volumen; las curvas del ecualizador viven en el propio Hub), las rutinas con el lugar de casa (no su historial) y los ajustes con los favoritos y los enchufes tratados como luces. No lleva nada de conexiones (puente Hue, Google Home, Spotify): en otro móvil se vuelven a conectar. Al restaurar rutinas se rehacen las alarmas y la vigilancia de casa.
 - Google Home: un «no permitido» al arrancar (el SDK aún despertaba) ya no esconde los altavoces y los favoritos: se esperan unos segundos a que diga que sí antes de creerlo.

@@ -1,3 +1,11 @@
+## 3.0.0
+- Nuevo: Copia de seguridad (Ajustes > Copia de seguridad). Guarda en un .zip, a elegir, los ajustes del Surround Hub, las rutinas con el lugar de casa y los ajustes de la app con los favoritos. Hue, Google Home y Spotify no se incluyen: se vuelven a conectar en otro móvil.
+- Nuevo: un interruptor para el Surround Hub X en Ajustes > Conexiones, apagado por defecto. Apagado, Cehome no lo busca y no enseña nada de él. Un móvil que ya conocía el Hub lo conserva encendido.
+- Casa se marca ahora en Ajustes > Casa (ya no se puede pulsar por error en Rutinas): escribes una dirección o usas la ubicación estando en casa; ambas piden confirmación.
+- Arreglo: un «no permitido» de Google Home al arrancar ya no esconde los altavoces y los favoritos.
+- Arreglo: las rutinas ya no vuelven a registrar la vigilancia de casa cada vez que se toca una (repetía el aviso de «llegada»).
+- Cehome comparte su base (menús, ajustes, pantalla de copia) con Cemail, Cenotes y Celander (CeKit).
+
 ## 1.2.0
 - Luces de color: en la pantalla de la luz, «Color» va primero y es lo que se abre; «Temperatura» queda como segunda opción.
 - Tableta: los Ajustes se pueden llevar a la izquierda, al centro o a la derecha con las flechas de los lados (deslizando en el espacio libre), igual en todas las apps Ce; se quedan donde los dejes.
