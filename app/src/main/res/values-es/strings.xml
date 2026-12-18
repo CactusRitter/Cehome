@@ -502,4 +502,25 @@
     <string name="detail_look_body">En pantallas anchas, cómo se abre un aparato: a un lado, o flotando junto a su tarjeta</string>
     <string name="detail_look_side">Lateral</string>
     <string name="detail_look_floating">Flotante</string>
+    <string name="backup">Copia de seguridad</string>
+    <string name="backup_summary">Hub, rutinas y ajustes en un archivo .zip</string>
+    <string name="backup_create">Crear copia</string>
+    <string name="backup_import">Importar</string>
+    <string name="backup_working">Un momento…</string>
+    <string name="backup_create_title">¿Qué quieres guardar?</string>
+    <string name="backup_create_confirm">Crear</string>
+    <string name="backup_restore_title">¿Qué quieres restaurar?</string>
+    <string name="backup_restore_confirm">Restaurar</string>
+    <string name="backup_hub">Surround Hub</string>
+    <string name="backup_routines">Rutinas y casa</string>
+    <string name="backup_settings">Ajustes y favoritos</string>
+    <string name="backup_not_cehome">Ese archivo no es una copia de Cehome.</string>
+    <string name="backup_too_new">Esa copia es de una versión más nueva de Cehome. Actualiza la app para abrirla.</string>
+    <string name="backup_failed">No se pudo completar: %1$s</string>
+    <string name="backup_file">Cehome-copia-%1$s.zip</string>
+    <string name="backup_exported">Copia guardada.</string>
+    <string name="backup_imported_hub">Hub restaurado.</string>
+    <string name="backup_imported_routines">Rutinas restauradas: %1$d.</string>
+    <string name="backup_imported_settings">Ajustes restaurados.</string>
+    <string name="backup_reconnect">Si es otro móvil, vuelve a conectar Hue, Google Home y Spotify.</string>
 </resources>

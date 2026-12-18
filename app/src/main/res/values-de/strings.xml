@@ -500,4 +500,25 @@
     <string name="detail_look_body">Auf breiten Bildschirmen, wie sich ein Gerät öffnet: seitlich oder schwebend neben seiner Karte</string>
     <string name="detail_look_side">Seitlich</string>
     <string name="detail_look_floating">Schwebend</string>
+    <string name="backup">Datensicherung</string>
+    <string name="backup_summary">Hub, Routinen und Einstellungen in einer .zip-Datei</string>
+    <string name="backup_create">Sicherung erstellen</string>
+    <string name="backup_import">Importieren</string>
+    <string name="backup_working">Einen Moment…</string>
+    <string name="backup_create_title">Was möchtest du sichern?</string>
+    <string name="backup_create_confirm">Erstellen</string>
+    <string name="backup_restore_title">Was möchtest du wiederherstellen?</string>
+    <string name="backup_restore_confirm">Wiederherstellen</string>
+    <string name="backup_hub">Surround Hub</string>
+    <string name="backup_routines">Routinen und Zuhause</string>
+    <string name="backup_settings">Einstellungen und Favoriten</string>
+    <string name="backup_not_cehome">Diese Datei ist keine Cehome-Sicherung.</string>
+    <string name="backup_too_new">Diese Sicherung stammt von einer neueren Cehome-Version. Aktualisiere die App, um sie zu öffnen.</string>
+    <string name="backup_failed">Nicht abgeschlossen: %1$s</string>
+    <string name="backup_file">Cehome-Sicherung-%1$s.zip</string>
+    <string name="backup_exported">Sicherung gespeichert.</string>
+    <string name="backup_imported_hub">Hub wiederhergestellt.</string>
+    <string name="backup_imported_routines">Routinen wiederhergestellt: %1$d.</string>
+    <string name="backup_imported_settings">Einstellungen wiederhergestellt.</string>
+    <string name="backup_reconnect">Auf einem anderen Handy musst du Hue, Google Home und Spotify neu verbinden.</string>
 </resources>

@@ -501,4 +501,25 @@
     <string name="detail_look_body">On a wide screen, how a device opens: at the side, or floating next to its card</string>
     <string name="detail_look_side">Side</string>
     <string name="detail_look_floating">Floating</string>
+    <string name="backup">Backup</string>
+    <string name="backup_summary">Hub, routines and settings in one .zip file</string>
+    <string name="backup_create">Create backup</string>
+    <string name="backup_import">Import</string>
+    <string name="backup_working">One moment…</string>
+    <string name="backup_create_title">What do you want to back up?</string>
+    <string name="backup_create_confirm">Create</string>
+    <string name="backup_restore_title">What do you want to restore?</string>
+    <string name="backup_restore_confirm">Restore</string>
+    <string name="backup_hub">Surround Hub</string>
+    <string name="backup_routines">Routines and home</string>
+    <string name="backup_settings">Settings and favourites</string>
+    <string name="backup_not_cehome">That file is not a Cehome backup.</string>
+    <string name="backup_too_new">That backup comes from a newer Cehome. Update the app to open it.</string>
+    <string name="backup_failed">Could not complete: %1$s</string>
+    <string name="backup_file">Cehome-backup-%1$s.zip</string>
+    <string name="backup_exported">Backup saved.</string>
+    <string name="backup_imported_hub">Hub restored.</string>
+    <string name="backup_imported_routines">Routines restored: %1$d.</string>
+    <string name="backup_imported_settings">Settings restored.</string>
+    <string name="backup_reconnect">Connect Hue, Google Home and Spotify again if this is another phone.</string>
 </resources>

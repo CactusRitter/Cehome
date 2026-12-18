@@ -58,6 +58,15 @@ import com.ce.kit.ui.theme.Skin
 import com.ce.kit.ui.theme.ThemeMode
 import com.ce.kit.ui.theme.ThemeStyle
 import com.ce.kit.ui.PlaceIcon
+import com.ce.kit.ui.BackupIcon
+import com.ce.kit.ui.settings.BackupController
+import com.ce.kit.ui.settings.BackupDialogs
+import com.ce.kit.ui.settings.BackupOps
+import com.ce.kit.ui.settings.BackupPage
+import com.ce.kit.ui.settings.BackupSection
+import com.ce.kit.ui.settings.BackupTexts
+import com.ce.kit.ui.settings.rememberBackupController
+import com.cehome.app.data.Backup
 import com.cehome.app.BuildConfig
 import com.cehome.app.R
 import com.cehome.app.data.AppSettings
@@ -74,6 +83,7 @@ private object SettingsRoute {
     const val DIAGNOSTICS = "diagnostics"
     const val PLUGS = "plugs"
     const val HOME = "home"
+    const val BACKUP = "backup"
 
     fun parent(route: String): String? = if (route == MAIN) null else MAIN
     fun depth(route: String): Int = if (route == MAIN) 0 else 1
@@ -90,10 +100,12 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository, app: com.ceh
         SettingsRoute.DIAGNOSTICS -> stringResource(R.string.settings_section_diagnostics)
         SettingsRoute.PLUGS -> stringResource(R.string.settings_plugs)
         SettingsRoute.HOME -> stringResource(R.string.settings_home)
+        SettingsRoute.BACKUP -> stringResource(R.string.backup)
         else -> stringResource(R.string.settings)
     }
     // The plug waiting for "Treat as a light" to be confirmed: its dialog covers the whole screen, above the page.
     var asking by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val backupUi = rememberBackupUi(app)
     // The frame (pill, page transition, scroll, dock on wide screens) is the kit's, the same in every Ce app.
     com.ce.kit.ui.settings.SettingsShell(
         route = route, title = title, depth = SettingsRoute::depth, onBack = goBack,
@@ -109,6 +121,7 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository, app: com.ceh
                 onDismiss = { asking = null },
                 destructive = true,
             )
+            BackupDialogs(backupUi)
         },
     ) { target ->
         when (target) {
@@ -119,6 +132,7 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository, app: com.ceh
             SettingsRoute.DIAGNOSTICS -> com.ce.kit.ui.update.DiagnosticsPage()
             SettingsRoute.PLUGS -> PlugsPage(app, settings) { asking = it }
             SettingsRoute.HOME -> HomePage(app)
+            SettingsRoute.BACKUP -> BackupPage(backupUi)
         }
     }
 }
@@ -129,6 +143,7 @@ private fun MainPage(onRoute: (String) -> Unit) {
         Triple(stringResource(R.string.connections), stringResource(R.string.connections_body), SettingsRoute.CONNECTIONS to LinkIcon),
         Triple(stringResource(R.string.settings_plugs), stringResource(R.string.settings_plugs_body), SettingsRoute.PLUGS to PlugIcon),
         Triple(stringResource(R.string.settings_home), stringResource(R.string.settings_home_body), SettingsRoute.HOME to PlaceIcon),
+        Triple(stringResource(R.string.backup), stringResource(R.string.backup_summary), SettingsRoute.BACKUP to BackupIcon),
         Triple(stringResource(R.string.appearance), stringResource(R.string.settings_row_appearance_body), SettingsRoute.APPEARANCE to PaletteIcon),
         Triple(stringResource(R.string.settings_section_updates), stringResource(com.ce.kit.R.string.settings_version, BuildConfig.VERSION_NAME), SettingsRoute.UPDATES to DownloadIcon),
         Triple(stringResource(R.string.settings_section_diagnostics), stringResource(R.string.settings_row_diagnostics_body), SettingsRoute.DIAGNOSTICS to Icons.Filled.Info),
@@ -205,4 +220,65 @@ private fun AppearancePage(settings: AppSettings, repo: SettingsRepository) {
             onRight = !settings.detailOnLeft,
         ) { right -> repo.setDetailOnLeft(!right) }
     })
+}
+
+// --- Backup ---
+
+// The page, the dialogs and the controller are common (CeKit ui/settings/BackupUi.kt); here only what is Cehome's.
+
+private const val HUB = "hub"
+private const val ROUTINES = "routines"
+private const val SETTINGS = "settings"
+
+private val backupSections = listOf(
+    BackupSection(HUB, R.string.backup_hub),
+    BackupSection(ROUTINES, R.string.backup_routines),
+    BackupSection(SETTINGS, R.string.backup_settings),
+)
+
+private val backupTexts = BackupTexts(
+    title = R.string.backup,
+    summary = R.string.backup_summary,
+    create = R.string.backup_create,
+    import = R.string.backup_import,
+    working = R.string.backup_working,
+    createTitle = R.string.backup_create_title,
+    createConfirm = R.string.backup_create_confirm,
+    restoreTitle = R.string.backup_restore_title,
+    restoreConfirm = R.string.backup_restore_confirm,
+    notThisApp = R.string.backup_not_cehome,
+    tooNew = R.string.backup_too_new,
+    failed = R.string.backup_failed,
+)
+
+private class CehomeBackupOps(private val backup: Backup, private val resources: android.content.res.Resources) : BackupOps {
+    override suspend fun inspect(uri: android.net.Uri): Set<String> {
+        val c = backup.inspect(uri)
+        return setOfNotNull(HUB.takeIf { c.hub }, ROUTINES.takeIf { c.routines }, SETTINGS.takeIf { c.settings })
+    }
+
+    override suspend fun export(uri: android.net.Uri, chosen: Set<String>): String {
+        backup.export(uri, HUB in chosen, ROUTINES in chosen, SETTINGS in chosen)
+        return resources.getString(R.string.backup_exported)
+    }
+
+    override suspend fun import(uri: android.net.Uri, chosen: Set<String>): String {
+        val r = backup.import(uri, HUB in chosen, ROUTINES in chosen, SETTINGS in chosen)
+        return listOfNotNull(
+            if (r.hub) resources.getString(R.string.backup_imported_hub) else null,
+            r.routines?.let { resources.getString(R.string.backup_imported_routines, it) },
+            if (r.settings) resources.getString(R.string.backup_imported_settings) else null,
+            resources.getString(R.string.backup_reconnect),
+        ).joinToString(" ")
+    }
+
+    override fun fileName(chosen: Set<String>, date: String): String = resources.getString(R.string.backup_file, date)
+}
+
+@Composable
+private fun rememberBackupUi(app: com.cehome.app.CehomeApp): BackupController {
+    val resources = androidx.compose.ui.platform.LocalResources.current
+    val ops = remember(app) { CehomeBackupOps(Backup(app), resources) }
+    // The app's scope: a restore that changes the routines and the hub goes on if the screen is recreated meanwhile.
+    return rememberBackupController(ops, backupSections, backupTexts, app.appScope)
 }

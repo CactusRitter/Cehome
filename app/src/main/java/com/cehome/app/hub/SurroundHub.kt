@@ -72,14 +72,14 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
     private val prefs = context.getSharedPreferences("surround_hub", Context.MODE_PRIVATE)
     private val finder = HubFinder(context)
 
-    private val _state = MutableStateFlow(
-        HubState(
-            link = if (ip == null) HubLink.NOT_SET_UP else HubLink.CONNECTING,
-            name = prefs.getString(KEY_NAME, "").orEmpty(),
-            names = prefs.all.filterKeys { it.startsWith(KEY_SOURCE) }.mapNotNull { (k, v) -> k.removePrefix(KEY_SOURCE).toIntOrNull()?.let { it to v.toString() } }.toMap(),
-            limit = prefs.getInt(KEY_LIMIT, HubState.DEFAULT_LIMIT),
-        ),
+    private fun savedState() = HubState(
+        link = if (ip == null) HubLink.NOT_SET_UP else HubLink.CONNECTING,
+        name = prefs.getString(KEY_NAME, "").orEmpty(),
+        names = prefs.all.filterKeys { it.startsWith(KEY_SOURCE) }.mapNotNull { (k, v) -> k.removePrefix(KEY_SOURCE).toIntOrNull()?.let { it to v.toString() } }.toMap(),
+        limit = prefs.getInt(KEY_LIMIT, HubState.DEFAULT_LIMIT),
     )
+
+    private val _state = MutableStateFlow(savedState())
     val state: StateFlow<HubState> = _state.asStateFlow()
 
     val ip: String? get() = prefs.getString(KEY_IP, null)
@@ -122,6 +122,18 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
         remember(hub)
         start()
         return true
+    }
+
+    /** For a backup: what Cehome keeps about the Hub (where it is, its name, the names of its inputs, the volume limit). The curves live in the Hub itself. */
+    fun exportValues(): org.json.JSONObject = com.ce.kit.backup.PrefsBackup.export(prefs)
+
+    /** Brings back what a backup kept about the Hub, in place of what is here, and connects again if it can. */
+    fun restoreValues(values: org.json.JSONObject) {
+        stop()
+        prefs.edit().clear().apply()
+        com.ce.kit.backup.PrefsBackup.import(prefs, values)
+        _state.value = savedState()
+        start()
     }
 
     fun forget() {

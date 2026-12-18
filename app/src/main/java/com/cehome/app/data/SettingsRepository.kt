@@ -89,6 +89,12 @@ class SettingsRepository(context: Context) {
     /** The settings as typed JSON; keys that look like secrets are never included. */
     fun exportValues(): org.json.JSONObject = PrefsBackup.export(prefs)
 
+    /** Puts the settings of a backup over these (keys it lacks stay) and tells whoever is watching. */
+    fun importValues(values: org.json.JSONObject) {
+        PrefsBackup.import(prefs, values)
+        _state.value = read()
+    }
+
     companion object {
         private const val KEY_ACCENT = "accent"
         private const val KEY_HUE = "accent_hue"

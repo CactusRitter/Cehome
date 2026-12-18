@@ -172,6 +172,26 @@ class RoutineStore(context: Context) {
         get() = if (prefs.contains(KEY_PRESENCE)) prefs.getBoolean(KEY_PRESENCE, false) else null
         set(value) { prefs.edit().apply { if (value == null) remove(KEY_PRESENCE) else putBoolean(KEY_PRESENCE, value) }.apply() }
 
+    /** For a backup: the routines and the place of home (not the history nor where the phone was last seen). */
+    fun exportJson(): JSONObject = JSONObject()
+        .put("routines", JSONArray(_routines.value.map(RoutineJson::toJson)))
+        .put("place", prefs.getString(KEY_PLACE, null)?.let { runCatching { JSONObject(it) }.getOrNull() })
+
+    /**
+     * Brings back the routines (and home) of a backup, replacing the ones here. Routines that cannot be read are left
+     * out; returns how many came back. The caller then runs RoutineRunner.sync so alarms and the fence follow.
+     */
+    @Synchronized
+    fun restore(json: JSONObject): Int {
+        val list = json.optJSONArray("routines").objects().mapNotNull { o -> runCatching { RoutineJson.fromJson(o, arriveName, leaveName) }.getOrNull() }
+        write(list)
+        // The history of routines that are no longer here goes too.
+        writeHistory(_history.value.filterKeys { id -> list.any { it.id == id } })
+        val place = json.optJSONObject("place")
+        setPlace(place?.let { runCatching { HomePlace(it.getDouble("lat"), it.getDouble("lng"), it.optDouble("r", 150.0).toFloat(), it.optString("addr", "")) }.getOrNull() })
+        return list.size
+    }
+
     private fun readPlace(): HomePlace? = prefs.getString(KEY_PLACE, null)?.let {
         runCatching { JSONObject(it).let { o -> HomePlace(o.getDouble("lat"), o.getDouble("lng"), o.optDouble("r", 150.0).toFloat(), o.optString("addr", "")) } }.getOrNull()
     }
