@@ -180,7 +180,7 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
                             Tab.HOME -> StartTab(app, state, padding, onDevices = { tab = Tab.DEVICES }, onMusic = { tab = Tab.MUSIC }, onSettings = onConnections)
                             Tab.DEVICES -> DevicesTab(home, state, padding)
                             Tab.MUSIC -> MusicTab(app, padding, onConnections)
-                            Tab.ROUTINES -> RoutinesTab(app, padding, openRoutine) { openRoutine = it }
+                            Tab.ROUTINES -> RoutinesTab(app, padding) { openRoutine = it }
                         }
                     }
                     }
@@ -202,6 +202,7 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
                 if (key == HUB_KEY || isHub) HubScreen(app) { detail.value = null }
                 else DetailScreen(app, key) { detail.value = null }
             }
+            openRoutine?.let { id -> RoutineEditor(app, id, onBack = { openRoutine = null }, onOpen = { openRoutine = it }) }
             sheet.value?.invoke()
         }
         }

@@ -1,45 +1,121 @@
 package com.cehome.app.routines
 
 import android.content.Context
+import com.cehome.app.R
+import com.cehome.app.home.LightColor
+import com.cehome.app.hub.HubMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 
-enum class Trigger { ARRIVE, LEAVE, MANUAL }
+/** Monday (1) to Sunday (7), as java.time's DayOfWeek. */
+val ALL_DAYS: Set<Int> = (1..7).toSet()
 
-/** One step of a routine. Rooms and scenes are kept by name: the same in the Hue Bridge and in Google Home. */
-sealed interface Action {
-    data object AllOff : Action
-    data class RoomOn(val room: String, val scene: String? = null) : Action
-    data class RoomOff(val room: String) : Action
-    /** Play a Spotify playlist (or album) on a speaker. */
-    data class Music(val uri: String, val title: String, val device: String) : Action
-    data object MusicPause : Action
+/** A time of the day: on the clock ([Clock.minutes] since midnight) or sunrise/sunset moved by [Sun.offset] minutes. */
+sealed interface TimeOfDay {
+    data class Clock(val minutes: Int) : TimeOfDay
+    data class Sun(val rise: Boolean, val offset: Int = 0) : TimeOfDay
 }
 
 /**
- * The automatic routines ([Trigger.ARRIVE], [Trigger.LEAVE]) exist once each and use the trigger as [id]; the manual ones
- * are made by the user, have a [name] and run only when tapped.
+ * A light, a plug or a whole room, kept by name (the same in the Hue Bridge and in Google Home). [name] null is the
+ * room: its lamps, never its plugs.
  */
+data class DeviceRef(val room: String, val name: String? = null)
+
+/** What starts a routine by itself. A routine without any runs only by hand. */
+sealed interface Starter {
+    /** At a time on some days of the week, or once on [date] (yyyy-MM-dd). */
+    data class At(val time: TimeOfDay, val days: Set<Int> = ALL_DAYS, val date: String? = null) : Starter
+    data object Arrive : Starter
+    data object Leave : Starter
+    /** A light or a plug is switched on or off (seen while Cehome runs). */
+    data class Changes(val device: DeviceRef, val on: Boolean) : Starter
+}
+
+enum class DeviceState { ON, OFF, ABOVE, BELOW }
+
+/** What must be true for a started routine to go on. */
+sealed interface Condition {
+    data class Between(val from: TimeOfDay, val to: TimeOfDay) : Condition
+    data class Daylight(val day: Boolean) : Condition
+    data class Days(val days: Set<Int>) : Condition
+    /** From one day of the year to another, as MMdd (1224 → 0106 crosses the new year). */
+    data class Dates(val from: Int, val to: Int) : Condition
+    data class Presence(val home: Boolean) : Condition
+    /** [level] is a percentage, for [DeviceState.ABOVE] and [DeviceState.BELOW]. */
+    data class DeviceIs(val device: DeviceRef, val state: DeviceState, val level: Int = 50) : Condition
+}
+
+enum class LightMode { ON, OFF, ADJUST }
+
+/** One step of a routine. */
+sealed interface Step {
+    /**
+     * Lights and rooms. [level] (1..100) and [color] null leave them as they were; [ADJUST][LightMode.ADJUST] changes only
+     * the ones already on. [fade] seconds (through the bridge) and [offAfter] minutes. Plugs are never reached from here.
+     */
+    data class Lights(
+        val targets: List<DeviceRef>,
+        val mode: LightMode = LightMode.ON,
+        val level: Int? = null,
+        val color: LightColor? = null,
+        val fade: Int = 0,
+        val offAfter: Int? = null,
+    ) : Step
+    data class Scene(val room: String, val scene: String) : Step
+    /** Every light of the house, never a plug. */
+    data object AllOff : Step
+    /** A plug, only ever switched by a step of its own. */
+    data class Plug(val device: DeviceRef, val on: Boolean) : Step
+    data class Wait(val seconds: Int) : Step
+    data class Music(val uri: String, val title: String, val device: String) : Step
+    data object MusicPause : Step
+    data class MusicVolume(val percent: Int) : Step
+    /** A speaker, a TV or a projector of Google Home: on or off, volume (0..100); null leaves it. */
+    data class Media(val name: String, val on: Boolean? = null, val volume: Int? = null) : Step
+    /** The Surround Hub X at home. [source] is the input's number, [sourceName] how it was called then. */
+    data class Hub(val on: Boolean? = null, val source: Int? = null, val sourceName: String = "", val mode: HubMode? = null, val volume: Int? = null) : Step
+    data class Notify(val text: String) : Step
+    data class Run(val id: String, val name: String) : Step
+}
+
 data class Routine(
-    val trigger: Trigger,
-    val enabled: Boolean = false,
-    val actions: List<Action> = emptyList(),
-    val id: String = trigger.name,
-    val name: String = "",
-)
+    val id: String,
+    val name: String,
+    val starters: List<Starter> = emptyList(),
+    val conditions: List<Condition> = emptyList(),
+    /** True: one condition is enough; false: all of them. */
+    val anyCondition: Boolean = false,
+    val steps: List<Step> = emptyList(),
+    val enabled: Boolean = true,
+    /** A notification each time it runs (there is always one when it fails while starting by itself). */
+    val notify: Boolean = false,
+    /** Minutes after a run in which it does not start by itself again. */
+    val quiet: Int = 0,
+) {
+    val manual: Boolean get() = starters.isEmpty()
+}
+
+/** One run, for the routine's history. [failed] says which step stopped it. */
+data class RunRecord(val at: Long, val ok: Boolean, val failed: String? = null)
 
 /** Where home is (the centre of the circle the phone enters and leaves) and how big the circle is, in metres. */
 data class HomePlace(val latitude: Double, val longitude: Double, val radius: Float = 150f)
 
-/** The routines (arriving home, leaving home and the user's own) and the place of home, kept in SharedPreferences as JSON. */
+/** The routines, their history and the place of home, kept in SharedPreferences as JSON. */
 class RoutineStore(context: Context) {
     private val prefs = context.getSharedPreferences("routines", Context.MODE_PRIVATE)
+    private val arriveName = context.getString(R.string.routine_arrive)
+    private val leaveName = context.getString(R.string.routine_leave)
 
     private val _routines = MutableStateFlow(readRoutines())
     val routines: StateFlow<List<Routine>> = _routines.asStateFlow()
+
+    private val _history = MutableStateFlow(readHistory())
+    val history: StateFlow<Map<String, List<RunRecord>>> = _history.asStateFlow()
 
     private val _place = MutableStateFlow(readPlace())
     val place: StateFlow<HomePlace?> = _place.asStateFlow()
@@ -47,17 +123,41 @@ class RoutineStore(context: Context) {
     fun routine(id: String): Routine? = _routines.value.firstOrNull { it.id == id }
 
     /** Changes a routine, or adds it at the end if it is new. */
+    @Synchronized
     fun save(routine: Routine) {
         val old = _routines.value
         write(if (old.any { it.id == routine.id }) old.map { if (it.id == routine.id) routine else it } else old + routine)
     }
 
-    fun delete(id: String) = write(_routines.value.filterNot { it.id == id && it.trigger == Trigger.MANUAL })
+    @Synchronized
+    fun delete(id: String) {
+        write(_routines.value.filterNot { it.id == id })
+        writeHistory(_history.value - id)
+    }
 
     private fun write(list: List<Routine>) {
-        prefs.edit().putString(KEY_ROUTINES, JSONArray(list.map(::toJson)).toString()).apply()
+        prefs.edit().putString(KEY_ROUTINES, JSONArray(list.map(RoutineJson::toJson)).toString()).apply()
         _routines.value = list
     }
+
+    @Synchronized
+    fun record(id: String, run: RunRecord) = writeHistory(_history.value + (id to (listOf(run) + _history.value[id].orEmpty()).take(HISTORY)))
+
+    fun lastRun(id: String): Long? = _history.value[id]?.firstOrNull()?.at
+
+    private fun writeHistory(map: Map<String, List<RunRecord>>) {
+        val o = JSONObject()
+        map.forEach { (id, runs) -> o.put(id, JSONArray(runs.map { JSONObject().put("at", it.at).put("ok", it.ok).put("failed", it.failed) })) }
+        prefs.edit().putString(KEY_HISTORY, o.toString()).apply()
+        _history.value = map
+    }
+
+    private fun readHistory(): Map<String, List<RunRecord>> = runCatching {
+        val o = JSONObject(prefs.getString(KEY_HISTORY, "{}")!!)
+        o.keys().asSequence().toList().associateWith { id ->
+            o.getJSONArray(id).objects().map { RunRecord(it.getLong("at"), it.getBoolean("ok"), it.optString("failed").takeIf { s -> s.isNotEmpty() && s != "null" }) }
+        }
+    }.getOrDefault(emptyMap())
 
     fun setPlace(place: HomePlace?) {
         prefs.edit().apply {
@@ -67,51 +167,36 @@ class RoutineStore(context: Context) {
         _place.value = place
     }
 
+    /** Whether the phone was last seen inside the circle around home (null: never seen). */
+    var presence: Boolean?
+        get() = if (prefs.contains(KEY_PRESENCE)) prefs.getBoolean(KEY_PRESENCE, false) else null
+        set(value) { prefs.edit().apply { if (value == null) remove(KEY_PRESENCE) else putBoolean(KEY_PRESENCE, value) }.apply() }
+
     private fun readPlace(): HomePlace? = prefs.getString(KEY_PLACE, null)?.let {
         runCatching { JSONObject(it).let { o -> HomePlace(o.getDouble("lat"), o.getDouble("lng"), o.optDouble("r", 150.0).toFloat()) } }.getOrNull()
     }
 
     private fun readRoutines(): List<Routine> {
         val saved = runCatching { JSONArray(prefs.getString(KEY_ROUTINES, "[]")) }.getOrDefault(JSONArray())
-        val parsed = (0 until saved.length()).mapNotNull { i -> runCatching { fromJson(saved.getJSONObject(i)) }.getOrNull() }
-        val automatic = listOf(Trigger.ARRIVE, Trigger.LEAVE).map { t -> parsed.firstOrNull { it.trigger == t } ?: Routine(t) }
-        return automatic + parsed.filter { it.trigger == Trigger.MANUAL }
-    }
-
-    private fun toJson(r: Routine) = JSONObject()
-        .put("trigger", r.trigger.name)
-        .put("id", r.id)
-        .put("name", r.name)
-        .put("enabled", r.enabled)
-        .put("actions", JSONArray(r.actions.map { a ->
-            when (a) {
-                Action.AllOff -> JSONObject().put("type", "all_off")
-                is Action.RoomOn -> JSONObject().put("type", "room_on").put("room", a.room).put("scene", a.scene)
-                is Action.RoomOff -> JSONObject().put("type", "room_off").put("room", a.room)
-                is Action.Music -> JSONObject().put("type", "music").put("uri", a.uri).put("title", a.title).put("device", a.device)
-                Action.MusicPause -> JSONObject().put("type", "music_pause")
-            }
-        }))
-
-    private fun fromJson(o: JSONObject): Routine {
-        val list = o.optJSONArray("actions") ?: JSONArray()
-        val actions = (0 until list.length()).mapNotNull { i ->
-            val a = list.getJSONObject(i)
-            when (a.optString("type")) {
-                "all_off" -> Action.AllOff
-                "room_on" -> Action.RoomOn(a.getString("room"), a.optString("scene").takeIf { it.isNotEmpty() && it != "null" })
-                "room_off" -> Action.RoomOff(a.getString("room"))
-                "music" -> Action.Music(a.getString("uri"), a.optString("title"), a.optString("device"))
-                "music_pause" -> Action.MusicPause
-                else -> null
-            }
+        val list = saved.objects().mapNotNull { o -> runCatching { RoutineJson.fromJson(o, arriveName, leaveName) }.getOrNull() }
+        // Before 1.1 "arriving home" and "leaving home" always existed, even empty: the empty ones are not carried over.
+        if (saved.objects().any { it.has("trigger") }) {
+            val kept = list.filterNot { it.steps.isEmpty() && !it.manual }
+            prefs.edit().putString(KEY_ROUTINES_OLD, saved.toString()).putString(KEY_ROUTINES, JSONArray(kept.map(RoutineJson::toJson)).toString()).apply()
+            return kept
         }
-        val trigger = Trigger.valueOf(o.getString("trigger"))
-        return Routine(trigger, o.optBoolean("enabled"), actions, o.optString("id").ifEmpty { trigger.name }, o.optString("name"))
+        return list
     }
 
     companion object {
         private const val KEY_ROUTINES = "routines"
+        /** The routines as they were before 1.1, kept once in case the conversion lost something. */
+        private const val KEY_ROUTINES_OLD = "routines_v1"
+        private const val KEY_HISTORY = "history"
         private const val KEY_PLACE = "home_place"
+        private const val KEY_PRESENCE = "presence"
+        const val HISTORY = 10
     }
 }
+
+internal fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }

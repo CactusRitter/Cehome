@@ -5,7 +5,6 @@ import com.ce.kit.log.AppLog
 import com.cehome.app.CehomeApp
 import com.cehome.app.home.HomeState
 import com.cehome.app.routines.RoutineRunner
-import com.cehome.app.routines.Trigger
 import com.cehome.app.ui.devices
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.json.JSONArray
@@ -79,7 +78,7 @@ object Shortcuts {
         val ok = runCatching {
             when {
                 key == ALL_OFF -> app.home.loadLights().rooms.filter { it.anyOn }.forEach { app.home.switchRoomNow(it, false) }
-                key.startsWith(ROUTINE) -> check(RoutineRunner.run(context, key.removePrefix(ROUTINE), waitForHome = false))
+                key.startsWith(ROUTINE) -> check(RoutineRunner.run(context, key.removePrefix(ROUTINE)))
                 else -> {
                     val state = if (key.startsWith("m:")) app.home.loadNow() else app.home.loadLights()
                     val device = state.devices().firstOrNull { it.stable == key } ?: error("not found: $key")
@@ -100,6 +99,6 @@ object Shortcuts {
 
     /** The manual routines, offered in the widget. */
     fun routines(context: Context): List<Shortcut> = (context.applicationContext as CehomeApp).routines.routines.value
-        .filter { it.trigger == Trigger.MANUAL && it.actions.isNotEmpty() }
+        .filter { it.manual && it.steps.isNotEmpty() }
         .map { Shortcut(ROUTINE + it.id, it.name, false) }
 }

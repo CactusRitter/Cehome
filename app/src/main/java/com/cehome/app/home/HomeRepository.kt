@@ -334,6 +334,27 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
     suspend fun switchLight(light: Light, on: Boolean) =
         if (light.source == Source.HUE) hue.setLight(light.id, on) else google.setOn(light.id, on)
 
+    /**
+     * A routine's light step, all lights at once: [on] true or false switches them, null changes only those already on.
+     * Brightness and colour go only to lights that can show them; the fade only through the bridge.
+     */
+    suspend fun applyLights(lights: List<Light>, on: Boolean?, level: Float?, color: LightColor?, fadeMs: Int) =
+        eachOf(lights.filter { it.reachable && (on != null || it.on) }) { light ->
+            val dim = level?.takeIf { light.level != null }
+            val shade = color?.takeIf { light.colors || (light.whites && it is LightColor.White) }
+            if (light.source == Source.HUE) hue.apply(light.id, on, dim, shade, fadeMs)
+            else when {
+                on == false -> google.setOn(light.id, false)
+                else -> {
+                    if (dim != null) google.setLevel(light.id, dim) else if (on == true) google.setOn(light.id, true)
+                    if (shade != null) google.setColor(light.id, shade)
+                }
+            }
+        }
+
+    /** The volume of a speaker, a TV or a projector, waited for (0..1). */
+    suspend fun setVolumeNow(media: Media, volume: Float) = google.setVolume(media.id, volume)
+
     // --- For the widget and the tiles: wait for the order, then show it (nobody else reads the house with Cehome closed) ---
 
     suspend fun switchRoomNow(room: Room, on: Boolean) {

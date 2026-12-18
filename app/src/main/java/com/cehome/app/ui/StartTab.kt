@@ -124,7 +124,7 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
         if (settings.favorites.isEmpty() && state.rooms.isNotEmpty()) item(key = "favHint", span = { GridItemSpan(maxLineSpan) }) {
             Text(stringResource(R.string.favorites_hint), Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall, color = onBackdrop(MaterialTheme.colorScheme.onSurfaceVariant))
         }
-        val runnable = routines.filter { it.actions.isNotEmpty() }
+        val runnable = routines.filter { it.manual && it.steps.isNotEmpty() }
         if (runnable.isNotEmpty()) item(key = "routTitle", span = { GridItemSpan(maxLineSpan) }) { BackdropTitle(stringResource(R.string.tab_routines)) }
         // The routines as small buttons in a row that wraps: a tap runs one, its label says how it went.
         if (runnable.isNotEmpty()) item(key = "routines", span = { GridItemSpan(maxLineSpan) }) {
@@ -132,7 +132,7 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
                 runnable.forEach { routine ->
                     val status = ran?.takeIf { it.first == routine.id }
                     val label = when {
-                        status == null -> routineName(routine)
+                        status == null -> routine.name
                         status.second == null -> stringResource(R.string.routines_running)
                         status.second == true -> stringResource(R.string.routine_done)
                         else -> stringResource(R.string.routine_incomplete)
@@ -141,7 +141,7 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
                         if (ran == null) {
                             ran = routine.id to null
                             scope.launch {
-                                ran = routine.id to RoutineRunner.run(context, routine.id, waitForHome = false)
+                                ran = routine.id to RoutineRunner.run(context, routine.id)
                                 delay(3_000)
                                 ran = null
                             }

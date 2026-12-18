@@ -1,6 +1,12 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Rutinas nuevas, como las de Google Home y SmartThings: tocar una abre su pantalla con «Cuándo», «Solo si» y «Entonces», además de activada, avisarme, historial, Probar, Duplicar y Borrar. Los cambios se guardan al momento.
+- Cuándo: solo a mano, a una hora (días de la semana o un día), al amanecer o al atardecer (con minutos antes o después), al llegar o al salir de casa, o cuando una luz o un enchufe se enciende o se apaga (con Cehome en marcha). También «no repetir durante». Las horas van con alarmas exactas y funcionan con la app cerrada.
+- Solo si: entre dos horas (también del atardecer al amanecer), de día o de noche, días de la semana, entre dos fechas, en casa o fuera, o el estado de una luz, una sala o un enchufe. Se elige si tienen que cumplirse todas o basta con una.
+- Pasos, en el orden que se arrastren: luces y salas (varias a la vez, con brillo y color o «como estaban», encendido suave y «apagar después de»), una escena, apagar todas las luces, un enchufe, esperar, Spotify (lista, pausa, volumen), un altavoz o proyector, el Surround Hub X (encender, entrada, modo, volumen), un aviso u otra rutina. Si un paso falla, la rutina se para.
+- Los enchufes ya pueden ir en las rutinas, pero solo como paso propio: una sala, una escena o «Apagar todas las luces» siguen sin tocarlos nunca.
+- Las rutinas de antes («Llegar a casa», «Salir de casa» y las manuales) pasan solas al formato nuevo; las vacías desaparecen.
 
 ## 1.0.5 — 2026-12-18
 - Altavoces y proyectores ya no desaparecen y vuelven: con Cehome abierta, la conexión con el puente Hue se cerraba y se volvía a leer toda la casa cada 3 segundos (lo que se veía en el diagnóstico como «Event stream closed: canceled»). Y si Google Home tarda en dar permiso al arrancar, se quedan los altavoces vistos la última vez.

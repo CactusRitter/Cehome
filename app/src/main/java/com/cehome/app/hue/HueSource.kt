@@ -175,6 +175,23 @@ class HueSource(private val bridge: HueBridge) {
 
     suspend fun setColor(id: String, color: LightColor) = bridge.put("/clip/v2/resource/light/$id", colorBody(color))
 
+    /**
+     * A routine's light step in one order: on or off, with brightness and colour (null leaves them), reached over [fadeMs]
+     * milliseconds. [on] null changes a light that is on without switching it.
+     */
+    suspend fun apply(id: String, on: Boolean?, level: Float?, color: LightColor?, fadeMs: Int) {
+        val body = JSONObject()
+        if (on != null) body.put("on", JSONObject().put("on", on))
+        if (on != false && level != null) body.put("dimming", JSONObject().put("brightness", (level * 100).coerceIn(1f, 100f).toDouble()))
+        if (on != false) when (color) {
+            is LightColor.White -> body.put("color_temperature", JSONObject().put("mirek", color.mirek))
+            is LightColor.Xy -> body.put("color", JSONObject().put("xy", JSONObject().put("x", color.x.toDouble()).put("y", color.y.toDouble())))
+            null -> Unit
+        }
+        if (fadeMs > 0) body.put("dynamics", JSONObject().put("duration", fadeMs))
+        bridge.put("/clip/v2/resource/light/$id", body)
+    }
+
     // --- "Turn off in…": a schedule of the bridge, named after what it turns off ---
 
     /** The v1 path of a light or grouped_light ("/lights/4", "/groups/1"), needed by the bridge's schedules. */

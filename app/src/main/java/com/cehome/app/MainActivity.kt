@@ -65,23 +65,29 @@ class MainActivity : ComponentActivity() {
     private fun runRoutineFrom(intent: android.content.Intent?) {
         val name = intent?.getStringExtra(com.cehome.app.routines.RoutineRunner.EXTRA_RUN) ?: return
         intent.removeExtra(com.cehome.app.routines.RoutineRunner.EXTRA_RUN)
-        val trigger = runCatching { com.cehome.app.routines.Trigger.valueOf(name) }.getOrNull() ?: return
         val app = application as CehomeApp
         app.appScope.launch {
             kotlinx.coroutines.delay(1_000) // let the screen come up first: Google Home wants the app in front
-            com.cehome.app.routines.RoutineRunner.run(this@MainActivity, trigger.name, waitForHome = false)
+            com.cehome.app.routines.RoutineRunner.run(this@MainActivity, name)
         }
     }
 
     override fun onStart() {
         super.onStart()
+        onScreen = true
         (application as CehomeApp).home.start()
         (application as CehomeApp).hub.start()
     }
 
     override fun onStop() {
+        onScreen = false
         (application as CehomeApp).home.stop()
         (application as CehomeApp).hub.stop()
         super.onStop()
+    }
+
+    companion object {
+        /** True while Cehome is on screen (a routine run behind it leaves the Hub's connection as it found it). */
+        @Volatile var onScreen = false
     }
 }

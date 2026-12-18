@@ -28,6 +28,18 @@ class CehomeApp : Application() {
                     com.cehome.app.shortcuts.Shortcuts.publish(this@CehomeApp, state)
                 }
         }
+        // Routines started by a light or a plug that goes on or off (seen while Cehome runs and reads the house).
+        appScope.launch {
+            var before: com.cehome.app.home.HomeState? = null
+            home.state.collect { now ->
+                val old = before
+                if (!now.loading && now.lightsFrom != null) before = now
+                if (old == null || now.loading || now.lightsFrom != old.lightsFrom) return@collect
+                com.cehome.app.routines.RoutineRunner.changed(old.rooms, now.rooms, routines.routines.value).forEach { id ->
+                    launch { com.cehome.app.routines.RoutineRunner.start(this@CehomeApp, id, com.cehome.app.routines.Cause.DEVICE) }
+                }
+            }
+        }
         // Plugs chosen to go with the lights (Settings → Plugs).
         appScope.launch { settings.state.map { it.plugsAsLights }.distinctUntilChanged().collect { home.plugsAsLights = it } }
         // For Settings → Diagnostics: what the Hub says, once it has settled.
