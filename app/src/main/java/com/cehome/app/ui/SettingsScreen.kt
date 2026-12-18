@@ -78,7 +78,6 @@ private object SettingsRoute {
 fun SettingsScreen(settings: AppSettings, repo: SettingsRepository, app: com.cehome.app.CehomeApp, startOnConnections: Boolean, onBack: () -> Unit) {
     var route by rememberSaveable { mutableStateOf(if (startOnConnections) SettingsRoute.CONNECTIONS else SettingsRoute.MAIN) }
     val goBack = { SettingsRoute.parent(route)?.let { route = it } ?: onBack() }
-    BackHandler(onBack = goBack)
     val title = when (route) {
         SettingsRoute.CONNECTIONS -> stringResource(R.string.connections)
         SettingsRoute.APPEARANCE -> stringResource(R.string.appearance)
@@ -89,65 +88,31 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository, app: com.ceh
     }
     // The plug waiting for "Treat as a light" to be confirmed: its dialog covers the whole screen, above the page.
     var asking by remember { mutableStateOf<Pair<String, String>?>(null) }
-    GlassBackground {
-        // On a wide screen the column moves left, centre or right and stays there (CeKit, as in every Ce app).
-        com.ce.kit.ui.Dockable(settings.settingsDock, repo::setSettingsDock) {
-        Column(
-            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            GlassPill(Modifier.padding(horizontal = 12.dp).fillMaxWidth()) {
-                PillIcon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), goBack)
-                Text(
-                    title,
-                    Modifier.weight(1f).padding(horizontal = 8.dp),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = onBackdrop(MaterialTheme.colorScheme.onSurface),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            // Going deeper grows the new screen in from a little smaller; going back does the opposite (as in Cenotes).
-            AnimatedContent(
-                targetState = route,
-                modifier = Modifier.weight(1f),
-                transitionSpec = {
-                    if (SettingsRoute.depth(targetState) >= SettingsRoute.depth(initialState)) {
-                        (fadeIn(glassSpring()) + scaleIn(softBounceSpring(), initialScale = 0.94f)) togetherWith
-                            (fadeOut(tween(120)) + scaleOut(glassSpring(), targetScale = 1.03f))
-                    } else {
-                        (fadeIn(glassSpring()) + scaleIn(softBounceSpring(), initialScale = 1.04f)) togetherWith
-                            (fadeOut(tween(120)) + scaleOut(glassSpring(), targetScale = 0.94f))
-                    }.using(SizeTransform(clip = false))
-                },
-                label = "settingsPage",
-            ) { target ->
-                Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    when (target) {
-                        SettingsRoute.MAIN -> MainPage { route = it }
-                        SettingsRoute.CONNECTIONS -> ConnectionsPage(app)
-                        SettingsRoute.APPEARANCE -> AppearancePage(settings, repo)
-                        SettingsRoute.UPDATES -> com.ce.kit.ui.update.UpdatesPage(settings.checkUpdates, repo::setCheckUpdates, rememberChangelog())
-                        SettingsRoute.DIAGNOSTICS -> com.ce.kit.ui.update.DiagnosticsPage()
-                        SettingsRoute.PLUGS -> PlugsPage(app, settings) { asking = it }
-                    }
-                }
-            }
+    // The frame (pill, page transition, scroll, dock on wide screens) is the kit's, the same in every Ce app.
+    com.ce.kit.ui.settings.SettingsShell(
+        route = route, title = title, depth = SettingsRoute::depth, onBack = goBack,
+        dock = settings.settingsDock, onDock = repo::setSettingsDock,
+        overlay = {
+            val pending = asking
+            com.ce.kit.ui.GlassDialog(
+                visible = pending != null,
+                title = stringResource(R.string.plug_as_light_title, pending?.second.orEmpty()),
+                message = stringResource(R.string.plug_as_light_body),
+                confirmLabel = stringResource(R.string.plug_as_light_confirm),
+                onConfirm = { pending?.let { repo.setPlugAsLight(it.first, true) }; asking = null },
+                onDismiss = { asking = null },
+                destructive = true,
+            )
+        },
+    ) { target ->
+        when (target) {
+            SettingsRoute.MAIN -> MainPage { route = it }
+            SettingsRoute.CONNECTIONS -> ConnectionsPage(app)
+            SettingsRoute.APPEARANCE -> AppearancePage(settings, repo)
+            SettingsRoute.UPDATES -> com.ce.kit.ui.update.UpdatesPage(settings.checkUpdates, repo::setCheckUpdates, com.ce.kit.ui.settings.rememberRawText(R.raw.changelog))
+            SettingsRoute.DIAGNOSTICS -> com.ce.kit.ui.update.DiagnosticsPage()
+            SettingsRoute.PLUGS -> PlugsPage(app, settings) { asking = it }
         }
-        }
-        val pending = asking
-        com.ce.kit.ui.GlassDialog(
-            visible = pending != null,
-            title = stringResource(R.string.plug_as_light_title, pending?.second.orEmpty()),
-            message = stringResource(R.string.plug_as_light_body),
-            confirmLabel = stringResource(R.string.plug_as_light_confirm),
-            onConfirm = { pending?.let { repo.setPlugAsLight(it.first, true) }; asking = null },
-            onDismiss = { asking = null },
-            destructive = true,
-        )
     }
 }
 
@@ -226,11 +191,4 @@ private fun AppearancePage(settings: AppSettings, repo: SettingsRepository) {
             }
         }
     }
-}
-
-/** The bundled release notes (res/raw/changelog), read once. */
-@Composable
-private fun rememberChangelog(): String {
-    val context = LocalContext.current
-    return remember { context.resources.openRawResource(R.raw.changelog).bufferedReader().use { it.readText() } }
 }
