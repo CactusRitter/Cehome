@@ -36,37 +36,13 @@ val VolumeIcon: ImageVector by lazy {
     )
 }
 
-val LinkIcon: ImageVector by lazy {
-    pathIcon(
-        "Link",
-        "M3.9,12c0,-1.71 1.39,-3.1 3.1,-3.1h4V7H7c-2.76,0-5,2.24-5,5s2.24,5,5,5h4v-1.9H7C5.29,15.1 3.9,13.71 3.9,12zM8,13h8v-2H8V13z" +
-            "M17,7h-4v1.9h4c1.71,0 3.1,1.39 3.1,3.1s-1.39,3.1-3.1,3.1h-4V17h4c2.76,0 5,-2.24 5,-5S19.76,7 17,7z",
-    )
-}
 
-val PaletteIcon: ImageVector by lazy {
-    pathIcon(
-        "Palette",
-        "M12,3c-4.97,0-9,4.03-9,9s4.03,9,9,9c0.83,0,1.5-0.67,1.5-1.5c0-0.39-0.15-0.74-0.39-1.01" +
-            "c-0.23-0.26-0.38-0.61-0.38-0.99c0-0.83,0.67-1.5,1.5-1.5H16c2.76,0,5-2.24,5-5C21,6.58,16.97,3,12,3z" +
-            "M6.5,12C5.67,12,5,11.33,5,10.5S5.67,9,6.5,9S8,9.67,8,10.5S7.33,12,6.5,12z" +
-            "M9.5,8C8.67,8,8,7.33,8,6.5S8.67,5,9.5,5S11,5.67,11,6.5S10.33,8,9.5,8z" +
-            "M14.5,8C13.67,8,13,7.33,13,6.5S13.67,5,14.5,5S16,5.67,16,6.5S15.33,8,14.5,8z" +
-            "M17.5,12c-0.83,0-1.5-0.67-1.5-1.5S16.67,9,17.5,9S19,9.67,19,10.5S18.33,12,17.5,12z",
-    )
-}
 
 val ListViewIcon: ImageVector by lazy {
     pathIcon("ViewList", "M3,5h4v4H3zM9,5h12v4H9zM3,10h4v4H3zM9,10h12v4H9zM3,15h4v4H3zM9,15h12v4H9z")
 }
 
-val GridViewIcon: ImageVector by lazy {
-    pathIcon("GridView", "M3,3h8v8H3zM13,3h8v8h-8zM3,13h8v8H3zM13,13h8v8h-8z")
-}
 
-val DownloadIcon: ImageVector by lazy {
-    pathIcon("Download", "M19,9h-4V3H9v6H5l7,7 7,-7zM5,18v2h14v-2H5z")
-}
 
 val PowerIcon: ImageVector by lazy {
     pathIcon(
@@ -96,7 +72,6 @@ val PauseIcon: ImageVector by lazy { pathIcon("Pause", "M6,19h4V5H6v14zM14,5v14h
 val NextIcon: ImageVector by lazy { pathIcon("SkipNext", "M6,18l8.5,-6L6,6v12zM16,6v12h2V6h-2z") }
 val PreviousIcon: ImageVector by lazy { pathIcon("SkipPrevious", "M6,6h2v12H6zM9.5,12l8.5,6V6z") }
 val PhoneIcon: ImageVector by lazy { pathIcon("Smartphone", "M17,1.01L7,1c-1.1,0-2,0.9-2,2v18c0,1.1 0.9,2 2,2h10c1.1,0 2,-0.9 2,-2V3c0,-1.1-0.9,-1.99-2,-1.99zM17,19H7V5h10v14z") }
-val PlaceIcon: ImageVector by lazy { pathIcon("Place", "M12,2C8.13,2 5,5.13 5,9c0,5.25 7,13 7,13s7,-7.75 7,-13c0,-3.87-3.13,-7-7,-7zM12,11.5c-1.38,0-2.5,-1.12-2.5,-2.5s1.12,-2.5 2.5,-2.5 2.5,1.12 2.5,2.5-1.12,2.5-2.5,2.5z") }
 
 val CeilingIcon: ImageVector by lazy { pathIcon("Ceiling", "M11,3h2v7h-2zM3,16c0,-4 4,-6 9,-6s9,2 9,6zM9.5,17h5c0,1.6 -1.1,2.8 -2.5,2.8s-2.5,-1.2 -2.5,-2.8z") }
 val FloorLampIcon: ImageVector by lazy { pathIcon("FloorLamp", "M8,2h8l2,7H6zM11,9h2v11h-2zM7,20h10v2H7z") }

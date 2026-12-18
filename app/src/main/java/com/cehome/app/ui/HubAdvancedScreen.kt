@@ -1,5 +1,6 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.LinkIcon
 import com.ce.kit.ui.centeredContent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.detectTapGestures

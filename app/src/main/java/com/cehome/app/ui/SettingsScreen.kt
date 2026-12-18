@@ -1,5 +1,8 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.DownloadIcon
+import com.ce.kit.ui.PaletteIcon
+import com.ce.kit.ui.LinkIcon
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform

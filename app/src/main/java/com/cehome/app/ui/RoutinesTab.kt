@@ -1,5 +1,6 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.PlaceIcon
 import com.ce.kit.ui.centeredContent
 import android.Manifest
 import android.annotation.SuppressLint
