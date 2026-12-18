@@ -126,19 +126,19 @@ private const val COOL = 153
 private val rainbow = (0..6).map { Color.hsv(it * 60f, 1f, 1f) }
 private val temperatureColors = listOf(Color(0xFFFF9B3D), Color(0xFFFFE4C4), Color(0xFFE3EEFF))
 
-/** Colour and temperature as in SmartThings: two tabs, a colour plane (hue across, saturation down) and a warm-to-cool bar. */
+/** Colour and temperature as in SmartThings: two tabs, Colour first and open by default (César, 2026-12-18), a colour plane (hue across, saturation down) and a warm-to-cool bar. */
 @Composable
 fun ColorCard(current: LightColor?, hasWhites: Boolean, hasColors: Boolean, onPick: (LightColor) -> Unit) {
     val shape = LocalSkin.current.shape(RoundedCornerShape(32.dp))
-    var tab by remember(hasWhites, hasColors) { mutableStateOf(if (hasColors && (current is LightColor.Xy || !hasWhites)) 1 else 0) }
+    var tab by remember(hasWhites, hasColors) { mutableStateOf(if (hasColors) 1 else 0) }
     Column(
         Modifier.fillMaxWidth().glass(shape, GlassKind.Card).clip(shape).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         if (hasWhites && hasColors) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SelectableChip(stringResource(R.string.temperature), tab == 0, { tab = 0 })
                 SelectableChip(stringResource(R.string.color), tab == 1, { tab = 1 })
+                SelectableChip(stringResource(R.string.temperature), tab == 0, { tab = 0 })
             }
         } else {
             Text(stringResource(if (hasColors) R.string.color else R.string.temperature), style = MaterialTheme.typography.titleMedium)
