@@ -153,17 +153,10 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
             Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(start = if (looks.detailOnLeft) panelSpace else 0.dp, end = if (looks.detailOnLeft) 0.dp else panelSpace)) {
                 Column(Modifier.fillMaxSize()) {
                     // As in Cenotes and Cemail: the menu on the left, the title in the middle, what the screen adds on the right.
-                    Box(Modifier.fillMaxWidth().height(72.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-                        GlassIconButton(Icons.Filled.Menu, stringResource(R.string.menu_open), { scope.launch { drawerState.open() } }, Modifier.align(Alignment.CenterStart), hazeState = haze)
-                        Column(Modifier.padding(horizontal = 64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                stringResource(when (tab) { Tab.MUSIC -> R.string.tab_music; Tab.DEVICES -> R.string.tab_devices; Tab.ROUTINES -> R.string.tab_routines; else -> R.string.home_title }),
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = onBackdrop(MaterialTheme.colorScheme.onSurface),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                    com.ce.kit.ui.CeHeader(
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                        start = { GlassIconButton(Icons.Filled.Menu, stringResource(R.string.menu_open), { scope.launch { drawerState.open() } }, hazeState = haze) },
+                        title = {
                             val where = when {
                                 failed -> stringResource(R.string.command_failed)
                                 tab == Tab.MUSIC -> null
@@ -172,18 +165,18 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
                                 state.lightsFrom == Source.GOOGLE -> stringResource(R.string.source_google)
                                 else -> null
                             }
-                            if (where != null) Text(
-                                where,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (failed) MaterialTheme.colorScheme.error else onBackdrop(MaterialTheme.colorScheme.onSurfaceVariant),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                            com.ce.kit.ui.CeHeaderTitle(
+                                stringResource(when (tab) { Tab.MUSIC -> R.string.tab_music; Tab.DEVICES -> R.string.tab_devices; Tab.ROUTINES -> R.string.tab_routines; else -> R.string.home_title }),
+                                subtitle = where,
+                                subtitleColor = if (failed) MaterialTheme.colorScheme.error else androidx.compose.ui.graphics.Color.Unspecified,
                             )
-                        }
-                        if (tab == Tab.ROUTINES) GlassIconButton(Icons.Filled.Add, stringResource(R.string.routine_new), {
-                            sheet.value = { NewRoutineDialog(app, onDismiss = { sheet.value = null }) { id -> openRoutine = id; sheet.value = null } }
-                        }, Modifier.align(Alignment.CenterEnd), hazeState = haze)
-                    }
+                        },
+                        end = {
+                            if (tab == Tab.ROUTINES) GlassIconButton(Icons.Filled.Add, stringResource(R.string.routine_new), {
+                                sheet.value = { NewRoutineDialog(app, onDismiss = { sheet.value = null }) { id -> openRoutine = id; sheet.value = null } }
+                            }, hazeState = haze)
+                        },
+                    )
                     // Pull down on Home or Devices to read the house again (there is no refresh button).
                     var refreshing by remember { mutableStateOf(false) }
                     androidx.compose.material3.pulltorefresh.PullToRefreshBox(
