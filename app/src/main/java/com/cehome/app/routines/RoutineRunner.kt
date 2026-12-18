@@ -164,6 +164,7 @@ object RoutineRunner {
     /** The Hub only answers at home; a routine that runs with Cehome closed connects for the step and leaves again. */
     private suspend fun hub(app: CehomeApp, step: Step.Hub) {
         val hub = app.hub
+        check(hub.enabled) { "hub off" }
         val connectedBefore = hub.state.value.link == HubLink.CONNECTED
         if (!connectedBefore) {
             hub.start()

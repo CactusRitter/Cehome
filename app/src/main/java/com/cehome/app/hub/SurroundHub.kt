@@ -27,6 +27,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 enum class HubLink { NOT_SET_UP, CONNECTING, CONNECTED, UNREACHABLE }
 
 data class HubState(
+    /** The switch in Connections: off, Cehome does not look for the Hub, nor connect, nor show anything of it. */
+    val enabled: Boolean = false,
     val link: HubLink = HubLink.NOT_SET_UP,
     val name: String = "",
     val on: Boolean? = null,
@@ -73,7 +75,8 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
     private val finder = HubFinder(context)
 
     private fun savedState() = HubState(
-        link = if (ip == null) HubLink.NOT_SET_UP else HubLink.CONNECTING,
+        enabled = enabled,
+        link = if (!enabled || ip == null) HubLink.NOT_SET_UP else HubLink.CONNECTING,
         name = prefs.getString(KEY_NAME, "").orEmpty(),
         names = prefs.all.filterKeys { it.startsWith(KEY_SOURCE) }.mapNotNull { (k, v) -> k.removePrefix(KEY_SOURCE).toIntOrNull()?.let { it to v.toString() } }.toMap(),
         limit = prefs.getInt(KEY_LIMIT, HubState.DEFAULT_LIMIT),
@@ -84,6 +87,9 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
 
     val ip: String? get() = prefs.getString(KEY_IP, null)
 
+    /** Off by default: it is César's Hub. Without a saved choice, a phone that already knows the Hub keeps it on. */
+    val enabled: Boolean get() = if (prefs.contains(KEY_ENABLED)) prefs.getBoolean(KEY_ENABLED, false) else ip != null
+
     private var job: Job? = null
     @Volatile private var socket: Socket? = null
     private val writing = Mutex()
@@ -92,7 +98,7 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
     private val beforeSilence = HashMap<Int, Int>()
 
     fun start() {
-        if (ip == null || job?.isActive == true) return
+        if (!enabled || ip == null || job?.isActive == true) return
         job = scope.launch(Dispatchers.IO) { stayConnected() }
     }
 
@@ -136,10 +142,23 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
         start()
     }
 
+    /** The switch: on connects (if the Hub is known); off hangs up and the Hub disappears from the app. What was saved stays. */
+    fun setEnabled(on: Boolean) {
+        prefs.edit().putBoolean(KEY_ENABLED, on).apply()
+        if (on) {
+            _state.value = savedState()
+            start()
+        } else {
+            stop()
+            _state.value = savedState()
+        }
+    }
+
     fun forget() {
         stop()
-        prefs.edit().clear().apply()
-        _state.value = HubState()
+        val on = enabled
+        prefs.edit().clear().putBoolean(KEY_ENABLED, on).apply()
+        _state.value = savedState()
     }
 
     private fun remember(hub: FoundHub) {
@@ -476,6 +495,7 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
         const val MAX_FILTERS = 6
         private const val TONE_MILLIS = 4_000L
         private const val KEY_IP = "ip"
+        private const val KEY_ENABLED = "enabled"
         private const val KEY_NAME = "name"
         private const val KEY_SOURCE = "source_"
         private const val KEY_LIMIT = "limit"

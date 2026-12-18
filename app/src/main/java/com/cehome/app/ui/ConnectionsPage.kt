@@ -124,8 +124,10 @@ private fun HubCard(app: com.cehome.app.CehomeApp) {
     var searching by remember { mutableStateOf(false) }
     var missing by remember { mutableStateOf(false) }
     val known = state.link != HubLink.NOT_SET_UP
+    // The switch comes first and is off by default: the Hub is not for everyone, so nothing of it shows until it is turned on.
+    com.ce.kit.ui.settings.SwitchRow(R.string.hub_title, if (state.enabled) R.string.hub_switch_on else R.string.hub_switch_off, state.enabled) { hub.setEnabled(it); missing = false }
+    if (!state.enabled) return
     SettingsCard {
-        Text(stringResource(R.string.hub_title), style = MaterialTheme.typography.titleSmall)
         Text(
             when (state.link) {
                 HubLink.NOT_SET_UP -> stringResource(R.string.hub_body)

@@ -366,7 +366,9 @@ fun AddStepSheet(app: CehomeApp, routine: Routine, onDismiss: () -> Unit, onDone
         ItemRow(WaitIcon, stringResource(R.string.step_kind_wait), stringResource(R.string.step_kind_wait_note)) { kind = StepKind.WAIT }
         ItemRow(MusicIcon, stringResource(R.string.step_kind_music), stringResource(R.string.step_kind_music_note)) { kind = StepKind.MUSIC }
         ItemRow(SpeakerIcon, stringResource(R.string.step_kind_media), stringResource(R.string.step_kind_media_note)) { kind = StepKind.MEDIA }
-        ItemRow(SubwooferIcon, "Surround Hub X", stringResource(R.string.step_kind_hub_note)) { kind = StepKind.HUB }
+        // Only with the Hub turned on (Connections), or when the routine already has a Hub step.
+        val hubOn by app.hub.state.collectAsState()
+        if (hubOn.enabled || routine.steps.any { it is Step.Hub }) ItemRow(SubwooferIcon, "Surround Hub X", stringResource(R.string.step_kind_hub_note)) { kind = StepKind.HUB }
         ItemRow(BellIcon, stringResource(R.string.step_notify), stringResource(R.string.step_kind_notify_note)) { kind = StepKind.NOTIFY }
         ItemRow(RoutineIcon, stringResource(R.string.step_kind_run), stringResource(R.string.step_kind_run_note)) { kind = StepKind.RUN }
         Note(stringResource(R.string.routine_plug_note))

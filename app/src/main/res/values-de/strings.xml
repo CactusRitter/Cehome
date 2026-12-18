@@ -521,4 +521,6 @@
     <string name="backup_imported_routines">Routinen wiederhergestellt: %1$d.</string>
     <string name="backup_imported_settings">Einstellungen wiederhergestellt.</string>
     <string name="backup_reconnect">Auf einem anderen Handy musst du Hue, Google Home und Spotify neu verbinden.</string>
+    <string name="hub_switch_on">An: Cehome sucht ihn und steuert ihn zu Hause</string>
+    <string name="hub_switch_off">Aus: Cehome zeigt nichts davon. Schalte ihn ein, wenn du einen Platin Surround Hub X hast</string>
 </resources>
