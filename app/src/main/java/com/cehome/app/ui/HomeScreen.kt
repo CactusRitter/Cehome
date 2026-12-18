@@ -104,10 +104,16 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
 
     val sheet = remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
     val detail = rememberSaveable { mutableStateOf<String?>(null) }
-    // On a wide screen a device opens beside the rooms, in a floating window or from below (Settings → Appearance).
+    // On a wide screen a device opens in a panel beside the rooms, on the side chosen in Settings → Appearance (César, 2026-12-18).
     val looks by app.settings.state.collectAsState()
     val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= com.ce.kit.ui.WindowTokens.expandedWidth.value
-    val beside = wide && looks.detailStyle == 0 && detail.value != null
+    val motion = com.ce.kit.ui.LocalMotion.current
+    // The rooms make room for the panel with the same spring that brings it in, so both move as one.
+    val panelSpace by androidx.compose.animation.core.animateDpAsState(
+        if (wide && detail.value != null) DetailPanelWidth else 0.dp,
+        if (detail.value != null) motion.enter() else motion.exit(),
+        label = "panelSpace",
+    )
     val haze = dev.chrisbanes.haze.rememberHazeState()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -144,7 +150,7 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
             // As in Cenotes: the background and the content are what the floating glass blurs (siblings, never ancestors).
             GlassBackground(Modifier.hazeSource(haze, zIndex = com.ce.kit.ui.glass.GlassLayers.BACKGROUND)) {}
             val padding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = BottomBarSpace)
-            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(end = if (beside) DetailPanelWidth else 0.dp)) {
+            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(start = if (looks.detailOnLeft) panelSpace else 0.dp, end = if (looks.detailOnLeft) 0.dp else panelSpace)) {
                 Column(Modifier.fillMaxSize()) {
                     // As in Cenotes and Cemail: the menu on the left, the title in the middle, what the screen adds on the right.
                     Box(Modifier.fillMaxWidth().height(72.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
@@ -203,16 +209,14 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
                 }
             }
             val hub by app.hub.state.collectAsState()
-            detail.value?.let { key ->
+            DetailFrame(wide, looks.detailOnLeft, detail.value) { key ->
                 // The Hub's card from Google Home opens the Hub's own screen at home; away, the usual one (power and volume).
                 // Once there it stays there: coming back to Cehome must not wait for Google Home to know which card it was.
                 val media = state.media.firstOrNull { "m:" + it.id == key }
                 val isHub = media != null && media.name == hub.name && hub.link == HubLink.CONNECTED
                 LaunchedEffect(isHub) { if (isHub) detail.value = HUB_KEY }
-                DetailFrame(wide, looks.detailStyle, { detail.value = null }) {
-                    if (key == HUB_KEY || isHub) HubScreen(app) { detail.value = null }
-                    else DetailScreen(app, key) { detail.value = null }
-                }
+                if (key == HUB_KEY || isHub) HubScreen(app) { detail.value = null }
+                else DetailScreen(app, key) { detail.value = null }
             }
             openRoutine?.let { id -> RoutineEditor(app, id, onBack = { openRoutine = null }, onOpen = { openRoutine = it }) }
             sheet.value?.invoke()
@@ -244,25 +248,29 @@ private fun MenuRow(icon: ImageVector, text: String, selected: Boolean, revealed
 private val DetailPanelWidth = 440.dp
 
 /**
- * Where an open device goes: on a phone the whole screen; on a wide screen beside the rooms ([style] 0), in a floating
- * window over them (1) or in a sheet from below (2). Outside the window or the sheet, a tap closes it.
+ * Where the open device [key] goes: on a phone the whole screen; on a wide screen a panel beside the rooms, on the left
+ * or the right ([onLeft], Settings → Appearance). The panel slides in from its own edge and back out with the kit's
+ * enter/exit springs ([com.ce.kit.ui.LocalMotion], a plain fade with reduced motion); while it leaves it keeps showing
+ * the device it had.
  */
 @Composable
-private fun DetailFrame(wide: Boolean, style: Int, onClose: () -> Unit, content: @Composable () -> Unit) {
-    if (!wide) { content(); return }
-    val round = androidx.compose.foundation.shape.RoundedCornerShape(32.dp)
+private fun DetailFrame(wide: Boolean, onLeft: Boolean, key: String?, content: @Composable (String) -> Unit) {
+    if (!wide) { key?.let { content(it) }; return }
+    val motion = com.ce.kit.ui.LocalMotion.current
+    var shown by remember { mutableStateOf(key) }
+    if (key != null) shown = key
     Box(Modifier.fillMaxSize()) {
-        if (style != 0) Box(
-            Modifier.fillMaxSize()
-                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.4f))
-                .clickable(interactionSource = null, indication = null, onClick = onClose),
-        )
-        val frame = when (style) {
-            0 -> Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(DetailPanelWidth).padding(8.dp).clip(round)
-            1 -> Modifier.align(Alignment.Center).widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight(0.86f).clip(round)
-            else -> Modifier.align(Alignment.BottomCenter).widthIn(max = com.ce.kit.ui.CeSizes.maxContentWidth).fillMaxWidth().fillMaxHeight(0.72f)
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
+        val from = { width: Int -> if (onLeft) -width else width }
+        androidx.compose.animation.AnimatedVisibility(
+            visible = key != null,
+            modifier = Modifier.align(if (onLeft) Alignment.CenterStart else Alignment.CenterEnd),
+            enter = if (motion.reduced) fadeIn(motion.fade()) else fadeIn(motion.enter()) + androidx.compose.animation.slideInHorizontally(motion.enter(), from),
+            exit = if (motion.reduced) fadeOut(motion.fade()) else fadeOut(motion.exit()) + androidx.compose.animation.slideOutHorizontally(motion.exit(), from),
+        ) {
+            Box(
+                Modifier.fillMaxHeight().width(DetailPanelWidth).padding(8.dp)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(32.dp)),
+            ) { shown?.let { content(it) } }
         }
-        Box(frame) { content() }
     }
 }

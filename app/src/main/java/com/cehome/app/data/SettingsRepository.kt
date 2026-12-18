@@ -33,8 +33,8 @@ data class AppSettings(
     val plugsAsLights: Set<String> = emptySet(),
     /** Where Settings sits on a wide screen (-1 left, 0 centre, 1 right), as in every Ce app. */
     val settingsDock: Int = 0,
-    /** On a wide screen a device opens beside the rooms (0), in a floating window (1) or from below (2). */
-    val detailStyle: Int = 0,
+    /** On a wide screen an open device sits in a panel beside the rooms: on the right (default) or on the left. */
+    val detailOnLeft: Boolean = false,
 ) : CeAppearance {
     override val accentPalette: AccentPalette
         get() = customHue?.let { customPalette(it) } ?: accent.palette
@@ -54,7 +54,7 @@ class SettingsRepository(context: Context) {
             prefs.getBoolean(KEY_PLAYLISTS_LIST, false),
             prefs.getString(KEY_PLUGS_AS_LIGHTS, "").orEmpty().split("\n").filter { it.isNotEmpty() }.toSet(),
             c.settingsDock,
-            prefs.getInt(KEY_DETAIL_STYLE, 0).coerceIn(0, 2))
+            prefs.getBoolean(KEY_DETAIL_LEFT, false))
     }
 
     private fun save(edit: android.content.SharedPreferences.Editor.() -> Unit) {
@@ -71,7 +71,7 @@ class SettingsRepository(context: Context) {
     fun setTransparency(value: Int) = save { putInt(KEY_TRANSPARENCY, value) }
     fun setCheckUpdates(value: Boolean) = save { putBoolean(KEY_UPDATES, value) }
     fun setSettingsDock(value: Int) = save { putInt(CommonKeys().settingsDock, value.coerceIn(-1, 1)) }
-    fun setDetailStyle(value: Int) = save { putInt(KEY_DETAIL_STYLE, value.coerceIn(0, 2)) }
+    fun setDetailOnLeft(value: Boolean) = save { putBoolean(KEY_DETAIL_LEFT, value) }
     fun setPlaylistsAsList(value: Boolean) = save { putBoolean(KEY_PLAYLISTS_LIST, value) }
     fun setPlugAsLight(key: String, asLight: Boolean) {
         val now = _state.value.plugsAsLights
@@ -97,6 +97,6 @@ class SettingsRepository(context: Context) {
         private const val KEY_FAVORITES = "favorites"
         private const val KEY_PLAYLISTS_LIST = "playlists_list"
         private const val KEY_PLUGS_AS_LIGHTS = "plugs_as_lights"
-        private const val KEY_DETAIL_STYLE = "detail_style"
+        private const val KEY_DETAIL_LEFT = "detail_on_left"
     }
 }

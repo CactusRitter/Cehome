@@ -487,8 +487,5 @@
         <item quantity="other">%d pasos</item>
     </plurals>
     <string name="detail_style_title">Aparatos en la tableta</string>
-    <string name="detail_style_body">Cómo se abre un aparato en una pantalla ancha</string>
-    <string name="detail_side">Al lado</string>
-    <string name="detail_float">Ventana</string>
-    <string name="detail_bottom">Desde abajo</string>
+    <string name="detail_style_body">En pantallas anchas, el lado donde aparece el aparato abierto</string>
 </resources>

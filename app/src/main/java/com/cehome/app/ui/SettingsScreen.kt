@@ -179,16 +179,12 @@ private fun AppearancePage(settings: AppSettings, repo: SettingsRepository) {
             override fun setTransparency(percent: Int) = repo.setTransparency(percent)
         }
     }
-    KitAppearancePage(settings, actions) {
-        // Only on wide screens (tablets, open foldables): how a device opens there.
-        if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= com.ce.kit.ui.WindowTokens.expandedWidth.value) com.ce.kit.ui.settings.SettingsCard {
-            Text(stringResource(R.string.detail_style_title), style = MaterialTheme.typography.titleSmall)
-            Text(stringResource(R.string.detail_style_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(R.string.detail_side, R.string.detail_float, R.string.detail_bottom).forEachIndexed { i, label ->
-                    com.ce.kit.ui.settings.ChoiceChip(stringResource(label), settings.detailStyle == i) { repo.setDetailStyle(i) }
-                }
-            }
-        }
-    }
+    KitAppearancePage(settings, actions, extra = {
+        // Only on wide screens (tablets, open foldables): the side of the device panel, with the kit's card (as Cemail's list side).
+        com.ce.kit.ui.settings.SideChoiceCard(
+            stringResource(R.string.detail_style_title),
+            stringResource(R.string.detail_style_body),
+            onRight = !settings.detailOnLeft,
+        ) { right -> repo.setDetailOnLeft(!right) }
+    })
 }
