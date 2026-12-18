@@ -124,13 +124,7 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
             gesturesEnabled = drawerState.isOpen,
             drawerContent = {
                 GlassDrawerSheet({ scope.launch { drawerState.close() } }) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        Box(
-                            Modifier.pressScale(0.85f).size(44.dp).clip(CircleShape)
-                                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.settings)) { scope.launch { drawerState.close() }; onSettings() },
-                            contentAlignment = Alignment.Center,
-                        ) { Icon(Icons.Filled.Settings, stringResource(R.string.settings), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    }
+                    com.ce.kit.ui.DrawerSettingsButton(stringResource(R.string.settings)) { scope.launch { drawerState.close() }; onSettings() }
                     val revealed = drawerState.targetValue == DrawerValue.Open
                     val places = listOf(
                         Triple(Tab.HOME, Icons.Filled.Home, R.string.tab_home),
@@ -218,22 +212,9 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
     }
 }
 
-/** One row of the side menu (as in Cenotes): a glass pill, raised and with its icon in the accent colour when it is the one on screen. */
-@Composable
-private fun MenuRow(icon: ImageVector, text: String, selected: Boolean, revealed: Boolean, delayMillis: Int, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .popIn(revealed, delayMillis = delayMillis, initialScale = 0.8f)
-            .pressScale(0.96f)
-            .fillMaxWidth()
-            .glass(RoundedCornerShape(50), if (selected) GlassKind.Pinned else GlassKind.Card)
-            .selectable(selected = selected, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Icon(icon, null, tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
 
+
+/** One row of the side menu: the kit's [com.ce.kit.ui.DrawerRow], popping in one after another when the menu opens. */
+@Composable
+private fun MenuRow(icon: ImageVector, text: String, selected: Boolean, revealed: Boolean, delayMillis: Int, onClick: () -> Unit) =
+    com.ce.kit.ui.DrawerRow(icon, text, selected, onClick, revealed = revealed, delayMillis = delayMillis)
