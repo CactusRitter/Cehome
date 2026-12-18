@@ -57,6 +57,7 @@ import com.ce.kit.ui.theme.Accent
 import com.ce.kit.ui.theme.Skin
 import com.ce.kit.ui.theme.ThemeMode
 import com.ce.kit.ui.theme.ThemeStyle
+import com.ce.kit.ui.PlaceIcon
 import com.cehome.app.BuildConfig
 import com.cehome.app.R
 import com.cehome.app.data.AppSettings
@@ -72,6 +73,7 @@ private object SettingsRoute {
     const val UPDATES = "updates"
     const val DIAGNOSTICS = "diagnostics"
     const val PLUGS = "plugs"
+    const val HOME = "home"
 
     fun parent(route: String): String? = if (route == MAIN) null else MAIN
     fun depth(route: String): Int = if (route == MAIN) 0 else 1
@@ -87,6 +89,7 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository, app: com.ceh
         SettingsRoute.UPDATES -> stringResource(R.string.settings_section_updates)
         SettingsRoute.DIAGNOSTICS -> stringResource(R.string.settings_section_diagnostics)
         SettingsRoute.PLUGS -> stringResource(R.string.settings_plugs)
+        SettingsRoute.HOME -> stringResource(R.string.settings_home)
         else -> stringResource(R.string.settings)
     }
     // The plug waiting for "Treat as a light" to be confirmed: its dialog covers the whole screen, above the page.
@@ -115,6 +118,7 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository, app: com.ceh
             SettingsRoute.UPDATES -> com.ce.kit.ui.update.UpdatesPage(settings.checkUpdates, repo::setCheckUpdates, com.ce.kit.ui.settings.rememberRawText(R.raw.changelog))
             SettingsRoute.DIAGNOSTICS -> com.ce.kit.ui.update.DiagnosticsPage()
             SettingsRoute.PLUGS -> PlugsPage(app, settings) { asking = it }
+            SettingsRoute.HOME -> HomePage(app)
         }
     }
 }
@@ -124,6 +128,7 @@ private fun MainPage(onRoute: (String) -> Unit) {
     val rows: List<Triple<String, String, Pair<String, ImageVector>>> = listOf(
         Triple(stringResource(R.string.connections), stringResource(R.string.connections_body), SettingsRoute.CONNECTIONS to LinkIcon),
         Triple(stringResource(R.string.settings_plugs), stringResource(R.string.settings_plugs_body), SettingsRoute.PLUGS to PlugIcon),
+        Triple(stringResource(R.string.settings_home), stringResource(R.string.settings_home_body), SettingsRoute.HOME to PlaceIcon),
         Triple(stringResource(R.string.appearance), stringResource(R.string.settings_row_appearance_body), SettingsRoute.APPEARANCE to PaletteIcon),
         Triple(stringResource(R.string.settings_section_updates), stringResource(com.ce.kit.R.string.settings_version, BuildConfig.VERSION_NAME), SettingsRoute.UPDATES to DownloadIcon),
         Triple(stringResource(R.string.settings_section_diagnostics), stringResource(R.string.settings_row_diagnostics_body), SettingsRoute.DIAGNOSTICS to Icons.Filled.Info),

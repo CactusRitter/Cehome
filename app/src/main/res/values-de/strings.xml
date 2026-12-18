@@ -77,9 +77,19 @@
     <string name="music_playing_here">Läuft hier</string>
     <!-- Routines -->
     <string name="home_place_title">Dein Zuhause</string>
-    <string name="home_place_none">Nicht festgelegt: Sei zu Hause und nimm deinen Standort.</string>
+    <string name="home_place_none">Noch nicht festgelegt. Gib deine Adresse ein oder nimm deinen Standort, wenn du zu Hause bist.</string>
     <string name="home_place_set">Festgelegt. Cehome merkt, wenn du ankommst oder gehst (etwa 150 m drumherum).</string>
     <string name="home_place_here">Ich bin zu Hause: meinen Standort nehmen</string>
+    <string name="home_address_change">Adresse ändern</string>
+    <string name="home_address_hint">Straße, Nummer, Stadt</string>
+    <string name="home_address_search">Adresse suchen</string>
+    <string name="home_address_failed">Nicht gefunden. Prüfe die Adresse oder die Verbindung.</string>
+    <string name="home_confirm_title">Das als dein Zuhause nehmen?</string>
+    <string name="home_confirm_body">%1$s\n\nRoutinen beim Ankommen oder Gehen verwenden diesen Ort.</string>
+    <string name="home_confirm_yes">Ja, das ist mein Zuhause</string>
+    <string name="home_place_in_settings">Eine Routine braucht dein Zuhause: lege es unter Einstellungen → Zuhause fest.</string>
+    <string name="settings_home">Zuhause</string>
+    <string name="settings_home_body">Deine Adresse, fürs Ankommen und Gehen</string>
     <string name="location_background_body">Damit die Routinen auch bei geschlossenem Cehome laufen, muss Android ihm deinen Standort „immer“ erlauben.</string>
     <string name="location_background_allow">Immer erlauben</string>
     <string name="routine_arrive">Wenn ich nach Hause komme</string>

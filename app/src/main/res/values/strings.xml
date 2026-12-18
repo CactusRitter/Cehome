@@ -78,9 +78,19 @@
     <string name="music_playing_here">Playing here</string>
     <!-- Routines -->
     <string name="home_place_title">Your home</string>
-    <string name="home_place_none">Not set: stand at home and use your location.</string>
+    <string name="home_place_none">Not set yet. Write your address or use your location while at home.</string>
     <string name="home_place_set">Set. Cehome notices when you arrive or leave (about 150 m around it).</string>
     <string name="home_place_here">I am at home: use my location</string>
+    <string name="home_address_change">Change the address</string>
+    <string name="home_address_hint">Street, number, city</string>
+    <string name="home_address_search">Search address</string>
+    <string name="home_address_failed">Could not find it. Check the address or the connection.</string>
+    <string name="home_confirm_title">Use this as your home?</string>
+    <string name="home_confirm_body">%1$s\n\nRoutines that run on arriving or leaving will use this place.</string>
+    <string name="home_confirm_yes">Yes, this is home</string>
+    <string name="home_place_in_settings">A routine needs your home: set it in Settings → Home.</string>
+    <string name="settings_home">Home</string>
+    <string name="settings_home_body">Your address, for arriving and leaving</string>
     <string name="location_background_body">To run the routines while Cehome is closed, Android must let it know your location \"all the time\".</string>
     <string name="location_background_allow">Allow all the time</string>
     <string name="routine_arrive">Arriving home</string>

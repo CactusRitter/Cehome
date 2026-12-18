@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Casa: «marcar casa» sale de Rutinas (se podía pulsar por error) y pasa a Ajustes > Casa. Se muestra la dirección actual; para cambiarla se escribe una dirección (se busca y se pide confirmar) o se usa la ubicación estando en casa, también con confirmación. Si una rutina necesita casa y no está marcada, Rutinas lo dice y apunta a Ajustes.
+- Rutinas: la vigilancia de casa ya no se vuelve a registrar cada vez que se toca una rutina (eso repetía el aviso de «llegada» y llenaba el registro).
 
 ## 1.2.0 — 2026-12-18
 - Luces de color: en la pantalla de la luz, «Color» va primero y es lo que se abre; «Temperatura» queda como segunda opción.

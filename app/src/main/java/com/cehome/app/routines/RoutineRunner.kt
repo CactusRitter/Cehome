@@ -247,13 +247,19 @@ object RoutineRunner {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
     )
 
+    /** The circle already being watched by this process: asking again for the same one would only report "arrived" again. */
+    private var watched: List<Double>? = null
+
     @SuppressLint("MissingPermission")
     private suspend fun syncFence(context: Context) {
         val app = context.applicationContext as CehomeApp
         val client = LocationServices.getGeofencingClient(context)
-        runCatching { client.removeGeofences(fencePending(context)).await() }
         val place = app.routines.place.value
         val wanted = app.routines.routines.value.filter { it.enabled && it.steps.isNotEmpty() && needsPlace(it) }
+        val circle = place?.let { listOf(it.latitude, it.longitude, it.radius.toDouble()) }
+        if (circle != null && wanted.isNotEmpty() && circle == watched) return
+        watched = null
+        runCatching { client.removeGeofences(fencePending(context)).await() }
         if (place == null || wanted.isEmpty() || !locationAllowed(context, background = true)) return
         val fence = Geofence.Builder()
             .setRequestId("home")
@@ -264,7 +270,7 @@ object RoutineRunner {
             .build()
         // The first report says where the phone is now, so "at home" is known from the start.
         runCatching { client.addGeofences(GeofencingRequest.Builder().setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER).addGeofence(fence).build(), fencePending(context)).await() }
-            .onSuccess { AppLog.i(TAG, "watching home") }
+            .onSuccess { watched = circle; AppLog.i(TAG, "watching home") }
             .onFailure { AppLog.e(TAG, "could not watch home", it) }
     }
 

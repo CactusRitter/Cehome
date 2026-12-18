@@ -103,7 +103,7 @@ data class Routine(
 data class RunRecord(val at: Long, val ok: Boolean, val failed: String? = null)
 
 /** Where home is (the centre of the circle the phone enters and leaves) and how big the circle is, in metres. */
-data class HomePlace(val latitude: Double, val longitude: Double, val radius: Float = 150f)
+data class HomePlace(val latitude: Double, val longitude: Double, val radius: Float = 150f, val address: String = "")
 
 /** The routines, their history and the place of home, kept in SharedPreferences as JSON. */
 class RoutineStore(context: Context) {
@@ -162,7 +162,7 @@ class RoutineStore(context: Context) {
     fun setPlace(place: HomePlace?) {
         prefs.edit().apply {
             if (place == null) remove(KEY_PLACE)
-            else putString(KEY_PLACE, JSONObject().put("lat", place.latitude).put("lng", place.longitude).put("r", place.radius.toDouble()).toString())
+            else putString(KEY_PLACE, JSONObject().put("lat", place.latitude).put("lng", place.longitude).put("r", place.radius.toDouble()).put("addr", place.address).toString())
         }.apply()
         _place.value = place
     }
@@ -173,7 +173,7 @@ class RoutineStore(context: Context) {
         set(value) { prefs.edit().apply { if (value == null) remove(KEY_PRESENCE) else putBoolean(KEY_PRESENCE, value) }.apply() }
 
     private fun readPlace(): HomePlace? = prefs.getString(KEY_PLACE, null)?.let {
-        runCatching { JSONObject(it).let { o -> HomePlace(o.getDouble("lat"), o.getDouble("lng"), o.optDouble("r", 150.0).toFloat()) } }.getOrNull()
+        runCatching { JSONObject(it).let { o -> HomePlace(o.getDouble("lat"), o.getDouble("lng"), o.optDouble("r", 150.0).toFloat(), o.optString("addr", "")) } }.getOrNull()
     }
 
     private fun readRoutines(): List<Routine> {

@@ -59,24 +59,11 @@ fun RoutinesTab(app: CehomeApp, padding: PaddingValues, onOpen: (String) -> Unit
     val routines by store.routines.collectAsState()
     val place by store.place.collectAsState()
     val scope = rememberCoroutineScope()
-    var busy by remember { mutableStateOf(false) }
     // The routine run last from its card and how it went (null while it runs).
     var result by remember { mutableStateOf<Pair<String, Boolean?>?>(null) }
-    var allowedBackground by remember { mutableStateOf(RoutineRunner.locationAllowed(context, background = true)) }
 
     fun changed() = app.appScope.launch { RoutineRunner.sync(context) }
 
-    @SuppressLint("MissingPermission")
-    fun useHere() = scope.launch {
-        busy = true
-        val here = runCatching {
-            LocationServices.getFusedLocationProviderClient(context).getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null).await()
-        }.getOrNull()
-        if (here != null) { store.setPlace(HomePlace(here.latitude, here.longitude)); changed() }
-        busy = false
-    }
-    val background = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowedBackground = it; changed() }
-    val foreground = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted -> if (granted.values.any { it }) useHere() }
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     fun run(r: Routine) {
@@ -143,25 +130,8 @@ fun RoutinesTab(app: CehomeApp, padding: PaddingValues, onOpen: (String) -> Unit
             if (automatic.isEmpty()) Text(stringResource(R.string.routines_auto_hint), Modifier.padding(horizontal = 8.dp), style = hint, color = onBackdrop(MaterialTheme.colorScheme.onSurfaceVariant))
             else Tiles(automatic)
         }
-        item {
-            SettingsCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconBubble(40.dp) { Icon(PlaceIcon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer) }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.home_place_title), style = MaterialTheme.typography.titleSmall)
-                        Text(stringResource(if (place == null) R.string.home_place_none else R.string.home_place_set), style = hint, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                SoftButton(stringResource(if (busy) R.string.loading else R.string.home_place_here), {
-                    if (RoutineRunner.locationAllowed(context, background = false)) useHere()
-                    else foreground.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-                })
-                if (place != null && !allowedBackground && routines.any(RoutineRunner::needsPlace)) {
-                    Text(stringResource(R.string.location_background_body), style = hint, color = MaterialTheme.colorScheme.error)
-                    AccentButton(stringResource(R.string.location_background_allow), { background.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION) })
-                }
-            }
+        if (place == null && routines.any(RoutineRunner::needsPlace)) item {
+            Text(stringResource(R.string.home_place_in_settings), Modifier.padding(horizontal = 8.dp), style = hint, color = MaterialTheme.colorScheme.error)
         }
         item { Text(stringResource(R.string.routines_note), Modifier.padding(horizontal = 8.dp), style = hint, color = onBackdrop(MaterialTheme.colorScheme.onSurfaceVariant)) }
     }

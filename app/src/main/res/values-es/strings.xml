@@ -78,9 +78,19 @@
     <string name="music_playing_here">Suena aquí</string>
     <!-- Routines -->
     <string name="home_place_title">Tu casa</string>
-    <string name="home_place_none">Sin marcar: ponte en casa y usa tu ubicación.</string>
+    <string name="home_place_none">Sin marcar todavía. Escribe tu dirección o usa tu ubicación estando en casa.</string>
     <string name="home_place_set">Marcada. Cehome nota cuándo llegas o te vas (unos 150 m alrededor).</string>
     <string name="home_place_here">Estoy en casa: usar mi ubicación</string>
+    <string name="home_address_change">Cambiar la dirección</string>
+    <string name="home_address_hint">Calle, número, ciudad</string>
+    <string name="home_address_search">Buscar dirección</string>
+    <string name="home_address_failed">No se encontró. Revisa la dirección o la conexión.</string>
+    <string name="home_confirm_title">¿Usar esto como tu casa?</string>
+    <string name="home_confirm_body">%1$s\n\nLas rutinas al llegar o salir usarán este lugar.</string>
+    <string name="home_confirm_yes">Sí, es mi casa</string>
+    <string name="home_place_in_settings">Una rutina necesita tu casa: márcala en Ajustes → Casa.</string>
+    <string name="settings_home">Casa</string>
+    <string name="settings_home_body">Tu dirección, para llegar y salir</string>
     <string name="location_background_body">Para hacer las rutinas con Cehome cerrada, Android tiene que dejarle saber tu ubicación «todo el tiempo».</string>
     <string name="location_background_allow">Permitir todo el tiempo</string>
     <string name="routine_arrive">Al llegar a casa</string>
