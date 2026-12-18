@@ -98,8 +98,9 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
         started = false
         mediaJob?.cancel()
         runCatching { connectivity.unregisterNetworkCallback(networkWatch) }
-        stream?.cancel()
+        val old = stream
         stream = null
+        old?.cancel()
     }
 
     private val connectivity = context.getSystemService(android.net.ConnectivityManager::class.java)
@@ -177,7 +178,8 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
         val rooms = marked(if (hueOk) hue.rooms().also { sceneCache.save(hue.sceneRecipes()) } else withScenes(fromGoogle?.first.orEmpty()))
         _state.value = HomeState(
             rooms = rooms,
-            media = if (granted) settled(_state.value.media, fromGoogle?.second.orEmpty()) else emptyList(),
+            // Google Home may say "not granted" for a moment while it starts: the speakers seen last stay meanwhile.
+            media = if (granted) settled(_state.value.media, fromGoogle?.second.orEmpty()) else _state.value.media,
             lightsFrom = if (hueOk) Source.HUE else if (fromGoogle != null) Source.GOOGLE else null,
             loading = false,
             problem = when {
@@ -208,22 +210,30 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
     }
 
     private fun listen() {
-        stream?.cancel()
-        stream = hue.listen(
+        // The stream being replaced closes with "canceled": that is not a failure, and reading the house again because of it
+        // opened a new stream, which closed the old one again… every 3 s while Cehome was open (and the speakers blinked).
+        val old = stream
+        stream = null
+        old?.cancel()
+        var me: EventSource? = null
+        me = hue.listen(
             onChange = { reload ->
+                if (stream !== me) return@listen
                 if (reload) refresh() else _state.update { it.copy(rooms = marked(hue.rooms())) }
             },
             onClosed = { error ->
+                if (stream !== me) return@listen
                 if (error != null) AppLog.i("Hue", "Event stream closed: $error")
                 // While Cehome is on screen: a stream the bridge closed is simply reopened; one that failed (the phone left
                 // the home Wi‑Fi, the bridge went away) means reading the house again, which picks Google Home if needed.
                 if (started) scope.launch {
                     delay(3_000)
-                    if (!started) return@launch
+                    if (!started || stream !== me) return@launch
                     if (error == null && _state.value.lightsFrom == Source.HUE) listen() else refresh()
                 }
             },
         )
+        stream = me
     }
 
     // --- Commands: the screen changes at once, then the house confirms (or the real state comes back) ---
