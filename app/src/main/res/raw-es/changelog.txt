@@ -1,3 +1,10 @@
+## 1.2.0
+- Luces de color: en la pantalla de la luz, «Color» va primero y es lo que se abre; «Temperatura» queda como segunda opción.
+- Tableta: los Ajustes se pueden llevar a la izquierda, al centro o a la derecha con las flechas de los lados (deslizando en el espacio libre), igual en todas las apps Ce; se quedan donde los dejes.
+- Tableta: un aparato se abre en una ventana de cristal transparente con bordes redondeados. En Ajustes > Apariencia, «Ventana del aparato» elige entre «Lateral» (a un lado, del tamaño de lo que contiene, entrando deslizada; el lado se elige en «Lado de la ventana») y «Flotante» (junto a la tarjeta que la abre, creciendo desde ella; un toque fuera la cierra).
+- El menú (☰) ya no se abre deslizando desde el borde: solo con su botón, igual en todas las apps Ce. Deslizar sí lo cierra.
+- Tableta: en Aparatos, «Todos» pone las salas una al lado de otra, en columnas, cada una con sus aparatos; Ajustes, Rutinas y las pantallas de cada aparato se quedan en el centro en vez de estirarse.
+
 ## 1.1.0
 - Rutinas nuevas, como las de Google Home y SmartThings: al tocar una se abre su pantalla con «Cuándo», «Solo si» y «Entonces», además de activada, avisarme, historial, Probar, Duplicar y Borrar.
 - Cuándo: a mano, a una hora, al amanecer o al atardecer (con minutos antes o después), al llegar o salir de casa, o cuando una luz o un enchufe se enciende o se apaga. Las horas funcionan con Cehome cerrada.

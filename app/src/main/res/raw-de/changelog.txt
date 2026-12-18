@@ -1,3 +1,10 @@
+## 1.2.0
+- Farbige Lampen: Auf dem Bildschirm der Lampe steht „Farbe" an erster Stelle und öffnet sich zuerst; „Temperatur" ist die zweite Option.
+- Tablet: Die Einstellungen lassen sich mit den Pfeilen an den Seiten (durch Wischen im freien Raum) nach links, in die Mitte oder nach rechts schieben, gleich in allen Ce-Apps; sie bleiben, wo du sie lässt.
+- Tablet: Ein Gerät öffnet sich in einem durchsichtigen Glasfenster mit runden Ecken. Unter Einstellungen > Darstellung wählt „Gerätefenster" zwischen „Seitlich" (an einer Seite, so groß wie der Inhalt, hereingleitend; die Seite wählst du unter „Fensterseite") und „Schwebend" (neben der Karte, die es öffnet, aus ihr wachsend; ein Tippen außerhalb schließt es).
+- Das Menü (☰) öffnet sich nicht mehr durch Wischen vom Rand, nur noch mit seiner Taste, gleich in allen Ce-Apps. Wischen schließt es weiterhin.
+- Tablet: Unter Geräte setzt „Alle" die Räume nebeneinander in Spalten, jeweils mit ihren Geräten; Einstellungen, Routinen und die Bildschirme der Geräte bleiben zentriert, statt sich zu dehnen.
+
 ## 1.1.0
 - Neue Routinen wie bei Google Home und SmartThings: Tippe auf eine, um ihren Bildschirm mit „Wann", „Nur wenn" und „Dann" zu öffnen, dazu Ein/Aus, Benachrichtigen, Verlauf, Testen, Duplizieren und Löschen.
 - Wann: von Hand, zu einer Uhrzeit, bei Sonnenauf- oder -untergang (Minuten davor oder danach), beim Ankommen oder Gehen oder wenn eine Lampe oder Steckdose an- oder ausgeht. Uhrzeiten klappen auch mit geschlossenem Cehome.

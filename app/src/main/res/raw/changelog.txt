@@ -1,3 +1,10 @@
+## 1.2.0
+- Colour lights: on a light's screen, "Colour" comes first and is what opens; "Temperature" is the second option.
+- Tablet: Settings can be moved to the left, centre or right with the arrows at the sides (by swiping in the free space), the same in all Ce apps; they stay where you leave them.
+- Tablet: a device opens in a transparent rounded glass window. In Settings > Appearance, "Device window" chooses between "Side" (to one side, sized to its content, sliding in; the side is set in "Window side") and "Floating" (next to the card that opens it, growing from it; a tap outside closes it).
+- The menu (☰) no longer opens by swiping from the edge: only with its button, the same in all Ce apps. Swiping still closes it.
+- Tablet: in Devices, "All" puts the rooms side by side in columns, each with its devices; Settings, Routines and each device's screens stay centred instead of stretching.
+
 ## 1.1.0
 - New routines, like Google Home and SmartThings: tap one to open its own screen with "When", "Only if" and "Then", plus on/off, notify me, history, Try, Duplicate and Delete.
 - When: by hand, at a time, at sunrise or sunset (minutes before or after), arriving or leaving home, or when a light or plug turns on or off. Times work with Cehome closed.

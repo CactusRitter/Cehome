@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 1.2.0 — 2026-12-18
 - Luces de color: en la pantalla de la luz, «Color» va primero y es lo que se abre; «Temperatura» queda como segunda opción.
 - Tableta: los Ajustes se pueden llevar a la izquierda, al centro o a la derecha con las flechas de los lados (deslizando en el espacio libre), igual en todas las apps Ce; se quedan donde los dejes. Viene de CeKit (`Dockable`).
 - Tableta: un aparato se abre en una ventana de cristal transparente con bordes redondeados. En Ajustes > Apariencia, «Ventana del aparato» elige entre «Lateral» (a un lado, del tamaño de lo que contiene, entrando deslizada; el lado se elige en «Lado de la ventana») y «Flotante» (junto a la tarjeta que la abre, creciendo desde ella; un toque fuera la cierra).
