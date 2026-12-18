@@ -1,6 +1,7 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Google Home: un «no permitido» al arrancar (el SDK aún despertaba) ya no esconde los altavoces y los favoritos: se esperan unos segundos a que diga que sí antes de creerlo.
 - Casa: «marcar casa» sale de Rutinas (se podía pulsar por error) y pasa a Ajustes > Casa. Se muestra la dirección actual; para cambiarla se escribe una dirección (se busca y se pide confirmar) o se usa la ubicación estando en casa, también con confirmación. Si una rutina necesita casa y no está marcada, Rutinas lo dice y apunta a Ajustes.
 - Rutinas: la vigilancia de casa ya no se vuelve a registrar cada vez que se toca una rutina (eso repetía el aviso de «llegada» y llenaba el registro).
 

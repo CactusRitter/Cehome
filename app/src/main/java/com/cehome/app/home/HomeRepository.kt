@@ -162,8 +162,13 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
      * Whether to read Google Home: only a clear "not granted" says no. Right after start the SDK first reports
      * "uninitialized" (wait for the real answer) and, on a slow connection, may say "unavailable": then try anyway.
      */
-    private suspend fun googleGranted(): Boolean =
-        withTimeoutOrNull(15_000) { google.permission.first { it != PermissionsState.PERMISSIONS_STATE_UNINITIALIZED } } != PermissionsState.NOT_GRANTED
+    private suspend fun googleGranted(): Boolean {
+        val first = withTimeoutOrNull(15_000) { google.permission.first { it != PermissionsState.PERMISSIONS_STATE_UNINITIALIZED } }
+        if (first != PermissionsState.NOT_GRANTED) return true
+        // A "no" right at the start is often only the SDK still waking up (the log showed "not allowed" and a moment later "allowed",
+        // and the speakers and favourites vanished in between): give it a few seconds to say yes before believing it.
+        return withTimeoutOrNull(4_000) { google.permission.first { it != PermissionsState.NOT_GRANTED && it != PermissionsState.PERMISSIONS_STATE_UNINITIALIZED } } != null
+    }
 
     private suspend fun load() {
         _state.update { it.copy(loading = true) }
