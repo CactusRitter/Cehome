@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- El menú (☰) ya no se abre deslizando desde el borde: solo con su botón, igual en todas las apps Ce. Deslizar sí lo cierra.
+- Tableta: en Aparatos, «Todos» pone las salas una al lado de otra, en columnas, cada una con sus aparatos; Ajustes, Rutinas y las pantallas de cada aparato se quedan en el centro en vez de estirarse (con `Centered` de CeKit, como Cemail y Cenotes).
 
 ## 1.1.0 — 2026-12-18
 - Rutinas nuevas, como las de Google Home y SmartThings: tocar una abre su pantalla con «Cuándo», «Solo si» y «Entonces», además de activada, avisarme, historial, Probar, Duplicar y Borrar. Los cambios se guardan al momento.

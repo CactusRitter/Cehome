@@ -2,6 +2,11 @@ package com.cehome.app.ui
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import com.ce.kit.ui.WindowTokens
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -83,6 +88,12 @@ fun DevicesTab(home: HomeRepository, state: HomeState, padding: PaddingValues) {
             }
         }
         HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+            // A wide window (tablet, open foldable): "All" puts the rooms side by side, each a block with its own devices.
+            if (page == 0 && maxWidth >= WindowTokens.expandedWidth) {
+                RoomBlocks(home, state, padding, folded) { folded = it }
+                return@BoxWithConstraints
+            }
             LazyVerticalGrid(
                 DeviceColumns,
                 Modifier.fillMaxSize(),
@@ -117,6 +128,62 @@ fun DevicesTab(home: HomeRepository, state: HomeState, padding: PaddingValues) {
                     item(key = "sum:" + room.id, span = { GridItemSpan(maxLineSpan) }) { RoomSummary(room, home) { open.value = "r:" + room.id } }
                     cards(room.lights.map { device(it, room) } + state.media.filter { it.room == room.name }.map { device(it) })
                 }
+            }
+            }
+        }
+    }
+}
+
+/** "All" on a wide window: every room a block of two-column cards, the blocks laid out in columns like a masonry wall. */
+@Composable
+private fun RoomBlocks(home: HomeRepository, state: HomeState, padding: PaddingValues, folded: String, onFold: (String) -> Unit) {
+    val open = LocalDetail.current
+    val lost = state.lost()
+    val loose = state.media.filter { m -> state.rooms.none { it.name == m.room } }
+    LazyVerticalStaggeredGrid(
+        StaggeredGridCells.Adaptive(340.dp),
+        Modifier.fillMaxSize(),
+        contentPadding = padding,
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        verticalItemSpacing = 8.dp,
+    ) {
+        if (lost.isNotEmpty()) item(key = "lost", span = StaggeredGridItemSpan.FullLine) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionHeader(stringResource(R.string.lost_title), true, null)
+                CardPairs(lost) { d -> DeviceCard(d, { toggle(home, state, d.key) }, { open.value = d.key }, showRoom = true) }
+            }
+        }
+        state.rooms.forEach { room ->
+            item(key = "r:" + room.id) {
+                val closed = room.id in folded.split(',')
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SectionHeader(room.name, !closed) {
+                        val now = folded.split(',').filter { it.isNotEmpty() }
+                        onFold((if (closed) now - room.id else now + room.id).joinToString(","))
+                    }
+                    if (!closed) CardPairs(room.lights.map { device(it, room) } + state.media.filter { it.room == room.name }.map { device(it) }) { d ->
+                        DeviceCard(d, { toggle(home, state, d.key) }, { open.value = d.key })
+                    }
+                }
+            }
+        }
+        if (loose.isNotEmpty()) item(key = "media") {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionHeader(stringResource(R.string.media_title), true, null)
+                CardPairs(loose.map { device(it) }) { d -> DeviceCard(d, { toggle(home, state, d.key) }, { open.value = d.key }) }
+            }
+        }
+    }
+}
+
+/** Cards two by two, as the phone's grid shows them. */
+@Composable
+private fun CardPairs(list: List<Device>, card: @Composable (Device) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        list.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEach { androidx.compose.foundation.layout.Box(Modifier.weight(1f)) { card(it) } }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }

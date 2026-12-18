@@ -106,6 +106,8 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
     androidx.compose.runtime.CompositionLocalProvider(LocalSheet provides sheet, LocalDetail provides detail, com.ce.kit.ui.glass.LocalHazeState provides haze) {
         ModalNavigationDrawer(
             drawerState = drawerState,
+            // The menu opens only with its ☰ button, never with a swipe (César, 2026-12-18, the same in every Ce app); a swipe still closes it.
+            gesturesEnabled = drawerState.isOpen,
             drawerContent = {
                 GlassDrawerSheet({ scope.launch { drawerState.close() } }) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {

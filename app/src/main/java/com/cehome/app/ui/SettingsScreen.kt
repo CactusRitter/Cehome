@@ -1,5 +1,6 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.centeredContent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -91,7 +92,7 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository, app: com.ceh
     var asking by remember { mutableStateOf<Pair<String, String>?>(null) }
     GlassBackground {
         Column(
-            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(vertical = 8.dp),
+            Modifier.centeredContent().windowInsetsPadding(WindowInsets.safeDrawing).padding(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             GlassPill(Modifier.padding(horizontal = 12.dp).fillMaxWidth()) {

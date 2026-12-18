@@ -1,5 +1,6 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.centeredContent
 import android.Manifest
 import android.annotation.SuppressLint
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -130,7 +131,7 @@ fun RoutinesTab(app: CehomeApp, padding: PaddingValues, onOpen: (String) -> Unit
     val manual = routines.filter { it.manual }
     val automatic = routines.filter { !it.manual }
     val hint = MaterialTheme.typography.bodySmall
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(Modifier.centeredContent(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { BackdropTitle(stringResource(R.string.routines_manual)) }
         item {
             if (manual.isEmpty()) Text(stringResource(R.string.routines_manual_hint), Modifier.padding(horizontal = 8.dp), style = hint, color = onBackdrop(MaterialTheme.colorScheme.onSurfaceVariant))
