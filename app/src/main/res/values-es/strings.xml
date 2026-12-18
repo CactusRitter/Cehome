@@ -486,6 +486,10 @@
         <item quantity="one">%d paso</item>
         <item quantity="other">%d pasos</item>
     </plurals>
-    <string name="detail_style_title">Aparatos en la tableta</string>
-    <string name="detail_style_body">En pantallas anchas, el lado donde aparece el aparato abierto</string>
+    <string name="detail_style_title">Lado de la ventana</string>
+    <string name="detail_style_body">El lado donde se abre la ventana lateral</string>
+    <string name="detail_look_title">Ventana del aparato</string>
+    <string name="detail_look_body">En pantallas anchas, cómo se abre un aparato: a un lado, o flotando junto a su tarjeta</string>
+    <string name="detail_look_side">Lateral</string>
+    <string name="detail_look_floating">Flotante</string>
 </resources>

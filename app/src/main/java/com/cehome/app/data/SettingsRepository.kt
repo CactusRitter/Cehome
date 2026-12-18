@@ -35,6 +35,8 @@ data class AppSettings(
     val settingsDock: Int = 0,
     /** On a wide screen an open device sits in a panel beside the rooms: on the right (default) or on the left. */
     val detailOnLeft: Boolean = false,
+    /** How an open device shows on a wide screen: 0 side window, 1 floating beside its card (ui.DetailLook). */
+    val detailLook: Int = 0,
 ) : CeAppearance {
     override val accentPalette: AccentPalette
         get() = customHue?.let { customPalette(it) } ?: accent.palette
@@ -54,7 +56,8 @@ class SettingsRepository(context: Context) {
             prefs.getBoolean(KEY_PLAYLISTS_LIST, false),
             prefs.getString(KEY_PLUGS_AS_LIGHTS, "").orEmpty().split("\n").filter { it.isNotEmpty() }.toSet(),
             c.settingsDock,
-            prefs.getBoolean(KEY_DETAIL_LEFT, false))
+            prefs.getBoolean(KEY_DETAIL_LEFT, false),
+            prefs.getInt(KEY_DETAIL_LOOK, 0).coerceIn(0, 1))
     }
 
     private fun save(edit: android.content.SharedPreferences.Editor.() -> Unit) {
@@ -72,6 +75,7 @@ class SettingsRepository(context: Context) {
     fun setCheckUpdates(value: Boolean) = save { putBoolean(KEY_UPDATES, value) }
     fun setSettingsDock(value: Int) = save { putInt(CommonKeys().settingsDock, value.coerceIn(-1, 1)) }
     fun setDetailOnLeft(value: Boolean) = save { putBoolean(KEY_DETAIL_LEFT, value) }
+    fun setDetailLook(value: Int) = save { putInt(KEY_DETAIL_LOOK, value.coerceIn(0, 1)) }
     fun setPlaylistsAsList(value: Boolean) = save { putBoolean(KEY_PLAYLISTS_LIST, value) }
     fun setPlugAsLight(key: String, asLight: Boolean) {
         val now = _state.value.plugsAsLights
@@ -98,5 +102,6 @@ class SettingsRepository(context: Context) {
         private const val KEY_PLAYLISTS_LIST = "playlists_list"
         private const val KEY_PLUGS_AS_LIGHTS = "plugs_as_lights"
         private const val KEY_DETAIL_LEFT = "detail_on_left"
+        private const val KEY_DETAIL_LOOK = "detail_look"
     }
 }

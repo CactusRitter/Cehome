@@ -484,6 +484,10 @@
         <item quantity="one">%d Schritt</item>
         <item quantity="other">%d Schritte</item>
     </plurals>
-    <string name="detail_style_title">Geräte auf dem Tablet</string>
-    <string name="detail_style_body">Auf breiten Bildschirmen die Seite, auf der ein geöffnetes Gerät erscheint</string>
+    <string name="detail_style_title">Seite des Fensters</string>
+    <string name="detail_style_body">Die Seite, auf der sich das seitliche Fenster öffnet</string>
+    <string name="detail_look_title">Gerätefenster</string>
+    <string name="detail_look_body">Auf breiten Bildschirmen, wie sich ein Gerät öffnet: seitlich oder schwebend neben seiner Karte</string>
+    <string name="detail_look_side">Seitlich</string>
+    <string name="detail_look_floating">Schwebend</string>
 </resources>

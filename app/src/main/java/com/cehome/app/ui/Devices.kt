@@ -154,7 +154,7 @@ fun CardRow(
     val shape = tileShape()
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier
+        modifier.anchorOnPress()
             .fillMaxWidth()
             .height(60.dp)
             .glass(shape, GlassKind.Card)
@@ -233,7 +233,7 @@ fun GoRow(icon: ImageVector, title: String, status: String, lit: Boolean, onClic
     val shape = tileShape()
     val colors = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().height(60.dp).glass(shape, GlassKind.Card).clip(shape).springClickable(onClick = onClick).padding(start = 14.dp, end = 12.dp),
+        Modifier.anchorOnPress().fillMaxWidth().height(60.dp).glass(shape, GlassKind.Card).clip(shape).springClickable(onClick = onClick).padding(start = 14.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, Modifier.size(22.dp), tint = if (lit) colors.primary else colors.onSurfaceVariant)

@@ -110,7 +110,7 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
     val motion = com.ce.kit.ui.LocalMotion.current
     // The rooms make room for the panel with the same spring that brings it in, so both move as one.
     val panelSpace by androidx.compose.animation.core.animateDpAsState(
-        if (wide && detail.value != null) DetailPanelWidth else 0.dp,
+        if (wide && detail.value != null && looks.detailLook != DetailLook.FLOATING.ordinal) DetailPanelWidth else 0.dp,
         if (detail.value != null) motion.enter() else motion.exit(),
         label = "panelSpace",
     )
@@ -202,7 +202,7 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
                 }
             }
             val hub by app.hub.state.collectAsState()
-            DetailFrame(wide, looks.detailOnLeft, detail.value) { key ->
+            DetailFrame(wide, looks.detailOnLeft, DetailLook.entries[looks.detailLook], detail.value, { detail.value = null }) { key ->
                 // The Hub's card from Google Home opens the Hub's own screen at home; away, the usual one (power and volume).
                 // Once there it stays there: coming back to Cehome must not wait for Google Home to know which card it was.
                 val media = state.media.firstOrNull { "m:" + it.id == key }
@@ -237,33 +237,3 @@ private fun MenuRow(icon: ImageVector, text: String, selected: Boolean, revealed
     }
 }
 
-/** Width of the device panel beside the rooms on a wide screen. */
-private val DetailPanelWidth = 440.dp
-
-/**
- * Where the open device [key] goes: on a phone the whole screen; on a wide screen a panel beside the rooms, on the left
- * or the right ([onLeft], Settings → Appearance). The panel slides in from its own edge and back out with the kit's
- * enter/exit springs ([com.ce.kit.ui.LocalMotion], a plain fade with reduced motion); while it leaves it keeps showing
- * the device it had.
- */
-@Composable
-private fun DetailFrame(wide: Boolean, onLeft: Boolean, key: String?, content: @Composable (String) -> Unit) {
-    if (!wide) { key?.let { content(it) }; return }
-    val motion = com.ce.kit.ui.LocalMotion.current
-    var shown by remember { mutableStateOf(key) }
-    if (key != null) shown = key
-    Box(Modifier.fillMaxSize()) {
-        val from = { width: Int -> if (onLeft) -width else width }
-        androidx.compose.animation.AnimatedVisibility(
-            visible = key != null,
-            modifier = Modifier.align(if (onLeft) Alignment.CenterStart else Alignment.CenterEnd),
-            enter = if (motion.reduced) fadeIn(motion.fade()) else fadeIn(motion.enter()) + androidx.compose.animation.slideInHorizontally(motion.enter(), from),
-            exit = if (motion.reduced) fadeOut(motion.fade()) else fadeOut(motion.exit()) + androidx.compose.animation.slideOutHorizontally(motion.exit(), from),
-        ) {
-            Box(
-                Modifier.fillMaxHeight().width(DetailPanelWidth).padding(8.dp)
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(32.dp)),
-            ) { shown?.let { content(it) } }
-        }
-    }
-}

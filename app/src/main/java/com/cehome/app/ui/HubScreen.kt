@@ -107,10 +107,11 @@ fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
     }
     BackHandler(onBack = onBack)
     // The pointerInput swallows touches so nothing under this screen receives them.
-    Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }) {
-        GlassBackground {}
+    val inPanel = LocalInPanel.current
+    Box((if (inPanel) Modifier else Modifier.fillMaxSize()).pointerInput(Unit) { detectTapGestures { } }) {
+        if (!inPanel) GlassBackground {}
         Column(
-            Modifier.centeredContent().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(12.dp),
+            (if (inPanel) Modifier.fillMaxWidth() else Modifier.centeredContent().windowInsetsPadding(WindowInsets.safeDrawing)).verticalScroll(rememberScrollState()).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

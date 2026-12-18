@@ -180,8 +180,18 @@ private fun AppearancePage(settings: AppSettings, repo: SettingsRepository) {
         }
     }
     KitAppearancePage(settings, actions, extra = {
-        // Only on wide screens (tablets, open foldables): the side of the device panel, with the kit's card (as Cemail's list side).
-        com.ce.kit.ui.settings.SideChoiceCard(
+        // Only on wide screens (tablets, open foldables): how a device opens (side or floating window, César 2026-12-18)
+        // and, for the side window, which side, with the kit's card (as Cemail's list side).
+        if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= com.ce.kit.ui.WindowTokens.expandedWidth.value) com.ce.kit.ui.settings.SettingsCard {
+            Text(stringResource(R.string.detail_look_title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.detail_look_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(DetailLook.SIDE to R.string.detail_look_side, DetailLook.FLOATING to R.string.detail_look_floating).forEach { (look, label) ->
+                    com.ce.kit.ui.settings.ChoiceChip(stringResource(label), settings.detailLook == look.ordinal) { repo.setDetailLook(look.ordinal) }
+                }
+            }
+        }
+        if (settings.detailLook == DetailLook.SIDE.ordinal) com.ce.kit.ui.settings.SideChoiceCard(
             stringResource(R.string.detail_style_title),
             stringResource(R.string.detail_style_body),
             onRight = !settings.detailOnLeft,

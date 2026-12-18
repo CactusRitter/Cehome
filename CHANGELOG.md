@@ -3,7 +3,7 @@
 ## Sin publicar
 - Luces de color: en la pantalla de la luz, «Color» va primero y es lo que se abre; «Temperatura» queda como segunda opción.
 - Tableta: los Ajustes se pueden llevar a la izquierda, al centro o a la derecha con las flechas de los lados (deslizando en el espacio libre), igual en todas las apps Ce; se quedan donde los dejes. Viene de CeKit (`Dockable`).
-- Tableta: un aparato se abre en un panel al lado de las salas, que entra y sale deslizándose desde su borde (las salas le hacen sitio a la vez). En Ajustes > Apariencia se elige el lado, izquierda o derecha (como la lista en Cemail).
+- Tableta: un aparato se abre en una ventana de cristal transparente con bordes redondeados. En Ajustes > Apariencia, «Ventana del aparato» elige entre «Lateral» (a un lado, del tamaño de lo que contiene, entrando deslizada; el lado se elige en «Lado de la ventana») y «Flotante» (junto a la tarjeta que la abre, creciendo desde ella; un toque fuera la cierra).
 - El menú (☰) ya no se abre deslizando desde el borde: solo con su botón, igual en todas las apps Ce. Deslizar sí lo cierra.
 - Tableta: en Aparatos, «Todos» pone las salas una al lado de otra, en columnas, cada una con sus aparatos; Ajustes, Rutinas y las pantallas de cada aparato se quedan en el centro en vez de estirarse (con `Centered` de CeKit, como Cemail y Cenotes).
 
