@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 1.1.0 — 2026-12-18
 - Rutinas nuevas, como las de Google Home y SmartThings: tocar una abre su pantalla con «Cuándo», «Solo si» y «Entonces», además de activada, avisarme, historial, Probar, Duplicar y Borrar. Los cambios se guardan al momento.
 - Cuándo: solo a mano, a una hora (días de la semana o un día), al amanecer o al atardecer (con minutos antes o después), al llegar o al salir de casa, o cuando una luz o un enchufe se enciende o se apaga (con Cehome en marcha). También «no repetir durante». Las horas van con alarmas exactas y funcionan con la app cerrada.
 - Solo si: entre dos horas (también del atardecer al amanecer), de día o de noche, días de la semana, entre dos fechas, en casa o fuera, o el estado de una luz, una sala o un enchufe. Se elige si tienen que cumplirse todas o basta con una.

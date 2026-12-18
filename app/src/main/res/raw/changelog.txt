@@ -1,3 +1,10 @@
+## 1.1.0
+- New routines, like Google Home and SmartThings: tap one to open its own screen with "When", "Only if" and "Then", plus on/off, notify me, history, Try, Duplicate and Delete.
+- When: by hand, at a time, at sunrise or sunset (minutes before or after), arriving or leaving home, or when a light or plug turns on or off. Times work with Cehome closed.
+- Only if: between two times (also sunset to sunrise), day or night, weekdays, dates, at home or away, or the state of a light, room or plug; all of them or any one.
+- Steps, in the order you drag them: lights (several, brightness, colour, slow fade, turn off later), a scene, turn off all lights, a plug, wait, Spotify, a speaker or projector, the Surround Hub X, a notification or another routine.
+- Plugs only change in a step of their own, never through a room, a scene or "Turn off all lights". Your old routines move over by themselves.
+
 ## 1.0.5
 - Speakers and projectors no longer vanish and come back: with Cehome open, the house was read again every 3 seconds. Fixed.
 - Choosing a scene marks it and unmarks the one before (the old one used to stay marked, although the lights did change).

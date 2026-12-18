@@ -1,3 +1,10 @@
+## 1.1.0
+- Rutinas nuevas, como las de Google Home y SmartThings: al tocar una se abre su pantalla con «Cuándo», «Solo si» y «Entonces», además de activada, avisarme, historial, Probar, Duplicar y Borrar.
+- Cuándo: a mano, a una hora, al amanecer o al atardecer (con minutos antes o después), al llegar o salir de casa, o cuando una luz o un enchufe se enciende o se apaga. Las horas funcionan con Cehome cerrada.
+- Solo si: entre dos horas (también del atardecer al amanecer), de día o de noche, días, fechas, en casa o fuera, o el estado de una luz, sala o enchufe; todas o basta con una.
+- Pasos, en el orden en que los arrastres: luces (varias, brillo, color, encendido suave, apagar después), una escena, apagar todas las luces, un enchufe, esperar, Spotify, un altavoz o proyector, el Surround Hub X, un aviso u otra rutina.
+- Los enchufes solo cambian en un paso propio, nunca por una sala, una escena o «Apagar todas las luces». Tus rutinas de antes pasan solas al formato nuevo.
+
 ## 1.0.5
 - Los altavoces y proyectores ya no desaparecen y vuelven: con Cehome abierta, la casa se volvía a leer cada 3 segundos. Arreglado.
 - Al elegir una escena se marca ella y se desmarca la anterior (antes la anterior se quedaba marcada, aunque las luces sí cambiaban).
