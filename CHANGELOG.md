@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Tableta: los Ajustes se pueden llevar a la izquierda, al centro o a la derecha con las flechas de los lados (deslizando en el espacio libre), igual en todas las apps Ce; se quedan donde los dejes. Viene de CeKit (`Dockable`).
+- Tableta: en Ajustes > Apariencia se elige cómo se abre un aparato: al lado de las salas, en una ventana o desde abajo (para comparar los tres diseños).
 - El menú (☰) ya no se abre deslizando desde el borde: solo con su botón, igual en todas las apps Ce. Deslizar sí lo cierra.
 - Tableta: en Aparatos, «Todos» pone las salas una al lado de otra, en columnas, cada una con sus aparatos; Ajustes, Rutinas y las pantallas de cada aparato se quedan en el centro en vez de estirarse (con `Centered` de CeKit, como Cemail y Cenotes).
 

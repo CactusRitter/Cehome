@@ -1,6 +1,5 @@
 package com.cehome.app.ui
 
-import com.ce.kit.ui.centeredContent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -91,8 +90,10 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository, app: com.ceh
     // The plug waiting for "Treat as a light" to be confirmed: its dialog covers the whole screen, above the page.
     var asking by remember { mutableStateOf<Pair<String, String>?>(null) }
     GlassBackground {
+        // On a wide screen the column moves left, centre or right and stays there (CeKit, as in every Ce app).
+        com.ce.kit.ui.Dockable(settings.settingsDock, repo::setSettingsDock) {
         Column(
-            Modifier.centeredContent().windowInsetsPadding(WindowInsets.safeDrawing).padding(vertical = 8.dp),
+            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             GlassPill(Modifier.padding(horizontal = 12.dp).fillMaxWidth()) {
@@ -135,6 +136,7 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository, app: com.ceh
                     }
                 }
             }
+        }
         }
         val pending = asking
         com.ce.kit.ui.GlassDialog(
@@ -212,7 +214,18 @@ private fun AppearancePage(settings: AppSettings, repo: SettingsRepository) {
             override fun setTransparency(percent: Int) = repo.setTransparency(percent)
         }
     }
-    KitAppearancePage(settings, actions) {}
+    KitAppearancePage(settings, actions) {
+        // Only on wide screens (tablets, open foldables): how a device opens there.
+        if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= com.ce.kit.ui.WindowTokens.expandedWidth.value) com.ce.kit.ui.settings.SettingsCard {
+            Text(stringResource(R.string.detail_style_title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.detail_style_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(R.string.detail_side, R.string.detail_float, R.string.detail_bottom).forEachIndexed { i, label ->
+                    com.ce.kit.ui.settings.ChoiceChip(stringResource(label), settings.detailStyle == i) { repo.setDetailStyle(i) }
+                }
+            }
+        }
+    }
 }
 
 /** The bundled release notes (res/raw/changelog), read once. */

@@ -1,5 +1,9 @@
 package com.cehome.app.ui
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -100,6 +104,10 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
 
     val sheet = remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
     val detail = rememberSaveable { mutableStateOf<String?>(null) }
+    // On a wide screen a device opens beside the rooms, in a floating window or from below (Settings → Appearance).
+    val looks by app.settings.state.collectAsState()
+    val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= com.ce.kit.ui.WindowTokens.expandedWidth.value
+    val beside = wide && looks.detailStyle == 0 && detail.value != null
     val haze = dev.chrisbanes.haze.rememberHazeState()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -136,7 +144,7 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
             // As in Cenotes: the background and the content are what the floating glass blurs (siblings, never ancestors).
             GlassBackground(Modifier.hazeSource(haze, zIndex = com.ce.kit.ui.glass.GlassLayers.BACKGROUND)) {}
             val padding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = BottomBarSpace)
-            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(end = if (beside) DetailPanelWidth else 0.dp)) {
                 Column(Modifier.fillMaxSize()) {
                     // As in Cenotes and Cemail: the menu on the left, the title in the middle, what the screen adds on the right.
                     Box(Modifier.fillMaxWidth().height(72.dp).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
@@ -201,8 +209,10 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
                 val media = state.media.firstOrNull { "m:" + it.id == key }
                 val isHub = media != null && media.name == hub.name && hub.link == HubLink.CONNECTED
                 LaunchedEffect(isHub) { if (isHub) detail.value = HUB_KEY }
-                if (key == HUB_KEY || isHub) HubScreen(app) { detail.value = null }
-                else DetailScreen(app, key) { detail.value = null }
+                DetailFrame(wide, looks.detailStyle, { detail.value = null }) {
+                    if (key == HUB_KEY || isHub) HubScreen(app) { detail.value = null }
+                    else DetailScreen(app, key) { detail.value = null }
+                }
             }
             openRoutine?.let { id -> RoutineEditor(app, id, onBack = { openRoutine = null }, onOpen = { openRoutine = it }) }
             sheet.value?.invoke()
@@ -227,5 +237,32 @@ private fun MenuRow(icon: ImageVector, text: String, selected: Boolean, revealed
     ) {
         Icon(icon, null, tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
         Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Width of the device panel beside the rooms on a wide screen. */
+private val DetailPanelWidth = 440.dp
+
+/**
+ * Where an open device goes: on a phone the whole screen; on a wide screen beside the rooms ([style] 0), in a floating
+ * window over them (1) or in a sheet from below (2). Outside the window or the sheet, a tap closes it.
+ */
+@Composable
+private fun DetailFrame(wide: Boolean, style: Int, onClose: () -> Unit, content: @Composable () -> Unit) {
+    if (!wide) { content(); return }
+    val round = androidx.compose.foundation.shape.RoundedCornerShape(32.dp)
+    Box(Modifier.fillMaxSize()) {
+        if (style != 0) Box(
+            Modifier.fillMaxSize()
+                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.4f))
+                .clickable(interactionSource = null, indication = null, onClick = onClose),
+        )
+        val frame = when (style) {
+            0 -> Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(DetailPanelWidth).padding(8.dp).clip(round)
+            1 -> Modifier.align(Alignment.Center).widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight(0.86f).clip(round)
+            else -> Modifier.align(Alignment.BottomCenter).widthIn(max = com.ce.kit.ui.CeSizes.maxContentWidth).fillMaxWidth().fillMaxHeight(0.72f)
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
+        }
+        Box(frame) { content() }
     }
 }

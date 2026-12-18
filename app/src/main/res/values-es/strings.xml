@@ -486,4 +486,9 @@
         <item quantity="one">%d paso</item>
         <item quantity="other">%d pasos</item>
     </plurals>
+    <string name="detail_style_title">Aparatos en la tableta</string>
+    <string name="detail_style_body">Cómo se abre un aparato en una pantalla ancha</string>
+    <string name="detail_side">Al lado</string>
+    <string name="detail_float">Ventana</string>
+    <string name="detail_bottom">Desde abajo</string>
 </resources>

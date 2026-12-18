@@ -484,4 +484,9 @@
         <item quantity="one">%d Schritt</item>
         <item quantity="other">%d Schritte</item>
     </plurals>
+    <string name="detail_style_title">Geräte auf dem Tablet</string>
+    <string name="detail_style_body">Wie sich ein Gerät auf einem breiten Bildschirm öffnet</string>
+    <string name="detail_side">Daneben</string>
+    <string name="detail_float">Fenster</string>
+    <string name="detail_bottom">Von unten</string>
 </resources>
