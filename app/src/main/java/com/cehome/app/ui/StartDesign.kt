@@ -313,12 +313,16 @@ private val RightWidth = 352.dp
 /** Three columns: rooms and devices on the left; summary, favourites and rooms with their switches in the middle; the music on the right. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun Centralita(model: StartModel, padding: PaddingValues, onSettings: () -> Unit, onRetry: () -> Unit) {
+fun Centralita(model: StartModel, padding: PaddingValues, onSettings: () -> Unit, onRetry: () -> Unit, hideNav: Boolean = false) {
     Row(Modifier.fillMaxSize().padding(padding), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        NavPanel(model, Modifier.width(LeftWidth).fillMaxHeight())
+        if (!hideNav) NavPanel(model, Modifier.width(LeftWidth).fillMaxHeight())
         val rooms = model.state.rooms
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+        // In a narrow middle (a tablet upright, or with the device window open) the favourites go two to a row.
+        val perRow = if (maxWidth < 700.dp) 2 else 4
+        val roomy = maxWidth >= 600.dp
         LazyVerticalGrid(
-            GridCells.Adaptive(290.dp), Modifier.weight(1f).fillMaxHeight(),
+            GridCells.Adaptive(290.dp), Modifier.fillMaxSize(),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item(key = "update", span = { GridItemSpan(maxLineSpan) }) { com.ce.kit.ui.update.UpdateBanner() }
@@ -333,21 +337,22 @@ fun Centralita(model: StartModel, padding: PaddingValues, onSettings: () -> Unit
             }
             if (rooms.isNotEmpty()) item(key = "summary", span = { GridItemSpan(maxLineSpan) }) {
                 LightsSummary(model, null) {
-                    model.routines.take(2).forEach { (id, name) ->
+                    if (roomy) model.routines.take(2).forEach { (id, name) ->
                         SoftButton(if (model.ranId == id) stringResource(R.string.routines_running) else name, { model.runRoutine(id) }, icon = PlayIcon)
                         Spacer(Modifier.width(8.dp))
                     }
                 }
             }
-            model.favorites.chunked(4).forEachIndexed { i, row ->
+            model.favorites.chunked(perRow).forEachIndexed { i, row ->
                 item(key = "favs$i", span = { GridItemSpan(maxLineSpan) }) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         row.forEach { Box(Modifier.weight(1f)) { FavoriteTile(it, model) } }
-                        repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                        repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
             rooms.forEach { room -> item(key = "room:" + room.id) { RoomBlock(room, model) } }
+        }
         }
         MusicPanel(model, Modifier.width(RightWidth).fillMaxHeight())
     }

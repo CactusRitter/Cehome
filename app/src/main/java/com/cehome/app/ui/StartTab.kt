@@ -103,7 +103,8 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
         openMusic = onMusic,
     )
 
-    if (wide) Centralita(model, padding, onSettings, home::refresh)
+    // With the device window at the side the middle is already tight: the rooms column makes way for it.
+    if (wide) Centralita(model, padding, onSettings, home::refresh, hideNav = open.value != null && settings.detailLook == DetailLook.SIDE.ordinal)
     else LazyVerticalGrid(
         DeviceColumns,
         Modifier.fillMaxSize(),
