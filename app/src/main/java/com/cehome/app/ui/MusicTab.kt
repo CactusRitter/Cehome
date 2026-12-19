@@ -1,41 +1,32 @@
 package com.cehome.app.ui
 
-import com.ce.kit.ui.GridViewIcon
 import android.graphics.BitmapFactory
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.background
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
-import androidx.compose.foundation.lazy.grid.LazyGridScope
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,41 +34,50 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ce.kit.log.AppLog
 import com.ce.kit.ui.AccentButton
+import com.ce.kit.ui.GridViewIcon
 import com.ce.kit.ui.PlainIconButton
-import com.ce.kit.ui.springClickable
-import com.ce.kit.ui.glass.GlassIconButton
+import com.ce.kit.ui.SelectableChip
 import com.ce.kit.ui.glass.GlassKind
 import com.ce.kit.ui.glass.GlassSlider
 import com.ce.kit.ui.glass.glass
+import com.ce.kit.ui.glass.glassSpring
 import com.ce.kit.ui.glass.onBackdrop
-import com.ce.kit.ui.theme.Edge
+import com.ce.kit.ui.settings.SettingsCard
+import com.ce.kit.ui.springClickable
 import com.ce.kit.ui.theme.LocalSkin
 import com.ce.kit.ui.theme.Skin
-import com.ce.kit.ui.settings.SettingsCard
 import com.cehome.app.CehomeApp
 import com.cehome.app.R
+import com.cehome.app.lab.Lab
 import com.cehome.app.spotify.MusicState
 import com.cehome.app.spotify.Playlist
-import com.cehome.app.spotify.SpotifyDevice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -85,7 +85,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
-private val images = OkHttpClient()
+internal val images = OkHttpClient()
 
 /** A picture from the internet (a cover), or null while it loads or if it cannot. */
 @Composable
@@ -95,34 +95,35 @@ fun rememberWebImage(url: String?): ImageBitmap? = produceState<ImageBitmap?>(nu
     }
 }.value
 
-/** Spotify: what is playing and where, the speakers to send it to, and the playlists. */
+
+/** A speaker or screen the music can be sent to: one Spotify lists (has an [id]) or one of the house that Spotify does not know yet. */
+internal class Target(val id: String?, val name: String, val volume: Int?, val active: Boolean, val online: Boolean = true, val phone: Boolean = false)
+
+/** What the player's buttons do; the screen gives them, so the player itself only draws. */
+internal class PlayerActions(val previous: () -> Unit, val togglePlay: (playing: Boolean) -> Unit, val next: () -> Unit, val seek: (Long) -> Unit, val volume: (Int) -> Unit)
+
+/** Spotify: what is playing and where, the speakers to send it to, the queue and the playlists. */
 @Composable
 fun MusicTab(app: CehomeApp, padding: PaddingValues, onConnections: () -> Unit) {
     val spotify = app.spotify
-    val state by spotify.state.collectAsState()
+    val real by spotify.state.collectAsState()
+    val sample = Lab.active
+    val state = if (sample) Lab.music else real
     val scope = rememberCoroutineScope()
     var failed by remember { mutableStateOf(false) }
-    fun run(block: suspend () -> Unit) = scope.launch {
-        runCatching { block() }.onFailure { AppLog.e("Music", "command failed", it); failed = true }
-    }
+    // With the sample house nothing is sent anywhere.
+    fun run(block: suspend () -> Unit) { if (!sample) scope.launch { runCatching { block() }.onFailure { AppLog.e("Music", "command failed", it); failed = true } } }
     val settings by app.settings.state.collectAsState()
     val house by app.home.state.collectAsState()
     // While the tab is open, what plays is read again every few seconds (another phone may change it).
-    LaunchedEffect(state.signedIn) {
-        while (state.signedIn) { runCatching { spotify.refresh() }; delay(5_000) }
+    LaunchedEffect(real.signedIn, sample) {
+        while (real.signedIn && !sample) { runCatching { spotify.refresh() }; delay(5_000) }
     }
     LaunchedEffect(failed) { if (failed) { delay(3_000); failed = false } }
 
-    val full: androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
-    LazyVerticalGrid(
-        GridCells.Adaptive(156.dp),
-        Modifier.fillMaxSize(),
-        contentPadding = padding,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        if (!state.configured || !state.signedIn) {
-            item(span = full) {
+    if (!state.configured || !state.signedIn) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+            item {
                 SettingsCard {
                     Text(stringResource(R.string.spotify_connect_title), style = MaterialTheme.typography.titleSmall)
                     Text(
@@ -133,71 +134,173 @@ fun MusicTab(app: CehomeApp, padding: PaddingValues, onConnections: () -> Unit) 
                     AccentButton(stringResource(R.string.spotify_go_settings), onConnections, icon = MusicIcon)
                 }
             }
-            return@LazyVerticalGrid
         }
-        item(span = full) {
-            NowPlayingCard(
-                state, failed,
-                PlayerActions(
-                    previous = { run { spotify.previous() } },
-                    togglePlay = { playing -> run { if (playing) spotify.pause() else spotify.play(state.now?.device?.id ?: state.devices.firstOrNull()?.id) } },
-                    next = { run { spotify.next() } },
-                    seek = { ms -> run { spotify.seek(ms) } },
-                    volume = { percent -> run { spotify.volume(percent) } },
-                ),
-            )
-        }
-        // The speakers of the house (Google Home, listed even when Spotify does not know them) and the rest Spotify lists.
-        val houseOnly = house.media.filter { m -> state.devices.none { it.name.equals(m.name, ignoreCase = true) } }
-        if (state.devices.isNotEmpty() || houseOnly.isNotEmpty()) {
-            item(span = full) { BackdropTitle(stringResource(R.string.music_speakers)) }
-            items(state.devices, key = { "d:" + it.id }) { device -> SpeakerTile(device) { run { spotify.transfer(device.id) } } }
-            items(houseOnly, key = { "h:" + it.id }) { media ->
-                ControlTile(
-                    icon = SpeakerIcon,
-                    name = media.name,
-                    status = stringResource(if (media.online) R.string.music_play_here else R.string.unreachable),
-                    on = false,
-                    enabled = media.online,
-                    onToggle = { run { spotify.deviceNamed(media.name)?.let { spotify.transfer(it) } } },
-                )
+        return
+    }
+    val actions = PlayerActions(
+        previous = { run { spotify.previous() } },
+        togglePlay = { playing -> run { if (playing) spotify.pause() else spotify.play(state.now?.device?.id ?: state.devices.firstOrNull()?.id) } },
+        next = { run { spotify.next() } },
+        seek = { ms -> run { spotify.seek(ms) } },
+        volume = { percent -> run { spotify.volume(percent) } },
+    )
+    // The speakers of the house (Google Home, listed even when Spotify does not know them) and the rest Spotify lists.
+    val houseOnly = house.media.filter { m -> !m.screen && state.devices.none { it.name.equals(m.name, ignoreCase = true) } }
+    val targets = state.devices.map { Target(it.id, it.name, it.volume, it.active, phone = it.type.equals("Smartphone", true)) } +
+        houseOnly.map { Target(null, it.name, null, false, it.online) }
+    val send: (Target) -> Unit = { t -> run { (t.id ?: spotify.deviceNamed(t.name))?.let { spotify.transfer(it) } } }
+    val play: (Playlist) -> Unit = { list -> run { spotify.playContext(list.uri, state.now?.device?.id ?: state.devices.firstOrNull()?.id) } }
+    val cover = rememberCover(state.now?.artUrl)
+    val tint by animateColorAsState(cover?.color?.readableUnderWhite() ?: Color.Transparent, glassSpring(), label = "tabTint")
+    val wide = LocalConfiguration.current.screenWidthDp >= 840
+    Box(Modifier.fillMaxSize()) {
+        // The whole tab takes the colour of the cover, strongest at the top and fading out down the screen.
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(tint.copy(alpha = tint.alpha * 0.55f), tint.copy(alpha = tint.alpha * 0.18f), Color.Transparent))))
+        if (wide) MusicWide(state, cover, failed, actions, targets, send, play, padding)
+        else MusicPhone(state, cover, failed, actions, targets, send, play, padding, settings.playlistsAsList, app.settings::setPlaylistsAsList)
+    }
+}
+
+/** The playlist or album the music comes from, by name (null when Spotify does not say or it is not one of the user's). */
+private fun MusicState.contextName(): String? = now?.contextUri?.let { uri -> (playlists + albums + recent).firstOrNull { it.uri == uri }?.name }
+
+@Composable
+private fun MusicPhone(
+    state: MusicState, cover: CoverArt?, failed: Boolean, actions: PlayerActions, targets: List<Target>,
+    onTarget: (Target) -> Unit, onPlay: (Playlist) -> Unit, padding: PaddingValues, asList: Boolean, onAsList: (Boolean) -> Unit,
+) {
+    val dir = LocalLayoutDirection.current
+    val side = PaddingValues(start = padding.calculateStartPadding(dir), end = padding.calculateEndPadding(dir))
+    Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
+        // The row that tells where it plays stays in place while the rest scrolls.
+        if (targets.isNotEmpty()) {
+            BackdropTitle(stringResource(R.string.mus_play_on))
+            LazyRow(contentPadding = side, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(targets, key = { it.id ?: it.name }) { t ->
+                    SelectableChip(
+                        if (t.active && t.volume != null) "${t.name} · ${t.volume}" else t.name, t.active, { onTarget(t) },
+                        leading = if (t.active) ({ Icon(SpeakerIcon, null, Modifier.size(16.dp)) }) else null,
+                    )
+                }
             }
         }
-        playlists(state.playlists, settings.playlistsAsList, padding, app.settings::setPlaylistsAsList) { list ->
-            run { spotify.playContext(list.uri, state.now?.device?.id ?: state.devices.firstOrNull()?.id) }
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = side.calculateStartPadding(dir), end = side.calculateEndPadding(dir), top = 10.dp, bottom = padding.calculateBottomPadding()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            item(key = "player") { PlayerCard(state, cover, failed, actions, coverSize = 104.dp, wide = false, withVolume = true) }
+            if (state.playlists.isNotEmpty()) {
+                item(key = "playlistsTitle") {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BackdropTitle(stringResource(R.string.music_playlists), Modifier.weight(1f))
+                        PlainIconButton(
+                            if (asList) GridViewIcon else ListViewIcon,
+                            stringResource(if (asList) R.string.view_as_covers else R.string.view_as_list),
+                            { onAsList(!asList) },
+                            tint = onBackdrop(MaterialTheme.colorScheme.onSurfaceVariant),
+                        )
+                    }
+                }
+                if (asList) items(state.playlists, key = { "p:" + it.uri }) { list -> PlaylistRow(list) { onPlay(list) } }
+                else item(key = "playlists") { CoverRow(state.playlists, 132.dp, side, onPlay) }
+            }
+            if (state.recent.isNotEmpty()) {
+                item(key = "recentTitle") { BackdropTitle(stringResource(R.string.mus_recent)) }
+                item(key = "recent") { CoverRow(state.recent, 132.dp, side, onPlay) }
+            }
         }
     }
 }
 
-/** Your playlists: covers side by side or one row each, with the button that switches between the two. */
-internal fun LazyGridScope.playlists(lists: List<Playlist>, asList: Boolean, padding: PaddingValues, onAsList: (Boolean) -> Unit, onPlay: (Playlist) -> Unit) {
-    if (lists.isEmpty()) return
-    val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
-    item(key = "playlistsTitle", span = full) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            BackdropTitle(stringResource(R.string.music_playlists), Modifier.weight(1f))
-            PlainIconButton(
-                if (asList) GridViewIcon else ListViewIcon,
-                stringResource(if (asList) R.string.view_as_covers else R.string.view_as_list),
-                { onAsList(!asList) },
-                tint = onBackdrop(MaterialTheme.colorScheme.onSurfaceVariant),
-            )
+/** Covers side by side, each with a shadow of its own colour; the row reaches the edges so the shadows are not cut. */
+@Composable
+private fun CoverRow(items: List<Playlist>, size: Dp, side: PaddingValues, onPlay: (Playlist) -> Unit) {
+    val dir = LocalLayoutDirection.current
+    LazyRow(
+        Modifier.ignoreSides(side),
+        contentPadding = PaddingValues(start = side.calculateStartPadding(dir), end = side.calculateEndPadding(dir), top = 4.dp, bottom = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) { items(items, key = { it.uri }) { CoverTile(it, size) { onPlay(it) } } }
+}
+
+@Composable
+private fun MusicWide(
+    state: MusicState, cover: CoverArt?, failed: Boolean, actions: PlayerActions, targets: List<Target>,
+    onTarget: (Target) -> Unit, onPlay: (Playlist) -> Unit, padding: PaddingValues,
+) {
+    val shape = tileShape()
+    val colors = MaterialTheme.colorScheme
+    var library by rememberSaveable { mutableIntStateOf(0) }
+    val active = targets.firstOrNull { it.active }
+    Row(Modifier.fillMaxSize().padding(padding), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Left: where it plays, its volume and what to browse.
+        Column(Modifier.width(232.dp).fillMaxHeight().glass(shape, GlassKind.Card).clip(shape).verticalScroll(rememberScrollState()).padding(14.dp)) {
+            Text(stringResource(R.string.tab_music), style = MaterialTheme.typography.titleLarge)
+            PanelTitle(stringResource(R.string.mus_play_on))
+            targets.forEach { t ->
+                val sel = t.active
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (sel) colors.primaryContainer.copy(alpha = 0.9f) else Color.Transparent)
+                        .springClickable(onClick = { onTarget(t) }).padding(horizontal = 12.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(t.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        when { sel && t.volume != null -> "♪ ${t.volume}"; t.online -> stringResource(R.string.mus_free); else -> stringResource(R.string.unreachable) },
+                        style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, maxLines = 1,
+                    )
+                }
+            }
+            if (active?.volume != null) {
+                PanelTitle(stringResource(R.string.mus_volume_of, active.name))
+                var shown by remember(active.name, active.volume) { mutableStateOf(active.volume / 100f) }
+                GlassSlider(shown, { shown = it }, Modifier.fillMaxWidth(), onValueChangeFinished = { actions.volume((shown * 100).toInt()) })
+            }
+            PanelTitle(stringResource(R.string.mus_library))
+            listOf(R.string.mus_playlists to state.playlists, R.string.mus_albums to state.albums).forEachIndexed { i, (label, items) ->
+                if (i == 0 || items.isNotEmpty()) Text(
+                    stringResource(label),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (library == i) colors.primaryContainer.copy(alpha = 0.9f) else Color.Transparent)
+                        .springClickable(onClick = { library = i }).padding(horizontal = 12.dp, vertical = 11.dp),
+                    style = MaterialTheme.typography.bodyMedium, fontWeight = if (library == i) FontWeight.Bold else FontWeight.Normal,
+                )
+            }
         }
-    }
-    if (asList) {
-        items(lists, key = { "p:" + it.uri }, span = { full() }) { list -> PlaylistRow(list) { onPlay(list) } }
-    } else {
-        item(key = "playlistsCovers", span = full) {
-            // The row reaches the edges of the screen, so the shadow of the first card is not cut by the tab's margin.
-            LazyRow(
-                Modifier.ignoreSides(padding),
-                contentPadding = PaddingValues(start = padding.calculateStartPadding(LocalLayoutDirection.current), end = padding.calculateEndPadding(LocalLayoutDirection.current)),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                items(lists, key = { it.uri }) { list -> PlaylistCard(list) { onPlay(list) } }
+        // Middle: the player, the library and what was played last.
+        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            PlayerCard(state, cover, failed, actions, coverSize = 168.dp, wide = true, withVolume = false)
+            val shown = if (library == 1 && state.albums.isNotEmpty()) state.albums else state.playlists
+            val none = PaddingValues()
+            if (shown.isNotEmpty()) {
+                BackdropTitle(stringResource(if (shown === state.albums) R.string.mus_albums else R.string.music_playlists))
+                CoverRow(shown, 118.dp, none, onPlay)
+            }
+            if (state.recent.isNotEmpty()) {
+                BackdropTitle(stringResource(R.string.mus_recent))
+                CoverRow(state.recent, 118.dp, none, onPlay)
+            }
+        }
+        // Right: what comes next.
+        if (state.queue.isNotEmpty()) Column(Modifier.width(280.dp).fillMaxHeight().glass(shape, GlassKind.Card).clip(shape).padding(14.dp)) {
+            Text(stringResource(R.string.mus_up_next), style = MaterialTheme.typography.titleMedium)
+            state.contextName()?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            Spacer(Modifier.height(8.dp))
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                itemsIndexed(state.queue) { _, track ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Cover(track.artUrl, 40.dp, LocalSkin.current.shape(RoundedCornerShape(12.dp)))
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Text(track.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(track.artist, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun PanelTitle(text: String) {
+    Text(text.uppercase(), Modifier.padding(start = 8.dp, top = 14.dp, bottom = 4.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** As wide as the parent plus its side [padding]. */
@@ -208,17 +311,20 @@ private fun Modifier.ignoreSides(padding: PaddingValues) = layout { measurable, 
     layout(constraints.maxWidth, placeable.height) { placeable.placeRelative(-start, 0) }
 }
 
-/** What the player's buttons do; the screen gives them, so the player itself only draws. */
-internal class PlayerActions(val previous: () -> Unit, val togglePlay: (playing: Boolean) -> Unit, val next: () -> Unit, val seek: (Long) -> Unit, val volume: (Int) -> Unit)
-
+/**
+ * The player. With a cover it takes its colour (darkened until the white text reads well) as a soft gradient and a
+ * shadow of the same colour; without one it is a glass card with the colours of the look.
+ */
 @Composable
-internal fun NowPlayingCard(state: MusicState, failed: Boolean, actions: PlayerActions) {
+internal fun PlayerCard(state: MusicState, cover: CoverArt?, failed: Boolean, actions: PlayerActions, coverSize: Dp, wide: Boolean, withVolume: Boolean) {
     val now = state.now
     val shape = tileShape()
-    val skin = LocalSkin.current
-    val coverShape = RoundedCornerShape(28.dp)
     val colors = MaterialTheme.colorScheme
-    val art = rememberWebImage(now?.artUrl)
+    val tint = cover?.color
+    val c1 by animateColorAsState(tint?.readableUnderWhite() ?: Color.Transparent, glassSpring(), label = "c1")
+    val c2 by animateColorAsState(tint?.hueShifted(35f)?.readableUnderWhite() ?: Color.Transparent, glassSpring(), label = "c2")
+    val ink = if (tint != null) Color.White else colors.onSurface
+    val soft = if (tint != null) Color.White.copy(alpha = 0.78f) else colors.onSurfaceVariant
     // The bar moves by itself between readings (every few seconds); a drag shows where it will jump to.
     var tick by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(now?.playing, now?.readAt) { while (now?.playing == true) { tick = System.currentTimeMillis(); delay(1_000) } }
@@ -230,59 +336,72 @@ internal fun NowPlayingCard(state: MusicState, failed: Boolean, actions: PlayerA
         else -> now.progressMs
     }
     val fraction = drag ?: if (length > 0) (position.toFloat() / length).coerceIn(0f, 1f) else 0f
-    Box(Modifier.fillMaxWidth().glass(shape, GlassKind.Card).clip(shape)) {
-        // The cover, blurred, is the background of the whole player.
-        if (art != null) Image(art, null, Modifier.matchParentSize().blur(56.dp, BlurredEdgeTreatment.Unbounded), contentScale = ContentScale.Crop)
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(colors.surface.copy(alpha = if (art != null) 0.30f else 0f), colors.surface.copy(alpha = if (art != null) 0.78f else 0f)))))
-        Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Box(
-                Modifier.fillMaxWidth(0.7f).aspectRatio(1f)
-                    // Only glass has a soft shadow; the other looks draw their own edge and shadow in glass().
-                    .then(if (skin.skin == Skin.GLASS) Modifier.shadow(24.dp, coverShape) else Modifier)
-                    .glass(coverShape, GlassKind.Card)
-                    // The bevel of Retro 98 is drawn under the content: the cover leaves it in sight.
-                    .padding(if (skin.edge == Edge.BEVEL) 2.dp else 0.dp)
-                    .clip(skin.shape(coverShape)),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                else Icon(MusicIcon, null, Modifier.size(56.dp), tint = colors.onSurfaceVariant)
-            }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    val playing = now?.playing == true
+    val surface = Modifier.fillMaxWidth()
+        .then(if (tint != null) Modifier.shadow(18.dp, shape, ambientColor = c1, spotColor = c1).clip(shape).background(Brush.linearGradient(listOf(c1, c2))) else Modifier.glass(shape, GlassKind.Card).clip(shape))
+    Column(surface.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = if (wide) Alignment.Top else Alignment.CenterVertically) {
+            Cover(now?.artUrl, coverSize, LocalSkin.current.shape(RoundedCornerShape(if (wide) 24.dp else 20.dp)))
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
                 Text(
                     now?.title?.takeIf { it.isNotEmpty() } ?: stringResource(R.string.music_nothing),
-                    style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                    style = if (wide) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                    color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
-                if (!now?.artist.isNullOrEmpty()) Text(now!!.artist, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                val where = when {
-                    failed -> stringResource(R.string.command_failed)
-                    now?.device != null -> stringResource(R.string.music_on_device, now.device.name)
-                    else -> null
-                }
-                if (where != null) Text(where, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = if (failed) colors.error else colors.primary, maxLines = 1)
+                if (!now?.artist.isNullOrEmpty()) Text(now!!.artist, style = MaterialTheme.typography.bodyMedium, color = soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val meta = if (failed) stringResource(R.string.command_failed) else listOfNotNull(
+                    state.contextName(), "Spotify".takeIf { now != null }, now?.device?.takeIf { wide }?.let { stringResource(R.string.mus_in_device, it.name) },
+                ).joinToString(" · ").takeIf { it.isNotEmpty() }
+                if (meta != null) Text(meta, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodySmall, color = if (failed) colors.error else soft, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (wide) PlayerControls(playing, ink, c1, tint != null, actions, Modifier.padding(top = 10.dp), progress = if (length > 0) ({
+                    Progress(fraction, length, playing, ink, soft, { drag = it }) { drag?.let { f -> actions.seek((f * length).toLong()) }; drag = null }
+                }) else null)
             }
-            if (length > 0) Column(Modifier.fillMaxWidth()) {
-                GlassSlider(fraction, { drag = it }, Modifier.fillMaxWidth(), onValueChangeFinished = { drag?.let { f -> actions.seek((f * length).toLong()) }; drag = null })
-                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(clock((fraction * length).toLong()), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                    Text(clock(length), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                }
+        }
+        if (!wide) {
+            if (length > 0) Progress(fraction, length, playing, ink, soft, { drag = it }) { drag?.let { f -> actions.seek((f * length).toLong()) }; drag = null }
+            PlayerControls(playing, ink, c1, tint != null, actions, Modifier.fillMaxWidth(), progress = null)
+        }
+        now?.device?.volume?.takeIf { withVolume }?.let { volume ->
+            var shown by remember(now.device.id, volume) { mutableStateOf(volume / 100f) }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(VolumeIcon, stringResource(R.string.volume), Modifier.size(20.dp), tint = soft)
+                GlassSlider(shown, { shown = it }, Modifier.weight(1f), knobColor = if (tint != null) Color.White else colors.primary, onValueChangeFinished = { actions.volume((shown * 100).toInt()) })
+                Text("${(shown * 100).toInt()}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = ink)
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                GlassIconButton(PreviousIcon, stringResource(R.string.music_previous), { actions.previous() })
-                val playing = now?.playing == true
-                GlassIconButton(if (playing) PauseIcon else PlayIcon, stringResource(if (playing) R.string.music_pause else R.string.music_play), {
-                    actions.togglePlay(playing)
-                }, Modifier.size(72.dp))
-                GlassIconButton(NextIcon, stringResource(R.string.music_next), { actions.next() })
-            }
-            now?.device?.volume?.let { volume ->
-                var shown by remember(now.device.id) { mutableStateOf(volume / 100f) }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Icon(VolumeIcon, stringResource(R.string.volume), Modifier.size(22.dp), tint = colors.onSurfaceVariant)
-                    GlassSlider(shown, { shown = it }, Modifier.weight(1f), onValueChangeFinished = { actions.volume((shown * 100).toInt()) })
-                }
-            }
+        }
+    }
+}
+
+@Composable
+private fun Progress(fraction: Float, length: Long, playing: Boolean, ink: Color, soft: Color, onChange: (Float) -> Unit, onFinished: () -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        WaveSlider(fraction, onChange, onFinished, playing, ink, soft.copy(alpha = 0.45f))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(clock((fraction * length).toLong()), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = soft)
+            Text(clock(length), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = soft)
+        }
+    }
+}
+
+/** Previous, play / pause (a filled circle) and next. On the wide player the bar goes above them, in the same column. */
+@Composable
+private fun PlayerControls(playing: Boolean, ink: Color, accent: Color, tinted: Boolean, actions: PlayerActions, modifier: Modifier, progress: (@Composable () -> Unit)?) {
+    Column(modifier) {
+        progress?.invoke()
+        Row(
+            Modifier.fillMaxWidth().padding(top = if (progress != null) 4.dp else 0.dp),
+            horizontalArrangement = if (progress != null) Arrangement.spacedBy(18.dp) else Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PlainIconButton(PreviousIcon, stringResource(R.string.music_previous), { actions.previous() }, tint = ink)
+            val label = stringResource(if (playing) R.string.music_pause else R.string.music_play)
+            Box(
+                Modifier.size(60.dp).clip(CircleShape).background(if (tinted) Color.White else MaterialTheme.colorScheme.primary).springClickable(onClick = { actions.togglePlay(playing) }),
+                contentAlignment = Alignment.Center,
+            ) { Icon(if (playing) PauseIcon else PlayIcon, label, Modifier.size(28.dp), tint = if (tinted) accent else MaterialTheme.colorScheme.onPrimary) }
+            PlainIconButton(NextIcon, stringResource(R.string.music_next), { actions.next() }, tint = ink)
         }
     }
 }
@@ -290,47 +409,38 @@ internal fun NowPlayingCard(state: MusicState, failed: Boolean, actions: PlayerA
 /** 3:07 from milliseconds. */
 private fun clock(ms: Long): String = (ms / 1000).let { "%d:%02d".format(it / 60, it % 60) }
 
+/** A cover with the name below and a shadow of the cover's own colour. */
 @Composable
-private fun SpeakerTile(device: SpotifyDevice, onClick: () -> Unit) {
-    ControlTile(
-        icon = if (device.type.equals("Smartphone", true)) PhoneIcon else SpeakerIcon,
-        name = device.name,
-        status = stringResource(if (device.active) R.string.music_playing_here else R.string.music_play_here),
-        on = device.active,
-        enabled = true,
-        onToggle = onClick,
-    )
-}
-
-@Composable
-private fun PlaylistCard(list: Playlist, onClick: () -> Unit) {
-    val shape = tileShape()
-    Column(Modifier.width(132.dp).glass(shape, GlassKind.Card).springClickable(onClick = onClick).padding(10.dp)) {
-        PlaylistCover(list, 112.dp)
-        Spacer(Modifier.height(8.dp))
-        // Always two lines, so every card has the same height.
-        Text(list.name, style = MaterialTheme.typography.bodyMedium, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+private fun CoverTile(list: Playlist, size: Dp, onClick: () -> Unit) {
+    val art = rememberCover(list.imageUrl)
+    val colors = MaterialTheme.colorScheme
+    val skin = LocalSkin.current
+    val shape = skin.shape(RoundedCornerShape(22.dp))
+    val glow = art?.color
+    Column(Modifier.width(size)) {
+        Box(
+            Modifier.size(size)
+                .then(if (skin.skin == Skin.GLASS && glow != null) Modifier.shadow(14.dp, shape, ambientColor = glow, spotColor = glow) else Modifier)
+                .clip(shape).background(colors.primary.copy(alpha = 0.35f)).springClickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (art != null) Image(art.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            else Icon(MusicIcon, null, Modifier.size(size * 0.3f), tint = colors.onPrimary)
+        }
+        Text(list.name, Modifier.padding(top = 8.dp, start = 2.dp), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = onBackdrop(colors.onSurface), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
 private fun PlaylistRow(list: Playlist, onClick: () -> Unit) {
     val shape = tileShape()
+    val art = rememberCover(list.imageUrl)
     Row(
         Modifier.fillMaxWidth().glass(shape, GlassKind.Card).clip(shape).springClickable(onClick = onClick).padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PlaylistCover(list, 52.dp)
+        Cover(list.imageUrl, 52.dp)
         Spacer(Modifier.width(14.dp))
         Text(list.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-@Composable
-private fun PlaylistCover(list: Playlist, size: Dp) {
-    val art = rememberWebImage(list.imageUrl)
-    Box(Modifier.size(size).clip(LocalSkin.current.shape(RoundedCornerShape(16.dp))), contentAlignment = Alignment.Center) {
-        if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        else Icon(MusicIcon, null, Modifier.size(size * 0.3f + 8.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

@@ -87,6 +87,6 @@ class SpotifyAuth(context: Context, private val clientId: String) {
         private const val ACCOUNT = "spotify"
         /** Must be listed as a Redirect URI of the app in Spotify's developer dashboard. */
         const val REDIRECT = "com.cehome.app://spotify"
-        private const val SCOPES = "user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private user-library-read"
+        private const val SCOPES = "user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private user-library-read user-read-recently-played"
     }
 }

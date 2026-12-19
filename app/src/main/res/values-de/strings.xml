@@ -560,4 +560,13 @@
     <string name="dev_room_summary">%1$d von %2$d Lichtern · %3$d Lautsprecher und Bildschirme</string>
     <string name="dev_pick">Wähle ein Gerät, um es hier zu steuern.</string>
     <string name="dev_nothing">Nichts passt.</string>
+    <string name="mus_play_on">Abspielen auf</string>
+    <string name="mus_recent">Zuletzt gehört</string>
+    <string name="mus_up_next">Als Nächstes</string>
+    <string name="mus_library">Bibliothek</string>
+    <string name="mus_albums">Alben</string>
+    <string name="mus_volume_of">Lautstärke von %1$s</string>
+    <string name="mus_in_device">auf %1$s</string>
+    <string name="mus_free">frei</string>
+    <string name="mus_playlists">Playlists</string>
 </resources>

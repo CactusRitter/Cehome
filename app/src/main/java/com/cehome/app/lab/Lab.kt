@@ -18,6 +18,7 @@ import com.cehome.app.hub.HubSource
 import com.cehome.app.hub.HubState
 import com.cehome.app.spotify.MusicState
 import com.cehome.app.spotify.NowPlaying
+import com.cehome.app.spotify.QueueTrack
 import com.cehome.app.spotify.Playlist
 import com.cehome.app.spotify.SpotifyDevice
 
@@ -77,9 +78,12 @@ object Lab {
     private val nest = SpotifyDevice("nest1", "Nest Salón", "Speaker", true, 40)
     val music = MusicState(
         configured = true, signedIn = true,
-        now = NowPlaying(true, "Chill Evening", "Spotify", null, nest, progressMs = 84_000, durationMs = 221_000),
+        now = NowPlaying(true, "Weightless", "Marconi Union", null, nest, progressMs = 84_000, durationMs = 221_000, readAt = System.currentTimeMillis(), contextUri = "p1"),
         devices = listOf(nest, SpotifyDevice("nest2", "Nest Dormitorio", "Speaker", false, 60), SpotifyDevice("hub", "Surround Hub X", "Speaker", false, null)),
         playlists = listOf(Playlist("p1", "Chill Evening", null), Playlist("p2", "Daily Mix 1", null), Playlist("p3", "Focus", null), Playlist("p4", "Rock Classics", null)),
+        queue = listOf(QueueTrack("Strobe", "deadmau5", null), QueueTrack("Open Eye Signal", "Jon Hopkins", null), QueueTrack("Porcelain", "Moby", null), QueueTrack("Teardrop", "Massive Attack", null), QueueTrack("Svefn-g-englar", "Sigur Rós", null)),
+        recent = listOf(Playlist("p3", "Focus", null), Playlist("p4", "Rock Classics", null), Playlist("a1", "Ambient 1", null)),
+        albums = listOf(Playlist("a1", "Ambient 1", null), Playlist("a2", "Mezzanine", null)),
     )
 
     /** Since when a light has been on (the real app only knows it from the moment it sees it switch on). */

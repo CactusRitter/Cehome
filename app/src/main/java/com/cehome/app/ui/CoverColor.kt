@@ -1,0 +1,85 @@
+package com.cehome.app.ui
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.LruCache
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
+import androidx.compose.ui.graphics.luminance
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.Request
+
+/*
+ * Reusable (no Cehome code in it): a picture from the internet together with its dominant colour, and the maths to
+ * use that colour as a background with text that can always be read. Candidate for CeKit (com.ce.kit.ui).
+ */
+
+/** A cover and the colour that dominates it (null when it is grey or empty, so the screen keeps its own colours). */
+class CoverArt(val image: ImageBitmap, val color: Color?)
+
+// Decoded covers are kept (by weight in bytes) so that a playlist that scrolls back is not downloaded again.
+private val covers = object : LruCache<String, CoverArt>(24 * 1024 * 1024) {
+    override fun sizeOf(key: String, value: CoverArt) = value.image.width * value.image.height * 4
+}
+
+/** The cover at [url] with its dominant colour, or null while it loads or if it cannot. */
+@Composable
+fun rememberCover(url: String?): CoverArt? = produceState(url?.let { covers.get(it) }, url) {
+    value = if (url == null) null else covers.get(url) ?: withContext(Dispatchers.IO) {
+        runCatching {
+            images.newCall(Request.Builder().url(url).build()).execute().use { BitmapFactory.decodeStream(it.body.byteStream()) }
+        }.getOrNull()?.let { CoverArt(it.asImageBitmap(), dominantColor(it)) }
+    }?.also { covers.put(url, it) }
+}.value
+
+/**
+ * The colour that dominates [bitmap]: the picture is reduced to 32 x 32, its pixels are grouped by hue and the group
+ * with the most vivid and bright pixels wins. Grey pictures give null.
+ */
+fun dominantColor(bitmap: Bitmap): Color? {
+    val small = Bitmap.createScaledBitmap(bitmap, 32, 32, true)
+    val pixels = IntArray(32 * 32).also { small.getPixels(it, 0, 32, 0, 0, 32, 32) }
+    if (small !== bitmap) small.recycle()
+    val weight = FloatArray(24); val red = FloatArray(24); val green = FloatArray(24); val blue = FloatArray(24)
+    val hsv = FloatArray(3)
+    var vivid = 0f
+    for (p in pixels) {
+        android.graphics.Color.colorToHSV(p, hsv)
+        val w = hsv[1] * hsv[2]
+        if (hsv[2] < 0.12f) continue
+        val bin = (hsv[0] / 15f).toInt().coerceIn(0, 23)
+        weight[bin] += w; red[bin] += w * android.graphics.Color.red(p); green[bin] += w * android.graphics.Color.green(p); blue[bin] += w * android.graphics.Color.blue(p)
+        vivid += w
+    }
+    if (vivid < 32 * 32 * 0.04f) return null
+    val best = weight.indices.maxBy { weight[it] }
+    if (weight[best] <= 0f) return null
+    return Color(red[best] / weight[best] / 255f, green[best] / weight[best] / 255f, blue[best] / weight[best] / 255f)
+}
+
+/** WCAG contrast between two colours (1 to 21). */
+fun contrast(a: Color, b: Color): Float {
+    val l1 = a.luminance(); val l2 = b.luminance()
+    return (maxOf(l1, l2) + 0.05f) / (minOf(l1, l2) + 0.05f)
+}
+
+/** [color] darkened (keeping its hue) until white text on it has at least [ratio] of contrast. */
+fun Color.readableUnderWhite(ratio: Float = 6f): Color {
+    var c = this
+    var i = 0
+    while (contrast(Color.White, c) < ratio && i++ < 40) c = Color(c.red * 0.94f, c.green * 0.94f, c.blue * 0.94f)
+    return c
+}
+
+/** [color] with its hue turned [degrees] (the second colour of a soft gradient). */
+fun Color.hueShifted(degrees: Float): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(android.graphics.Color.argb(255, (red * 255).toInt(), (green * 255).toInt(), (blue * 255).toInt()), hsv)
+    hsv[0] = (hsv[0] + degrees + 360f) % 360f
+    return Color(android.graphics.Color.HSVToColor(hsv))
+}

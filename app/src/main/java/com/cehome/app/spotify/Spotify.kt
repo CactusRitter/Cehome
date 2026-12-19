@@ -27,9 +27,14 @@ data class NowPlaying(
     val progressMs: Long = 0,
     val durationMs: Long = 0,
     val readAt: Long = 0,
+    /** The playlist or album it plays from, when Spotify says. */
+    val contextUri: String? = null,
 )
 
 data class Playlist(val uri: String, val name: String, val imageUrl: String?)
+
+/** A song waiting in the queue. */
+data class QueueTrack(val title: String, val artist: String, val artUrl: String?)
 
 data class MusicState(
     val configured: Boolean = false,
@@ -37,6 +42,10 @@ data class MusicState(
     val now: NowPlaying? = null,
     val devices: List<SpotifyDevice> = emptyList(),
     val playlists: List<Playlist> = emptyList(),
+    /** What comes next, what was played last (playlists and albums) and the saved albums; empty when Spotify gives nothing. */
+    val queue: List<QueueTrack> = emptyList(),
+    val recent: List<Playlist> = emptyList(),
+    val albums: List<Playlist> = emptyList(),
     val loading: Boolean = false,
 )
 
@@ -47,6 +56,8 @@ data class MusicState(
 class Spotify(context: Context) {
     val auth = SpotifyAuth(context, BuildConfig.SPOTIFY_CLIENT_ID)
     private val http = OkHttpClient()
+    /** Recent songs and saved albums are read once (and again with the playlists), not at every reading. */
+    private var extrasRead = false
 
     private val _state = MutableStateFlow(MusicState(configured = auth.isConfigured, signedIn = auth.signedIn))
     val state: StateFlow<MusicState> = _state.asStateFlow()
@@ -73,6 +84,23 @@ class Spotify(context: Context) {
         val playlists = if (withPlaylists) runCatching { call("GET", "/me/playlists?limit=50") }.getOrNull()?.optJSONArray("items").objects().map {
             Playlist(it.getString("uri"), it.optString("name"), it.optJSONArray("images").objects().firstOrNull()?.optString("url"))
         } else _state.value.playlists
+        val queue = if (player != null) runCatching { call("GET", "/me/player/queue") }.getOrNull()?.optJSONArray("queue").objects().take(30).map { t ->
+            QueueTrack(t.optString("name"), t.optJSONArray("artists").objects().joinToString(", ") { it.optString("name") }, t.optJSONObject("album")?.optJSONArray("images").objects().lastOrNull()?.optString("url"))
+        } else emptyList()
+        // Needs a permission older sign-ins do not have: then Spotify answers 403 and the section is left out.
+        val recent = if (withPlaylists || !extrasRead) runCatching { call("GET", "/me/player/recently-played?limit=40") }.getOrNull()?.optJSONArray("items").objects().mapNotNull { r ->
+            val ctx = r.optJSONObject("context")?.optString("uri")?.takeIf { it.isNotEmpty() }
+            val album = r.optJSONObject("track")?.optJSONObject("album")
+            val list = playlists.firstOrNull { it.uri == ctx }
+            when {
+                list != null -> list
+                album != null && (ctx == null || ctx.contains(":album:")) -> Playlist(album.optString("uri"), album.optString("name"), album.optJSONArray("images").objects().firstOrNull()?.optString("url"))
+                else -> null
+            }
+        }.distinctBy { it.uri }.take(10) else _state.value.recent
+        val albums = if (withPlaylists || !extrasRead) runCatching { call("GET", "/me/albums?limit=50") }.getOrNull()?.optJSONArray("items").objects().mapNotNull { it.optJSONObject("album") }.map {
+            Playlist(it.optString("uri"), it.optString("name"), it.optJSONArray("images").objects().firstOrNull()?.optString("url"))
+        } else _state.value.albums
         _state.value = _state.value.copy(
             now = player?.let { p ->
                 val item = p.optJSONObject("item")
@@ -86,12 +114,17 @@ class Spotify(context: Context) {
                     progressMs = p.optLong("progress_ms"),
                     durationMs = item?.optLong("duration_ms") ?: 0,
                     readAt = System.currentTimeMillis(),
+                    contextUri = p.optJSONObject("context")?.optString("uri")?.takeIf { it.isNotEmpty() },
                 )
             },
             devices = devices,
             playlists = playlists,
+            queue = queue,
+            recent = recent,
+            albums = albums,
             loading = false,
         )
+        extrasRead = true
     }
 
     private fun device(o: JSONObject) = SpotifyDevice(

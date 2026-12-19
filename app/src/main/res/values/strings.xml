@@ -561,4 +561,13 @@
     <string name="dev_room_summary">%1$d of %2$d lights · %3$d speakers and screens</string>
     <string name="dev_pick">Pick a device to control it here.</string>
     <string name="dev_nothing">Nothing matches.</string>
+    <string name="mus_play_on">Play on</string>
+    <string name="mus_recent">Recently played</string>
+    <string name="mus_up_next">Up next</string>
+    <string name="mus_library">Library</string>
+    <string name="mus_albums">Albums</string>
+    <string name="mus_volume_of">Volume of %1$s</string>
+    <string name="mus_in_device">on %1$s</string>
+    <string name="mus_free">free</string>
+    <string name="mus_playlists">Playlists</string>
 </resources>
