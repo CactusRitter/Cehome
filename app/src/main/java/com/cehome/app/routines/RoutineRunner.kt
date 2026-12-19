@@ -60,18 +60,21 @@ object RoutineRunner {
     suspend fun start(context: Context, id: String, cause: Cause): Boolean? {
         val app = context.applicationContext as CehomeApp
         val routine = app.routines.routine(id) ?: return null
-        if (!routine.enabled || routine.steps.isEmpty()) return null
+        if (routine.steps.isEmpty()) return null
+        if (!routine.enabled) { app.routines.skip(id, SKIP_OFF); return null }
         val last = app.routines.lastRun(id)
         if (routine.quiet > 0 && last != null && System.currentTimeMillis() - last < routine.quiet * 60_000L) {
-            AppLog.i(TAG, "$id resting"); return null
+            AppLog.i(TAG, "$id resting"); app.routines.skip(id, SKIP_RESTING); return null
         }
         if (cause == Cause.ARRIVE && app.home.bridge.paired) {
             // The phone joins the home Wi‑Fi a little after crossing into the circle.
             for (i in 0 until 24) { if (app.home.bridgeNearby()) break; delay(10_000) }
         }
         val house = if (routine.conditions.any { it is Condition.DeviceIs }) app.home.loadNow() else app.home.state.value
-        if (!conditionsHold(routine, ZonedDateTime.now(), app.routines.place.value, presence(app), house.rooms)) {
-            AppLog.i(TAG, "$id: conditions do not hold"); return null
+        val unmet = unmetCondition(routine, ZonedDateTime.now(), app.routines.place.value, presence(app), house.rooms)
+        if (unmet != null) {
+            AppLog.i(TAG, "$id: conditions do not hold")
+            app.routines.skip(id, SKIP_CONDITION, RoutineText.condition(context, unmet).first); return null
         }
         val ok = run(context, id)
         if (!ok) notifyFailed(context, routine)
@@ -337,10 +340,14 @@ object RoutineRunner {
         return on to level
     }
 
-    internal fun conditionsHold(r: Routine, now: ZonedDateTime, place: HomePlace?, presence: Boolean?, rooms: List<Room>): Boolean {
-        if (r.conditions.isEmpty()) return true
+    internal fun conditionsHold(r: Routine, now: ZonedDateTime, place: HomePlace?, presence: Boolean?, rooms: List<Room>): Boolean =
+        unmetCondition(r, now, place, presence, rooms) == null
+
+    /** The condition that stops [r] (the first that fails; with "any", the first one when none holds), or null when it may go on. */
+    internal fun unmetCondition(r: Routine, now: ZonedDateTime, place: HomePlace?, presence: Boolean?, rooms: List<Room>): Condition? {
+        if (r.conditions.isEmpty()) return null
         val results = r.conditions.map { c ->
-            when (c) {
+            c to when (c) {
                 is Condition.Presence -> presence == c.home
                 is Condition.DeviceIs -> stateOf(c.device, rooms)?.let { (on, level) ->
                     when (c.state) {
@@ -353,7 +360,7 @@ object RoutineRunner {
                 else -> RoutineTime.holds(c, now, place) ?: false
             }
         }
-        return if (r.anyCondition) results.any { it } else results.all { it }
+        return if (r.anyCondition) (if (results.any { it.second }) null else results.first().first) else results.firstOrNull { !it.second }?.first
     }
 
     /** The routines a change of the house starts: a light or plug went on or off. */

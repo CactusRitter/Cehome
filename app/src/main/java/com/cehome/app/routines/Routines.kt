@@ -102,6 +102,13 @@ data class Routine(
 /** One run, for the routine's history. [failed] says which step stopped it. */
 data class RunRecord(val at: Long, val ok: Boolean, val failed: String? = null)
 
+/** A start that did not go ahead, for the activity list: [reason] is one of the SKIP_ codes, [detail] the condition that was not met. */
+data class SkipRecord(val id: String, val at: Long, val reason: String, val detail: String? = null)
+
+const val SKIP_CONDITION = "cond"
+const val SKIP_RESTING = "rest"
+const val SKIP_OFF = "off"
+
 /** Where home is (the centre of the circle the phone enters and leaves) and how big the circle is, in metres. */
 data class HomePlace(val latitude: Double, val longitude: Double, val radius: Float = 150f, val address: String = "")
 
@@ -116,6 +123,10 @@ class RoutineStore(context: Context) {
 
     private val _history = MutableStateFlow(readHistory())
     val history: StateFlow<Map<String, List<RunRecord>>> = _history.asStateFlow()
+
+    private val _skips = MutableStateFlow(readSkips())
+    /** The latest starts that did not go ahead (all routines together, newest first). */
+    val skips: StateFlow<List<SkipRecord>> = _skips.asStateFlow()
 
     private val _place = MutableStateFlow(readPlace())
     val place: StateFlow<HomePlace?> = _place.asStateFlow()
@@ -133,6 +144,7 @@ class RoutineStore(context: Context) {
     fun delete(id: String) {
         write(_routines.value.filterNot { it.id == id })
         writeHistory(_history.value - id)
+        writeSkips(_skips.value.filterNot { it.id == id })
     }
 
     private fun write(list: List<Routine>) {
@@ -142,6 +154,28 @@ class RoutineStore(context: Context) {
 
     @Synchronized
     fun record(id: String, run: RunRecord) = writeHistory(_history.value + (id to (listOf(run) + _history.value[id].orEmpty()).take(HISTORY)))
+
+    /**
+     * Notes that a start did not go ahead. The log stays short: [SKIPS] in all, and the same reason for the same routine
+     * within [SKIP_REPEAT] minutes is noted once.
+     */
+    @Synchronized
+    fun skip(id: String, reason: String, detail: String? = null, at: Long = System.currentTimeMillis()) {
+        val last = _skips.value.firstOrNull { it.id == id }
+        if (last != null && last.reason == reason && last.detail == detail && at - last.at < SKIP_REPEAT * 60_000L) return
+        writeSkips((listOf(SkipRecord(id, at, reason, detail)) + _skips.value).take(SKIPS))
+    }
+
+    private fun writeSkips(list: List<SkipRecord>) {
+        prefs.edit().putString(KEY_SKIPS, JSONArray(list.map { JSONObject().put("id", it.id).put("at", it.at).put("reason", it.reason).put("detail", it.detail) }).toString()).apply()
+        _skips.value = list
+    }
+
+    private fun readSkips(): List<SkipRecord> = runCatching {
+        JSONArray(prefs.getString(KEY_SKIPS, "[]")).objects().map {
+            SkipRecord(it.getString("id"), it.getLong("at"), it.getString("reason"), it.optString("detail").takeIf { s -> s.isNotEmpty() && s != "null" })
+        }
+    }.getOrDefault(emptyList())
 
     fun lastRun(id: String): Long? = _history.value[id]?.firstOrNull()?.at
 
@@ -187,6 +221,7 @@ class RoutineStore(context: Context) {
         write(list)
         // The history of routines that are no longer here goes too.
         writeHistory(_history.value.filterKeys { id -> list.any { it.id == id } })
+        writeSkips(_skips.value.filter { s -> list.any { it.id == s.id } })
         val place = json.optJSONObject("place")
         setPlace(place?.let { runCatching { HomePlace(it.getDouble("lat"), it.getDouble("lng"), it.optDouble("r", 150.0).toFloat(), it.optString("addr", "")) }.getOrNull() })
         return list.size
@@ -213,6 +248,9 @@ class RoutineStore(context: Context) {
         /** The routines as they were before 1.1, kept once in case the conversion lost something. */
         private const val KEY_ROUTINES_OLD = "routines_v1"
         private const val KEY_HISTORY = "history"
+        private const val KEY_SKIPS = "skips"
+        const val SKIPS = 40
+        const val SKIP_REPEAT = 30
         private const val KEY_PLACE = "home_place"
         private const val KEY_PRESENCE = "presence"
         const val HISTORY = 10

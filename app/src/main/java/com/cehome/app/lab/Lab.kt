@@ -119,6 +119,72 @@ object Lab {
     val since = mapOf("l1" to "19:40", "l2" to "19:40", "l5" to "21:05")
 
     val routines = listOf("Buenas noches", "Cine", "Salir")
+
+    // --- Routines (sample, Lab only) ---
+    private fun room(vararg names: String) = names.map { com.cehome.app.routines.DeviceRef(it) }
+
+    /** Sample routines: switching one on or off in Lab only changes this list. */
+    var sampleRoutines by mutableStateOf(
+        listOf(
+            com.cehome.app.routines.Routine(
+                "s1", "Buenas noches",
+                starters = listOf(com.cehome.app.routines.Starter.At(com.cehome.app.routines.TimeOfDay.Clock(23 * 60))),
+                conditions = listOf(com.cehome.app.routines.Condition.Presence(true)),
+                steps = listOf(
+                    com.cehome.app.routines.Step.Lights(room("Salón", "Dormitorio", "Cocina", "Despacho"), com.cehome.app.routines.LightMode.OFF),
+                    com.cehome.app.routines.Step.Music("p1", "Chill Evening", "Dormitorio"),
+                    com.cehome.app.routines.Step.MusicVolume(15),
+                    com.cehome.app.routines.Step.Hub(on = false),
+                ),
+            ),
+            com.cehome.app.routines.Routine(
+                "s2", "Llegar a casa",
+                starters = listOf(com.cehome.app.routines.Starter.Arrive),
+                conditions = listOf(com.cehome.app.routines.Condition.Daylight(false)),
+                steps = listOf(
+                    com.cehome.app.routines.Step.Lights(listOf(com.cehome.app.routines.DeviceRef("Salón", "Luz de pie")), com.cehome.app.routines.LightMode.ON, level = 70),
+                    com.cehome.app.routines.Step.Hub(on = true),
+                ),
+            ),
+            com.cehome.app.routines.Routine(
+                "s3", "Salir de casa",
+                starters = listOf(com.cehome.app.routines.Starter.Leave),
+                steps = listOf(com.cehome.app.routines.Step.AllOff),
+            ),
+            com.cehome.app.routines.Routine(
+                "s4", "Despertar",
+                starters = listOf(com.cehome.app.routines.Starter.At(com.cehome.app.routines.TimeOfDay.Clock(7 * 60 + 15), days = (1..5).toSet())),
+                steps = listOf(com.cehome.app.routines.Step.Lights(room("Dormitorio"), com.cehome.app.routines.LightMode.ON, level = 30, fade = 300)),
+                enabled = false,
+            ),
+            com.cehome.app.routines.Routine(
+                "s5", "Cine",
+                steps = listOf(
+                    com.cehome.app.routines.Step.Hub(on = true),
+                    com.cehome.app.routines.Step.Lights(room("Salón"), com.cehome.app.routines.LightMode.ADJUST, level = 15),
+                ),
+            ),
+        ),
+    )
+
+    private fun ago(minutes: Int) = started - minutes * 60_000L
+    private fun yesterday(h: Int, m: Int) = java.time.LocalDate.now().minusDays(1).atTime(h, m).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+    /** Sample runs: some today, some yesterday, one that failed. */
+    val sampleHistory: Map<String, List<com.cehome.app.routines.RunRecord>>
+        get() = mapOf(
+            "s1" to listOf(com.cehome.app.routines.RunRecord(yesterday(23, 0), true)),
+            "s2" to listOf(com.cehome.app.routines.RunRecord(yesterday(19, 40), true)),
+            "s3" to listOf(com.cehome.app.routines.RunRecord(ago(90), true)),
+            "s5" to listOf(com.cehome.app.routines.RunRecord(yesterday(21, 15), false, "Surround Hub X")),
+        )
+
+    /** Sample starts that did not go ahead: a condition not met, and a routine that was off. */
+    val sampleSkips: List<com.cehome.app.routines.SkipRecord>
+        get() = listOf(
+            com.cehome.app.routines.SkipRecord("s4", ago(200), com.cehome.app.routines.SKIP_OFF),
+            com.cehome.app.routines.SkipRecord("s2", ago(300), com.cehome.app.routines.SKIP_CONDITION, "Es de noche"),
+        )
 }
 
 /** Sample "last time on" of lights that are off: yesterday evening. */
