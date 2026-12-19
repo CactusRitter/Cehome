@@ -54,13 +54,15 @@ import com.ce.kit.ui.settings.SettingsCard
 import com.ce.kit.ui.theme.LocalSkin
 import com.cehome.app.CehomeApp
 import com.cehome.app.R
+import com.cehome.app.home.HomeState
 import com.cehome.app.home.Source
 
 /** All the controls of one device on its own screen: on/off, brightness (or volume) with a slider and the room's scenes. */
 @Composable
-fun DetailScreen(app: CehomeApp, key: String, onBack: () -> Unit) {
+fun DetailScreen(app: CehomeApp, key: String, onBack: () -> Unit, house: HomeState? = null) {
     val home = app.home
-    val state by home.state.collectAsState()
+    val realState by home.state.collectAsState()
+    val state = house ?: realState
     val settings by app.settings.state.collectAsState()
     val device = state.devices().firstOrNull { it.key == key }
     BackHandler(onBack = onBack)

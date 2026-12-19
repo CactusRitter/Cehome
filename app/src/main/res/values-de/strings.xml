@@ -540,4 +540,24 @@
     <string name="start_devices">Geräte</string>
     <string name="lab_sample">Beispieldaten (Lab)</string>
     <string name="lab_sample_hint">Zeigt ein erfundenes Zuhause, um das Design zu testen. Nur in Cehome Lab.</string>
+    <string name="dev_search">Suchen</string>
+    <string name="dev_filter_all">Alle</string>
+    <string name="dev_filter_lights">Lichter</string>
+    <string name="dev_filter_speakers">Lautsprecher</string>
+    <string name="dev_filter_screens">Bildschirme</string>
+    <string name="dev_filter_plugs">Steckdosen</string>
+    <string name="dev_lights_count">Lichter · %1$d von %2$d</string>
+    <string name="dev_media_count">Lautsprecher und Bildschirme · %1$d</string>
+    <string name="dev_plugs_title">Steckdosen · %1$d</string>
+    <string name="dev_no_room">Ohne Raum</string>
+    <string name="dev_last_time">Zuletzt: %1$s</string>
+    <string name="dev_yesterday">gestern %1$s</string>
+    <string name="dev_today">heute %1$s</string>
+    <string name="dev_white_warm">Warmweiß</string>
+    <string name="dev_white_neutral">Neutralweiß</string>
+    <string name="dev_white_cool">Kaltweiß</string>
+    <string name="dev_color">Farbe</string>
+    <string name="dev_room_summary">%1$d von %2$d Lichtern · %3$d Lautsprecher und Bildschirme</string>
+    <string name="dev_pick">Wähle ein Gerät, um es hier zu steuern.</string>
+    <string name="dev_nothing">Nichts passt.</string>
 </resources>

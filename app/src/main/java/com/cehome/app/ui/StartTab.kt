@@ -45,7 +45,7 @@ import kotlinx.coroutines.launch
  * routines; on a tablet the same as a "centralita" of three columns (docs/diseno-cehome in the Ce folder).
  */
 @Composable
-fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices: () -> Unit, onMusic: () -> Unit, onSettings: () -> Unit) {
+fun rememberStartModel(app: CehomeApp, state: HomeState, onMusic: () -> Unit): StartModel {
     val home = app.home
     val open = LocalDetail.current
     val settings by app.settings.state.collectAsState()
@@ -101,8 +101,23 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
         toggleLight = { l -> if (!sample) home.setLight(l, !l.on) },
         openHub = { open.value = HUB_KEY },
         openMusic = onMusic,
+        roomOff = { r -> if (!sample) home.setRoom(r, false) },
     )
+    return model
+}
 
+/** "Inicio" (see [Centralita] for the tablet). */
+@Composable
+fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices: () -> Unit, onMusic: () -> Unit, onSettings: () -> Unit) {
+    val model = rememberStartModel(app, state, onMusic)
+    val home = app.home
+    val open = LocalDetail.current
+    val settings by app.settings.state.collectAsState()
+    val visible = model.state
+    val shown = model.favorites
+    val music = model.music
+    val runnable = model.routines
+    val wide = LocalConfiguration.current.screenWidthDp >= WindowTokens.expandedWidth.value
     // With the device window at the side the middle is already tight: the rooms column makes way for it.
     if (wide) Centralita(model, padding, onSettings, home::refresh, hideNav = open.value != null && settings.detailLook == DetailLook.SIDE.ordinal)
     else LazyVerticalGrid(

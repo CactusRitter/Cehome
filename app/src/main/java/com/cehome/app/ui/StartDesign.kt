@@ -53,6 +53,7 @@ import com.ce.kit.ui.glass.GlassKind
 import com.ce.kit.ui.glass.GlassProgressBar
 import com.ce.kit.ui.glass.GlassSwitch
 import com.ce.kit.ui.glass.glass
+import com.ce.kit.ui.glass.selectedOutline
 import com.ce.kit.ui.springClickable
 import com.ce.kit.ui.theme.LocalSkin
 import com.cehome.app.R
@@ -93,17 +94,22 @@ class StartModel(
     val toggleLight: (Light) -> Unit,
     val openHub: () -> Unit,
     val openMusic: () -> Unit,
+    val roomOff: (com.cehome.app.home.Room) -> Unit,
 )
 
-/** Since when each light has been on, as far as this run of the app has seen it switch on. */
+/** Since when each light has been on and since when it is off, as far as this run of the app has seen it switch. */
 object LightSince {
     val since = mutableStateMapOf<String, String>()
+    val off = mutableStateMapOf<String, Long>()
     private val known = HashMap<String, Boolean>()
     private val format = DateTimeFormatter.ofPattern("HH:mm")
 
     fun update(state: HomeState) {
         state.rooms.flatMap { it.lights }.forEach { l ->
-            if (!l.on) since.remove(l.id) else if (known[l.id] == false) since[l.id] = LocalTime.now().format(format)
+            if (!l.on) {
+                since.remove(l.id)
+                if (known[l.id] == true) off[l.id] = System.currentTimeMillis()
+            } else if (known[l.id] == false) { since[l.id] = LocalTime.now().format(format); off.remove(l.id) }
             known[l.id] = l.on
         }
     }
@@ -123,10 +129,10 @@ private val TintAlpha = 0.34f
 
 /** A tile of glass over which [tint] is painted (a light's own colour); a tap opens [onClick]. */
 @Composable
-private fun TintTile(modifier: Modifier, tint: Color?, onClick: () -> Unit, padding: PaddingValues = PaddingValues(14.dp), content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+fun TintTile(modifier: Modifier, tint: Color?, onClick: () -> Unit, padding: PaddingValues = PaddingValues(14.dp), selected: Boolean = false, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     val shape = tileShape()
     Column(
-        modifier.anchorOnPress().fillMaxWidth().glass(shape, GlassKind.Card).clip(shape)
+        modifier.anchorOnPress().fillMaxWidth().glass(shape, GlassKind.Card).clip(shape).let { if (selected) it.selectedOutline(shape) else it }
             .background(tint?.copy(alpha = TintAlpha) ?: Color.Transparent)
             .springClickable(onClick = onClick).padding(padding),
         content = content,
@@ -183,7 +189,7 @@ fun LightsSummary(model: StartModel, onClick: (() -> Unit)?, extra: @Composable 
  * and, below, the figure. The round dot switches it; the rest opens it.
  */
 @Composable
-fun FavoriteTile(d: Device, model: StartModel) {
+fun FavoriteTile(d: Device, model: StartModel, selected: Boolean = false, onClick: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val state = model.state
     val light = if (d.key.startsWith("l:")) state.rooms.flatMap { it.lights }.firstOrNull { "l:" + it.id == d.key } else null
@@ -202,6 +208,7 @@ fun FavoriteTile(d: Device, model: StartModel) {
     val since = light?.let { LightSince.since[it.id] ?: if (com.cehome.app.lab.Lab.active) com.cehome.app.lab.Lab.since[it.id] else null }
     val second = when {
         isHub -> hubStatus(model.hub)
+        media != null && model.music.now?.let { it.playing && it.device?.name == media.name } == true -> "♪ " + model.music.now!!.title
         room != null -> stringResource(R.string.start_room_count, room.lamps.count { it.on && it.reachable }, room.lamps.size)
         light != null && lit -> listOfNotNull(d.room, since?.let { stringResource(R.string.start_since, it) }).joinToString(" · ")
         else -> listOfNotNull(d.room, deviceStatus(d)).joinToString(" · ")
@@ -212,7 +219,7 @@ fun FavoriteTile(d: Device, model: StartModel) {
         level != null && lit -> "${(level * 100).toInt()} %"
         else -> null
     }
-    TintTile(Modifier.height(104.dp), tint, { if (isHub) model.openHub() else model.openDevice(d.key) }, PaddingValues(start = 14.dp, end = 10.dp, top = 12.dp, bottom = 12.dp)) {
+    TintTile(Modifier.height(104.dp), tint, onClick ?: { if (isHub) model.openHub() else model.openDevice(d.key) }, PaddingValues(start = 14.dp, end = 10.dp, top = 12.dp, bottom = 12.dp), selected) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(d.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (d.canSwitch && d.enabled) {

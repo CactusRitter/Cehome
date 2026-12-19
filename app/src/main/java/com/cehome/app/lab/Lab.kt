@@ -87,3 +87,10 @@ object Lab {
 
     val routines = listOf("Buenas noches", "Cine", "Salir")
 }
+
+/** Sample "last time on" of lights that are off: yesterday evening. */
+val Lab.lastOff: Map<String, Long>
+    get() {
+        fun yesterday(h: Int, m: Int) = java.time.LocalDate.now().minusDays(1).atTime(h, m).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        return mapOf("l3" to yesterday(23, 10), "l4" to yesterday(21, 30))
+    }

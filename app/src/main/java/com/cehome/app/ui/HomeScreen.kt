@@ -186,7 +186,7 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
                     AnimatedContent(tab, Modifier.fillMaxSize().hazeSource(haze, zIndex = com.ce.kit.ui.glass.GlassLayers.CONTENT), transitionSpec = { fadeIn(glassSpring()) togetherWith fadeOut(glassSpring()) }, label = "tab") { shown ->
                         when (shown) {
                             Tab.HOME -> StartTab(app, state, padding, onDevices = { tab = Tab.DEVICES }, onMusic = { tab = Tab.MUSIC }, onSettings = onConnections)
-                            Tab.DEVICES -> DevicesTab(home, state, padding)
+                            Tab.DEVICES -> DevicesTab(app, state, padding, onMusic = { tab = Tab.MUSIC })
                             Tab.MUSIC -> MusicTab(app, padding, onConnections)
                             Tab.ROUTINES -> RoutinesTab(app, padding) { openRoutine = it }
                         }
@@ -211,7 +211,7 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
                 val isHub = media != null && media.name == hub.name && hub.link == HubLink.CONNECTED
                 LaunchedEffect(isHub) { if (isHub) detail.value = HUB_KEY }
                 if (key == HUB_KEY || isHub) HubScreen(app) { detail.value = null }
-                else DetailScreen(app, key) { detail.value = null }
+                else DetailScreen(app, key, { detail.value = null }, if (com.cehome.app.lab.Lab.active) com.cehome.app.lab.Lab.house else null)
             }
             openRoutine?.let { id -> RoutineEditor(app, id, onBack = { openRoutine = null }, onOpen = { openRoutine = it }) }
             sheet.value?.invoke()
