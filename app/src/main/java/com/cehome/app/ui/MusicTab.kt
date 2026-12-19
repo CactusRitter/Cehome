@@ -155,7 +155,7 @@ fun MusicTab(app: CehomeApp, padding: PaddingValues, onConnections: () -> Unit) 
     val wide = LocalConfiguration.current.screenWidthDp >= 840
     Box(Modifier.fillMaxSize()) {
         // The whole tab takes the colour of the cover, strongest at the top and fading out down the screen.
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(tint.copy(alpha = tint.alpha * 0.55f), tint.copy(alpha = tint.alpha * 0.18f), Color.Transparent))))
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.07f to tint.copy(alpha = tint.alpha * 0.5f), 0.5f to tint.copy(alpha = tint.alpha * 0.16f), 1f to Color.Transparent)))
         if (wide) MusicWide(state, cover, failed, actions, targets, send, play, padding)
         else MusicPhone(state, cover, failed, actions, targets, send, play, padding, settings.playlistsAsList, app.settings::setPlaylistsAsList)
     }
@@ -322,7 +322,7 @@ internal fun PlayerCard(state: MusicState, cover: CoverArt?, failed: Boolean, ac
     val colors = MaterialTheme.colorScheme
     val tint = cover?.color
     val c1 by animateColorAsState(tint?.readableUnderWhite() ?: Color.Transparent, glassSpring(), label = "c1")
-    val c2 by animateColorAsState(tint?.hueShifted(35f)?.readableUnderWhite() ?: Color.Transparent, glassSpring(), label = "c2")
+    val c2 by animateColorAsState(tint?.hueShifted(25f)?.readableUnderWhite() ?: Color.Transparent, glassSpring(), label = "c2")
     val ink = if (tint != null) Color.White else colors.onSurface
     val soft = if (tint != null) Color.White.copy(alpha = 0.78f) else colors.onSurfaceVariant
     // The bar moves by itself between readings (every few seconds); a drag shows where it will jump to.
@@ -367,7 +367,10 @@ internal fun PlayerCard(state: MusicState, cover: CoverArt?, failed: Boolean, ac
             var shown by remember(now.device.id, volume) { mutableStateOf(volume / 100f) }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(VolumeIcon, stringResource(R.string.volume), Modifier.size(20.dp), tint = soft)
-                GlassSlider(shown, { shown = it }, Modifier.weight(1f), knobColor = if (tint != null) Color.White else colors.primary, onValueChangeFinished = { actions.volume((shown * 100).toInt()) })
+                GlassSlider(
+                    shown, { shown = it }, Modifier.weight(1f), knobColor = if (tint != null) c1 else colors.primary,
+                    track = if (tint != null) Brush.horizontalGradient(0f to Color.White, shown.coerceIn(0.01f, 0.99f) to Color.White, shown.coerceIn(0.01f, 0.99f) to Color.White.copy(alpha = 0.3f), 1f to Color.White.copy(alpha = 0.3f)) else null,
+                     onValueChangeFinished = { actions.volume((shown * 100).toInt()) })
                 Text("${(shown * 100).toInt()}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = ink)
             }
         }
