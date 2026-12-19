@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 3.2.2 — 2026-12-19
 - Rutinas: una rutina con «Esperar» lanzada a mano desde Inicio ya no se corta si cambias de pantalla durante la espera.
 
 ## 3.2.1 — 2026-12-19

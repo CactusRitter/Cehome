@@ -1,3 +1,6 @@
+## 3.2.2
+- Routines: a routine with a "Wait" step started from Home is no longer cut off if you change screens while it waits.
+
 ## 3.2.1
 - Surround Hub X: its screen now looks like every other device, with the favourite star at the top right and the power switch below.
 - Home: without chosen favourites the rooms no longer show twice; on a tablet the cards fit without gaps.

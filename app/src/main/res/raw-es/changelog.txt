@@ -1,3 +1,6 @@
+## 3.2.2
+- Rutinas: una rutina con «Esperar» lanzada desde Inicio ya no se corta si cambias de pantalla durante la espera.
+
 ## 3.2.1
 - Surround Hub X: su pantalla es como la de los demás aparatos, con la estrella de favorito arriba a la derecha y el interruptor de encendido debajo.
 - Inicio: sin favoritos elegidos las salas ya no salen dos veces; en tableta las tarjetas encajan sin huecos.
