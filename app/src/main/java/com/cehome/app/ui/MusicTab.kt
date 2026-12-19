@@ -155,7 +155,7 @@ fun MusicTab(app: CehomeApp, padding: PaddingValues, onConnections: () -> Unit) 
     val wide = LocalConfiguration.current.screenWidthDp >= 840
     Box(Modifier.fillMaxSize()) {
         // The whole tab takes the colour of the cover, strongest at the top and fading out down the screen.
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.07f to tint.copy(alpha = tint.alpha * 0.5f), 0.5f to tint.copy(alpha = tint.alpha * 0.16f), 1f to Color.Transparent)))
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.07f to tint.copy(alpha = tint.alpha * 0.62f), 0.5f to tint.copy(alpha = tint.alpha * 0.22f), 1f to Color.Transparent)))
         if (wide) MusicWide(state, cover, failed, actions, targets, send, play, padding)
         else MusicPhone(state, cover, failed, actions, targets, send, play, padding, settings.playlistsAsList, app.settings::setPlaylistsAsList)
     }
