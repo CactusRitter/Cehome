@@ -1,5 +1,6 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.settings.orderedSettingsRows
 import com.ce.kit.ui.DownloadIcon
 import com.ce.kit.ui.PaletteIcon
 import com.ce.kit.ui.LinkIcon
@@ -139,14 +140,16 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository, app: com.ceh
 
 @Composable
 private fun MainPage(onRoute: (String) -> Unit) {
-    val rows: List<Triple<String, String, Pair<String, ImageVector>>> = listOf(
-        Triple(stringResource(R.string.connections), stringResource(R.string.connections_body), SettingsRoute.CONNECTIONS to LinkIcon),
-        Triple(stringResource(R.string.settings_plugs), stringResource(R.string.settings_plugs_body), SettingsRoute.PLUGS to PlugIcon),
-        Triple(stringResource(R.string.settings_home), stringResource(R.string.settings_home_body), SettingsRoute.HOME to PlaceIcon),
-        Triple(stringResource(R.string.backup), stringResource(R.string.backup_summary), SettingsRoute.BACKUP to BackupIcon),
-        Triple(stringResource(R.string.appearance), stringResource(R.string.settings_row_appearance_body), SettingsRoute.APPEARANCE to PaletteIcon),
-        Triple(stringResource(R.string.settings_section_updates), stringResource(com.ce.kit.R.string.settings_version, BuildConfig.VERSION_NAME), SettingsRoute.UPDATES to DownloadIcon),
-        Triple(stringResource(R.string.settings_section_diagnostics), stringResource(R.string.settings_row_diagnostics_body), SettingsRoute.DIAGNOSTICS to Icons.Filled.Info),
+    val rows: List<Triple<String, String, Pair<String, ImageVector>>> = orderedSettingsRows(
+        appearance = Triple(stringResource(R.string.appearance), stringResource(R.string.settings_row_appearance_body), SettingsRoute.APPEARANCE to PaletteIcon),
+        backup = Triple(stringResource(R.string.backup), stringResource(R.string.backup_summary), SettingsRoute.BACKUP to BackupIcon),
+        own = listOf(
+            Triple(stringResource(R.string.connections), stringResource(R.string.connections_body), SettingsRoute.CONNECTIONS to LinkIcon),
+            Triple(stringResource(R.string.settings_plugs), stringResource(R.string.settings_plugs_body), SettingsRoute.PLUGS to PlugIcon),
+            Triple(stringResource(R.string.settings_home), stringResource(R.string.settings_home_body), SettingsRoute.HOME to PlaceIcon),
+        ),
+        updates = Triple(stringResource(R.string.settings_section_updates), stringResource(com.ce.kit.R.string.settings_version, BuildConfig.VERSION_NAME), SettingsRoute.UPDATES to DownloadIcon),
+        diagnostics = Triple(stringResource(R.string.settings_section_diagnostics), stringResource(R.string.settings_row_diagnostics_body), SettingsRoute.DIAGNOSTICS to Icons.Filled.Info),
     )
     rows.forEachIndexed { index, (title, body, target) ->
         BigRow(title, body, index, onClick = { onRoute(target.first) }) {

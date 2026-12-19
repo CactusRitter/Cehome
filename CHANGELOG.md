@@ -3,6 +3,7 @@
 ## Sin publicar
 - La barra inferior (Inicio, Aparatos, Música, Rutinas) se puede arrastrar de punta a punta: la cápsula te sigue, el icono se ilumina según pasas y cambia de pestaña al cruzar cada una, con el mismo háptico que Cenotes y Celander. Tocar sigue igual.
 - Salas: la fila de escenas se queda con los arrastres que empiezan sobre ella; al llegar a la última escena ya no salta a la sala siguiente (para cambiar de sala se desliza fuera de la fila). Si caben todas, deja pasar el gesto.
+- Ajustes: la lista principal sigue el mismo orden en todas las apps (Apariencia, Copia de seguridad, lo propio de la app, Actualizaciones y, al final, Diagnóstico). Solo cambia el orden, no los textos.
 
 ## 3.0.0 — 2026-12-18
 - Surround Hub X con interruptor (Ajustes > Conexiones), apagado por defecto: apagado, Cehome no lo busca, no se conecta y no enseña nada de él (ni en Inicio, ni en Aparatos, ni como paso nuevo de una rutina; un paso de Hub que ya exista se queda, y si el Hub está apagado falla sin esperar). Un móvil que ya conocía el Hub lo conserva encendido. Encendido es lo de siempre (buscar, límite, olvidar). El estado viaja en la copia de seguridad.
