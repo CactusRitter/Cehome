@@ -64,8 +64,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ce.kit.ui.glass.GlassBackground
 import com.ce.kit.ui.glass.GlassIconButton
-import com.ce.kit.ui.glass.GlassPill
 import com.ce.kit.ui.glass.PillTab
+import com.ce.kit.ui.glass.SlidingPill
 import com.ce.kit.ui.glass.glassSpring
 import com.ce.kit.ui.glass.onBackdrop
 import com.cehome.app.CehomeApp
@@ -189,11 +189,14 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
                     }
                     }
                 }
-                GlassPill(Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp), height = 66.dp) {
-                    PillTab(Icons.Filled.Home, stringResource(R.string.tab_home), tab == Tab.HOME, { tab = Tab.HOME })
-                    PillTab(DevicesIcon, stringResource(R.string.tab_devices), tab == Tab.DEVICES, { tab = Tab.DEVICES })
-                    PillTab(MusicIcon, stringResource(R.string.tab_music), tab == Tab.MUSIC, { tab = Tab.MUSIC })
-                    PillTab(RoutineIcon, stringResource(R.string.tab_routines), tab == Tab.ROUTINES, { tab = Tab.ROUTINES })
+                SlidingPill(
+                    items = Tab.entries.toList(), selected = tab, onSelect = { tab = it },
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
+                    height = 66.dp, highlightHeight = 56.dp,
+                ) { item, state, track ->
+                    val icon = when (item) { Tab.HOME -> Icons.Filled.Home; Tab.DEVICES -> DevicesIcon; Tab.MUSIC -> MusicIcon; Tab.ROUTINES -> RoutineIcon }
+                    val label = when (item) { Tab.HOME -> R.string.tab_home; Tab.DEVICES -> R.string.tab_devices; Tab.MUSIC -> R.string.tab_music; Tab.ROUTINES -> R.string.tab_routines }
+                    PillTab(icon, stringResource(label), if (state.dragging) state.hovered else state.selected, { tab = item }, showBackground = false, modifier = track)
                 }
             }
             val hub by app.hub.state.collectAsState()
