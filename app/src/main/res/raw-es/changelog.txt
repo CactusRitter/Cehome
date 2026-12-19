@@ -1,3 +1,8 @@
+## 3.1.0
+- La barra inferior (Inicio, Aparatos, Música, Rutinas) se puede arrastrar de punta a punta: la cápsula sigue al dedo y la pestaña cambia al cruzar cada una. Tocar funciona igual que antes.
+- Salas: la fila de escenas se queda con los arrastres que empiezan sobre ella; al llegar a la última escena ya no salta a la sala siguiente (para cambiar de sala se desliza fuera de la fila). Si caben todas, deja pasar el gesto.
+- Ajustes: la lista principal tiene el mismo orden en todas las apps (Apariencia, Copia de seguridad, luego Conexiones, Enchufes y Casa, y al final Actualizaciones y Diagnóstico).
+
 ## 3.0.0
 - Nuevo: Copia de seguridad (Ajustes > Copia de seguridad). Guarda en un .zip, a elegir, los ajustes del Surround Hub, las rutinas con el lugar de casa y los ajustes de la app con los favoritos. Hue, Google Home y Spotify no se incluyen: se vuelven a conectar en otro móvil.
 - Nuevo: un interruptor para el Surround Hub X en Ajustes > Conexiones, apagado por defecto. Apagado, Cehome no lo busca y no enseña nada de él. Un móvil que ya conocía el Hub lo conserva encendido.
