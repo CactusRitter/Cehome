@@ -615,4 +615,9 @@
     <string name="rt_tag_notify">Aviso</string>
     <string name="rt_tag_run">Rutina</string>
     <string name="rt_tag_more">+%1$d</string>
+    <string name="settings_room_order">Orden de las salas</string>
+    <string name="settings_room_order_body">Qué sala va primero</string>
+    <string name="room_order_intro">Arrastra una sala por ≡ para moverla. El orden vale para Inicio, Dispositivos y los widgets.</string>
+    <string name="room_order_none">Todavía no hay salas. Conecta antes el puente Hue o Google Home.</string>
+    <string name="room_order_move">Mover %1$s</string>
 </resources>

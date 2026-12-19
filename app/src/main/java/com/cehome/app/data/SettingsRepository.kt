@@ -37,6 +37,8 @@ data class AppSettings(
     val detailOnLeft: Boolean = false,
     /** How an open device shows on a wide screen: 0 side window, 1 floating beside its card (ui.DetailLook). */
     val detailLook: Int = 0,
+    /** Room names in the order chosen (Settings → Room order); empty = alphabetical. */
+    val roomOrder: List<String> = emptyList(),
 ) : CeAppearance {
     override val accentPalette: AccentPalette
         get() = customHue?.let { customPalette(it) } ?: accent.palette
@@ -57,7 +59,8 @@ class SettingsRepository(context: Context) {
             prefs.getString(KEY_PLUGS_AS_LIGHTS, "").orEmpty().split("\n").filter { it.isNotEmpty() }.toSet(),
             c.settingsDock,
             prefs.getBoolean(KEY_DETAIL_LEFT, false),
-            prefs.getInt(KEY_DETAIL_LOOK, 0).coerceIn(0, 1))
+            prefs.getInt(KEY_DETAIL_LOOK, 0).coerceIn(0, 1),
+            prefs.getString(KEY_ROOM_ORDER, "").orEmpty().split("\n").filter { it.isNotEmpty() })
     }
 
     private fun save(edit: android.content.SharedPreferences.Editor.() -> Unit) {
@@ -77,6 +80,11 @@ class SettingsRepository(context: Context) {
     fun setDetailOnLeft(value: Boolean) = save { putBoolean(KEY_DETAIL_LEFT, value) }
     fun setDetailLook(value: Int) = save { putInt(KEY_DETAIL_LOOK, value.coerceIn(0, 1)) }
     fun setPlaylistsAsList(value: Boolean) = save { putBoolean(KEY_PLAYLISTS_LIST, value) }
+    /** Rooms that are not in the house right now keep their place at the end of the list. */
+    fun setRoomOrder(names: List<String>) {
+        val absent = _state.value.roomOrder.filter { old -> names.none { it.equals(old, true) } }
+        save { putString(KEY_ROOM_ORDER, (names + absent).joinToString("\n")) }
+    }
     fun setPlugAsLight(key: String, asLight: Boolean) {
         val now = _state.value.plugsAsLights
         save { putString(KEY_PLUGS_AS_LIGHTS, (if (asLight) now + key else now - key).joinToString("\n")) }
@@ -109,5 +117,6 @@ class SettingsRepository(context: Context) {
         private const val KEY_PLUGS_AS_LIGHTS = "plugs_as_lights"
         private const val KEY_DETAIL_LEFT = "detail_on_left"
         private const val KEY_DETAIL_LOOK = "detail_look"
+        private const val KEY_ROOM_ORDER = "room_order"
     }
 }

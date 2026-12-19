@@ -137,7 +137,11 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
     @Volatile var plugsAsLights: Set<String> = emptySet()
         set(value) { field = value; _state.update { it.copy(rooms = marked(it.rooms)) } }
 
-    private fun marked(rooms: List<Room>): List<Room> = rooms.map { room ->
+    /** Settings → Room order. */
+    @Volatile var roomOrder: List<String> = emptyList()
+        set(value) { field = value; _state.update { it.copy(rooms = marked(it.rooms)) } }
+
+    private fun marked(rooms: List<Room>): List<Room> = orderRooms(rooms, roomOrder).map { room ->
         room.copy(lights = room.lights.map { l -> if (l.plug) l.copy(asLight = plugKey(room, l) in plugsAsLights) else l })
     }
 

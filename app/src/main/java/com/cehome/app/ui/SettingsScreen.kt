@@ -83,6 +83,7 @@ private object SettingsRoute {
     const val UPDATES = "updates"
     const val DIAGNOSTICS = "diagnostics"
     const val PLUGS = "plugs"
+    const val ROOM_ORDER = "room_order"
     const val HOME = "home"
     const val BACKUP = "backup"
 
@@ -101,6 +102,7 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository, app: com.ceh
         SettingsRoute.DIAGNOSTICS -> stringResource(R.string.settings_section_diagnostics)
         SettingsRoute.PLUGS -> stringResource(R.string.settings_plugs)
         SettingsRoute.HOME -> stringResource(R.string.settings_home)
+        SettingsRoute.ROOM_ORDER -> stringResource(R.string.settings_room_order)
         SettingsRoute.BACKUP -> stringResource(R.string.backup)
         else -> stringResource(R.string.settings)
     }
@@ -133,6 +135,7 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository, app: com.ceh
             SettingsRoute.DIAGNOSTICS -> com.ce.kit.ui.update.DiagnosticsPage()
             SettingsRoute.PLUGS -> PlugsPage(app, settings) { asking = it }
             SettingsRoute.HOME -> HomePage(app)
+            SettingsRoute.ROOM_ORDER -> RoomOrderPage(app)
             SettingsRoute.BACKUP -> BackupPage(backupUi)
         }
     }
@@ -145,6 +148,7 @@ private fun MainPage(onRoute: (String) -> Unit) {
         backup = Triple(stringResource(R.string.backup), stringResource(R.string.backup_summary), SettingsRoute.BACKUP to BackupIcon),
         own = listOf(
             Triple(stringResource(R.string.connections), stringResource(R.string.connections_body), SettingsRoute.CONNECTIONS to LinkIcon),
+            Triple(stringResource(R.string.settings_room_order), stringResource(R.string.settings_room_order_body), SettingsRoute.ROOM_ORDER to ListViewIcon),
             Triple(stringResource(R.string.settings_plugs), stringResource(R.string.settings_plugs_body), SettingsRoute.PLUGS to PlugIcon),
             Triple(stringResource(R.string.settings_home), stringResource(R.string.settings_home_body), SettingsRoute.HOME to PlaceIcon),
         ),

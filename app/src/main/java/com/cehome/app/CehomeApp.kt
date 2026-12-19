@@ -42,6 +42,7 @@ class CehomeApp : Application() {
         }
         // Plugs chosen to go with the lights (Settings → Plugs).
         appScope.launch { settings.state.map { it.plugsAsLights }.distinctUntilChanged().collect { home.plugsAsLights = it } }
+        appScope.launch { settings.state.map { it.roomOrder }.distinctUntilChanged().collect { home.roomOrder = it } }
         // For Settings → Diagnostics: what the Hub says, once it has settled.
         appScope.launch {
             hub.state.collectLatest { h ->

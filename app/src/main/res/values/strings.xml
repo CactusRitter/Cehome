@@ -613,4 +613,9 @@
     <string name="rt_tag_notify">Notice</string>
     <string name="rt_tag_run">Routine</string>
     <string name="rt_tag_more">+%1$d</string>
+    <string name="settings_room_order">Room order</string>
+    <string name="settings_room_order_body">Which room comes first</string>
+    <string name="room_order_intro">Drag a room by ≡ to move it. The order applies to Home, Devices and the widgets.</string>
+    <string name="room_order_none">No rooms yet. Connect the Hue Bridge or Google Home first.</string>
+    <string name="room_order_move">Move %1$s</string>
 </resources>

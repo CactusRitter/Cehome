@@ -1,6 +1,7 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Ajustes > Orden de las salas: arrastra cada sala para ponerla donde quieras (vale para Inicio, Dispositivos y widgets).
 
 ## 3.2.2 — 2026-12-19
 - Rutinas: una rutina con «Esperar» lanzada a mano desde Inicio ya no se corta si cambias de pantalla durante la espera.

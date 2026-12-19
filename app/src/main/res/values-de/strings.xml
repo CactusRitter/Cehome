@@ -612,4 +612,9 @@
     <string name="rt_tag_notify">Hinweis</string>
     <string name="rt_tag_run">Routine</string>
     <string name="rt_tag_more">+%1$d</string>
+    <string name="settings_room_order">Reihenfolge der Räume</string>
+    <string name="settings_room_order_body">Welcher Raum zuerst kommt</string>
+    <string name="room_order_intro">Zieh einen Raum an ≡, um ihn zu verschieben. Die Reihenfolge gilt für Start, Geräte und die Widgets.</string>
+    <string name="room_order_none">Noch keine Räume. Verbinde zuerst die Hue Bridge oder Google Home.</string>
+    <string name="room_order_move">%1$s verschieben</string>
 </resources>
