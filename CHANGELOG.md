@@ -1,7 +1,14 @@
 # Cambios de Cehome
 
 ## Sin publicar
-- El aviso de actualización decía siempre «Cenotes … está disponible» (y el permiso de instalar, «apps desde Cenotes»): ahora pone el nombre de la propia app, en los tres idiomas.
+
+## 3.2.0 — 2026-12-19
+- Aspecto nuevo. Inicio es ahora una centralita (móvil y tableta), Aparatos agrupa las salas y los tipos, y en tableta un aparato se abre en un panel fijo sin flecha de volver.
+- Música: reproductor de cristal esmerilado teñido con dos colores de la carátula (tarjeta, controles, volumen, fondo de la pestaña y sombra de cada lista), línea de reproducción en onda con una bolita blanca que se arrastra, «Reproducir en», «Lo último», tus álbumes y, en tableta, la cola.
+- «Lo último» pide un permiso nuevo de Spotify: cierra la sesión de Spotify (Ajustes > Conexiones) y vuelve a iniciarla para verlo. Hasta entonces todo lo demás funciona como antes.
+- Rutinas: filtros (Todas / Al llegar y salir / Horario), tarjeta «Siguiente» con la hora de la próxima rutina de horario, etiquetas de lo que hace cada una y su última ejecución, y en tableta la rutina en tres bloques (Cuándo / Solo si / Entonces) con «Ejecutar ahora» y «Editar».
+- Rutinas: lista de Actividad con las ejecuciones de hoy (y de ayer en tableta), incluidas las veces que una rutina no se ejecutó y por qué (no se cumplía una condición, estaba en descanso o desactivada).
+- El aviso de actualización pone el nombre de la propia app en vez de «Cenotes».
 
 ## 3.1.0 — 2026-12-19
 - La barra inferior (Inicio, Aparatos, Música, Rutinas) se puede arrastrar de punta a punta: la cápsula te sigue, el icono se ilumina según pasas y cambia de pestaña al cruzar cada una, con el mismo háptico que Cenotes y Celander. Tocar sigue igual.

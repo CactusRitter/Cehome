@@ -1,3 +1,11 @@
+## 3.2.0
+- Neues Aussehen. Start ist jetzt eine Schaltzentrale (Handy und Tablet), Geräte gruppiert Räume und Arten, und auf dem Tablet öffnet sich ein Gerät in einem festen Bereich ohne Zurück-Pfeil.
+- Musik: ein Player aus mattem Glas, getönt mit zwei Farben des Covers (Karte, Bedienelemente, Lautstärke, Hintergrund des Tabs und Schatten jeder Playlist), eine wellenförmige Wiedergabelinie mit einer weißen Kugel zum Ziehen, „Wiedergeben auf“, „Zuletzt gehört“, deine Alben und auf dem Tablet die Warteschlange.
+- „Zuletzt gehört“ braucht eine neue Spotify-Berechtigung: Melde dich bei Spotify ab (Einstellungen > Verbindungen) und wieder an, um es zu sehen. Bis dahin funktioniert alles andere wie bisher.
+- Routinen: Filter (Alle / Ankommen und Gehen / Zeitplan), eine Karte „Als Nächstes“ mit der Zeit der nächsten Zeitplan-Routine, Hinweise, was jede tut, und ihr letzter Lauf, und auf dem Tablet die Routine in drei Blöcken (Wann / Nur wenn / Dann) mit „Jetzt ausführen“ und „Bearbeiten“.
+- Routinen: eine Aktivitätsliste mit den heutigen Läufen (auf dem Tablet auch gestern), auch wenn eine Routine nicht lief und warum (Bedingung nicht erfüllt, Ruhezeit oder ausgeschaltet).
+- Der Update-Hinweis nennt jetzt den Namen der App selbst statt „Cenotes“.
+
 ## 3.1.0
 - Die untere Leiste (Start, Geräte, Musik, Routinen) lässt sich von Ende zu Ende ziehen: Die Kapsel folgt deinem Finger und der Tab wechselt, sobald du einen überquerst. Tippen funktioniert wie bisher.
 - Räume: Die Szenenzeile behält die Wischgesten, die auf ihr beginnen; bei der letzten Szene springt sie nicht mehr zum nächsten Raum (zum Raumwechsel außerhalb der Zeile wischen). Passen alle Szenen hinein, wird die Geste durchgelassen.

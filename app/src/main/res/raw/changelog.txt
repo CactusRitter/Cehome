@@ -1,3 +1,11 @@
+## 3.2.0
+- New look. Home is now a control centre (phone and tablet), Devices groups the rooms and types, and on a tablet a device opens in a fixed panel with no back arrow.
+- Music: a frosted-glass player tinted with two colours of the cover (card, controls, volume, tab background and each playlist's shadow), a wavy playback line with a white ball you can drag, "Play on" devices, "Recently played", your albums and, on a tablet, the queue.
+- "Recently played" needs a new Spotify permission: sign out of Spotify (Settings > Connections) and sign in again to see it. Until then everything else works as before.
+- Routines: filters (All / Arrive and leave / Schedule), a "Next" card with the time of the next scheduled routine, tags for what each one does and its last run, and on a tablet the routine in three blocks (When / Only if / Then) with "Run now" and "Edit".
+- Routines: an Activity list with today's runs (yesterday's too on a tablet), including the times a routine did not run and why (a condition was not met, it was resting or it was off).
+- The update notice now uses the app's own name instead of "Cenotes".
+
 ## 3.1.0
 - The bottom bar (Home, Devices, Music, Routines) can now be dragged from end to end: the capsule follows your finger and the tab changes as you cross each one. Tapping works as before.
 - Rooms: the scenes row keeps the drags that start on it; reaching the last scene no longer jumps to the next room (swipe outside the row to change room). If all scenes fit, the gesture passes through.
