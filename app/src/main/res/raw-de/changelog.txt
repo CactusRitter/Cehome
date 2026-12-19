@@ -1,3 +1,8 @@
+## 3.1.0
+- Die untere Leiste (Start, Geräte, Musik, Routinen) lässt sich von Ende zu Ende ziehen: Die Kapsel folgt deinem Finger und der Tab wechselt, sobald du einen überquerst. Tippen funktioniert wie bisher.
+- Räume: Die Szenenzeile behält die Wischgesten, die auf ihr beginnen; bei der letzten Szene springt sie nicht mehr zum nächsten Raum (zum Raumwechsel außerhalb der Zeile wischen). Passen alle Szenen hinein, wird die Geste durchgelassen.
+- Einstellungen: Die Hauptliste hat in jeder App dieselbe Reihenfolge (Darstellung, Datensicherung, dann Verbindungen, Steckdosen und Zuhause, zuletzt Updates und Diagnose).
+
 ## 3.0.0
 - Neu: Datensicherung (Einstellungen > Datensicherung). Speichert in einer .zip-Datei, nach Wahl, die Einstellungen des Surround Hub, die Routinen mit dem Ort des Zuhauses und die App-Einstellungen mit den Favoriten. Hue, Google Home und Spotify sind nicht enthalten: Auf einem anderen Handy verbindest du sie neu.
 - Neu: ein Schalter für den Surround Hub X unter Einstellungen > Verbindungen, standardmäßig aus. Ausgeschaltet sucht Cehome ihn nicht und zeigt nichts davon. Ein Handy, das den Hub schon kannte, behält ihn eingeschaltet.

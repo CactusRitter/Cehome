@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 3.1.0 — 2026-12-19
 - La barra inferior (Inicio, Aparatos, Música, Rutinas) se puede arrastrar de punta a punta: la cápsula te sigue, el icono se ilumina según pasas y cambia de pestaña al cruzar cada una, con el mismo háptico que Cenotes y Celander. Tocar sigue igual.
 - Salas: la fila de escenas se queda con los arrastres que empiezan sobre ella; al llegar a la última escena ya no salta a la sala siguiente (para cambiar de sala se desliza fuera de la fila). Si caben todas, deja pasar el gesto.
 - Ajustes: la lista principal sigue el mismo orden en todas las apps (Apariencia, Copia de seguridad, lo propio de la app, Actualizaciones y, al final, Diagnóstico). Solo cambia el orden, no los textos.
