@@ -155,7 +155,7 @@ fun LightsSummary(model: StartModel, onClick: (() -> Unit)?, extra: @Composable 
     val colors = MaterialTheme.colorScheme
     val lamps = model.state.rooms.flatMap { it.lights }.filter { !it.plug }
     val on = lamps.count { it.on && it.reachable }
-    val hubLine = if (model.hubShown && model.hub.link == HubLink.CONNECTED) model.hub.name + " " + hubStatus(model.hub) else null
+    val hubLine = if (model.hubShown && model.hub.link == HubLink.CONNECTED) "Hub " + stringResource(if (model.hub.on == false) R.string.state_off else R.string.state_on).lowercase() else null
     Row(
         Modifier.fillMaxWidth().glass(shape, GlassKind.Card).clip(shape).let { if (onClick != null) it.springClickable(onClick = onClick) else it }.padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -196,7 +196,7 @@ fun FavoriteTile(d: Device, model: StartModel) {
         light != null -> lightTint(light)
         room != null -> room.tint()
         isHub -> colors.primary
-        else -> colors.tertiary
+        else -> colors.primary
     }
     val level = if (isHub) model.hub.volume?.let { it.value / 100f } else d.level
     val since = light?.let { LightSince.since[it.id] ?: if (com.cehome.app.lab.Lab.active) com.cehome.app.lab.Lab.since[it.id] else null }
