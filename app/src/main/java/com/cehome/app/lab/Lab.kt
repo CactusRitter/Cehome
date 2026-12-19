@@ -76,13 +76,36 @@ object Lab {
     )
 
     private val nest = SpotifyDevice("nest1", "Nest Salón", "Speaker", true, 40)
-    val music = MusicState(
+    /** The sample cover that "plays": a light and a warm one or a dark one (a tap on a sample playlist switches it). */
+    var cover by androidx.compose.runtime.mutableStateOf("lab:light")
+    private var coversDone = false
+    private val started = System.currentTimeMillis()
+
+    /** Draws the two sample covers and gives them to the cover cache. */
+    fun registerCovers() {
+        if (coversDone) return
+        coversDone = true
+        fun make(top: Int, bottom: Int, dot: Int): android.graphics.Bitmap {
+            val b = android.graphics.Bitmap.createBitmap(256, 256, android.graphics.Bitmap.Config.ARGB_8888)
+            val c = android.graphics.Canvas(b)
+            val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            p.shader = android.graphics.LinearGradient(0f, 0f, 256f, 256f, top, bottom, android.graphics.Shader.TileMode.CLAMP)
+            c.drawRect(0f, 0f, 256f, 256f, p)
+            p.shader = null; p.color = dot
+            c.drawCircle(128f, 118f, 62f, p)
+            return b
+        }
+        com.cehome.app.ui.registerCover("lab:light", make(0xFFFFE2B8.toInt(), 0xFFF3A982.toInt(), 0xFFFFF4E0.toInt()))
+        com.cehome.app.ui.registerCover("lab:dark", make(0xFF0E1230.toInt(), 0xFF3A1D5C.toInt(), 0xFF7A4DFF.toInt()))
+    }
+
+    val music: MusicState get() = MusicState(
         configured = true, signedIn = true,
-        now = NowPlaying(true, "Weightless", "Marconi Union", null, nest, progressMs = 84_000, durationMs = 221_000, readAt = System.currentTimeMillis(), contextUri = "p1"),
+        now = NowPlaying(true, "Weightless", "Marconi Union", cover, nest, progressMs = 84_000, durationMs = 221_000, readAt = started, contextUri = "p1"),
         devices = listOf(nest, SpotifyDevice("nest2", "Nest Dormitorio", "Speaker", false, 60), SpotifyDevice("hub", "Surround Hub X", "Speaker", false, null)),
-        playlists = listOf(Playlist("p1", "Chill Evening", null), Playlist("p2", "Daily Mix 1", null), Playlist("p3", "Focus", null), Playlist("p4", "Rock Classics", null)),
+        playlists = listOf(Playlist("p1", "Chill Evening", "lab:light"), Playlist("p2", "Daily Mix 1", "lab:dark"), Playlist("p3", "Focus", "lab:light"), Playlist("p4", "Rock Classics", "lab:dark")),
         queue = listOf(QueueTrack("Strobe", "deadmau5", null), QueueTrack("Open Eye Signal", "Jon Hopkins", null), QueueTrack("Porcelain", "Moby", null), QueueTrack("Teardrop", "Massive Attack", null), QueueTrack("Svefn-g-englar", "Sigur Rós", null)),
-        recent = listOf(Playlist("p3", "Focus", null), Playlist("p4", "Rock Classics", null), Playlist("a1", "Ambient 1", null)),
+        recent = listOf(Playlist("p3", "Focus", "lab:light"), Playlist("p4", "Rock Classics", "lab:dark"), Playlist("a1", "Ambient 1", "lab:light")),
         albums = listOf(Playlist("a1", "Ambient 1", null), Playlist("a2", "Mezzanine", null)),
     )
 

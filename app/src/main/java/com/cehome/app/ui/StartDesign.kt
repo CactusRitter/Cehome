@@ -263,7 +263,7 @@ fun NowPlayingCard(now: NowPlaying, model: StartModel) {
 
 @Composable
 fun Cover(url: String?, size: Dp, shape: androidx.compose.ui.graphics.Shape = LocalSkin.current.shape(RoundedCornerShape(16.dp))) {
-    val art = rememberWebImage(url)
+    val art = rememberCover(url)?.image
     val colors = MaterialTheme.colorScheme
     Box(Modifier.size(size).clip(shape).background(colors.primary.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
         if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)

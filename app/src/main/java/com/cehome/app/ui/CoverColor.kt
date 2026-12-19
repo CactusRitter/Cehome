@@ -20,7 +20,7 @@ import okhttp3.Request
  */
 
 /** A cover and the colour that dominates it (null when it is grey or empty, so the screen keeps its own colours). */
-class CoverArt(val image: ImageBitmap, val color: Color?)
+class CoverArt(val image: ImageBitmap, val color: Color?, val average: Color = Color.Gray)
 
 // Decoded covers are kept (by weight in bytes) so that a playlist that scrolls back is not downloaded again.
 private val covers = object : LruCache<String, CoverArt>(24 * 1024 * 1024) {
@@ -33,7 +33,7 @@ fun rememberCover(url: String?): CoverArt? = produceState(url?.let { covers.get(
     value = if (url == null) null else covers.get(url) ?: withContext(Dispatchers.IO) {
         runCatching {
             images.newCall(Request.Builder().url(url).build()).execute().use { BitmapFactory.decodeStream(it.body.byteStream()) }
-        }.getOrNull()?.let { CoverArt(it.asImageBitmap(), dominantColor(it)) }
+        }.getOrNull()?.let { CoverArt(it.asImageBitmap(), dominantColor(it), averageColor(it)) }
     }?.also { covers.put(url, it) }
 }.value
 
@@ -83,3 +83,29 @@ fun Color.hueShifted(degrees: Float): Color {
     hsv[0] = (hsv[0] + degrees + 360f) % 360f
     return Color(android.graphics.Color.HSVToColor(hsv))
 }
+
+/** The average colour of [bitmap] (what its blurred copy looks like). */
+fun averageColor(bitmap: Bitmap): Color {
+    val small = Bitmap.createScaledBitmap(bitmap, 8, 8, true)
+    val pixels = IntArray(64).also { small.getPixels(it, 0, 8, 0, 0, 8, 8) }
+    if (small !== bitmap) small.recycle()
+    return Color(pixels.sumOf { android.graphics.Color.red(it) } / 64f / 255f, pixels.sumOf { android.graphics.Color.green(it) } / 64f / 255f, pixels.sumOf { android.graphics.Color.blue(it) } / 64f / 255f)
+}
+
+/** [top] painted over this colour with [alpha]. */
+fun Color.under(top: Color, alpha: Float): Color = androidx.compose.ui.graphics.lerp(this, top, alpha)
+
+/** The ink that reads best on [background]: near-black or white, by real contrast. */
+fun inkOn(background: Color, dark: Color = Color(0xFF16161C)): Color = if (contrast(dark, background) >= contrast(Color.White, background)) dark else Color.White
+
+/** [color] moved towards the ink (darker on light grounds, lighter on dark ones) until it has [ratio] of contrast on [background]. */
+fun Color.legibleOn(background: Color, ratio: Float = 4.5f): Color {
+    val towards = if (inkOn(background) == Color.White) Color.White else Color.Black
+    var c = this
+    var i = 0
+    while (contrast(c, background) < ratio && i++ < 40) c = c.under(towards, 0.08f)
+    return c
+}
+
+/** Puts a picture made in the app (the sample covers) in the cache under [url], so [rememberCover] finds it. */
+fun registerCover(url: String, bitmap: Bitmap) { covers.put(url, CoverArt(bitmap.asImageBitmap(), dominantColor(bitmap), averageColor(bitmap))) }

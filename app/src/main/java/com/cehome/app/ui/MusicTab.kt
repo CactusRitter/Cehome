@@ -44,6 +44,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -108,6 +110,7 @@ fun MusicTab(app: CehomeApp, padding: PaddingValues, onConnections: () -> Unit) 
     val spotify = app.spotify
     val real by spotify.state.collectAsState()
     val sample = Lab.active
+    if (sample) Lab.registerCovers()
     val state = if (sample) Lab.music else real
     val scope = rememberCoroutineScope()
     var failed by remember { mutableStateOf(false) }
@@ -149,13 +152,14 @@ fun MusicTab(app: CehomeApp, padding: PaddingValues, onConnections: () -> Unit) 
     val targets = state.devices.map { Target(it.id, it.name, it.volume, it.active, phone = it.type.equals("Smartphone", true)) } +
         houseOnly.map { Target(null, it.name, null, false, it.online) }
     val send: (Target) -> Unit = { t -> run { (t.id ?: spotify.deviceNamed(t.name))?.let { spotify.transfer(it) } } }
-    val play: (Playlist) -> Unit = { list -> run { spotify.playContext(list.uri, state.now?.device?.id ?: state.devices.firstOrNull()?.id) } }
+    // With the sample house a tap only changes the sample cover (light or dark), to see both looks.
+    val play: (Playlist) -> Unit = { list -> if (sample) list.imageUrl?.let { Lab.cover = it } else run { spotify.playContext(list.uri, state.now?.device?.id ?: state.devices.firstOrNull()?.id) } }
     val cover = rememberCover(state.now?.artUrl)
-    val tint by animateColorAsState(cover?.color?.readableUnderWhite() ?: Color.Transparent, glassSpring(), label = "tabTint")
+    val tint by animateColorAsState(cover?.color ?: Color.Transparent, glassSpring(), label = "tabTint")
     val wide = LocalConfiguration.current.screenWidthDp >= 840
     Box(Modifier.fillMaxSize()) {
         // The whole tab takes the colour of the cover, strongest at the top and fading out down the screen.
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.07f to tint.copy(alpha = tint.alpha * 0.62f), 0.5f to tint.copy(alpha = tint.alpha * 0.22f), 1f to Color.Transparent)))
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.07f to tint.copy(alpha = tint.alpha * 0.34f), 0.5f to tint.copy(alpha = tint.alpha * 0.12f), 1f to Color.Transparent)))
         if (wide) MusicWide(state, cover, failed, actions, targets, send, play, padding)
         else MusicPhone(state, cover, failed, actions, targets, send, play, padding, settings.playlistsAsList, app.settings::setPlaylistsAsList)
     }
@@ -311,9 +315,16 @@ private fun Modifier.ignoreSides(padding: PaddingValues) = layout { measurable, 
     layout(constraints.maxWidth, placeable.height) { placeable.placeRelative(-start, 0) }
 }
 
+/** Colours of the player, chosen from what is really behind them. */
+private class PlayerLook(val ink: Color, val soft: Color, val accent: Color, val onAccent: Color)
+
+private const val SURFACE_VEIL = 0.40f
+private const val TINT_VEIL = 0.32f
+
 /**
- * The player. With a cover it takes its colour (darkened until the white text reads well) as a soft gradient and a
- * shadow of the same colour; without one it is a glass card with the colours of the look.
+ * The player: frosted glass with the cover, blurred, behind it and the cover's dominant colour as a translucent tint.
+ * The ink is light or dark by the contrast it really has on that ground, and the controls take the dominant colour
+ * (moved until they read well). Without a cover it is the plain glass card of the look.
  */
 @Composable
 internal fun PlayerCard(state: MusicState, cover: CoverArt?, failed: Boolean, actions: PlayerActions, coverSize: Dp, wide: Boolean, withVolume: Boolean) {
@@ -321,10 +332,13 @@ internal fun PlayerCard(state: MusicState, cover: CoverArt?, failed: Boolean, ac
     val shape = tileShape()
     val colors = MaterialTheme.colorScheme
     val tint = cover?.color
-    val c1 by animateColorAsState(tint?.readableUnderWhite() ?: Color.Transparent, glassSpring(), label = "c1")
-    val c2 by animateColorAsState(tint?.hueShifted(25f)?.readableUnderWhite() ?: Color.Transparent, glassSpring(), label = "c2")
-    val ink = if (tint != null) Color.White else colors.onSurface
-    val soft = if (tint != null) Color.White.copy(alpha = 0.78f) else colors.onSurfaceVariant
+    // What the card looks like behind the text: the cover's average, a veil of the surface and the tint over it.
+    val ground = if (cover == null) colors.surface else cover.average.under(colors.surface, SURFACE_VEIL).let { g -> if (tint != null) g.under(tint, TINT_VEIL) else g }
+    val inkTarget = if (cover == null) colors.onSurface else inkOn(ground)
+    val accentTarget = if (cover == null) colors.primary else (tint ?: colors.primary).legibleOn(ground)
+    val ink by animateColorAsState(inkTarget, glassSpring(), label = "ink")
+    val accent by animateColorAsState(accentTarget, glassSpring(), label = "accent")
+    val look = PlayerLook(ink, ink.copy(alpha = 0.72f), accent, inkOn(accentTarget, Color.Black).let { if (it == Color.White) Color.White else Color(0xFF16161C) })
     // The bar moves by itself between readings (every few seconds); a drag shows where it will jump to.
     var tick by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(now?.playing, now?.readAt) { while (now?.playing == true) { tick = System.currentTimeMillis(); delay(1_000) } }
@@ -337,60 +351,66 @@ internal fun PlayerCard(state: MusicState, cover: CoverArt?, failed: Boolean, ac
     }
     val fraction = drag ?: if (length > 0) (position.toFloat() / length).coerceIn(0f, 1f) else 0f
     val playing = now?.playing == true
-    val surface = Modifier.fillMaxWidth()
-        .then(if (tint != null) Modifier.shadow(18.dp, shape, ambientColor = c1, spotColor = c1).clip(shape).background(Brush.linearGradient(listOf(c1, c2))) else Modifier.glass(shape, GlassKind.Card).clip(shape))
-    Column(surface.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = if (wide) Alignment.Top else Alignment.CenterVertically) {
-            Cover(now?.artUrl, coverSize, LocalSkin.current.shape(RoundedCornerShape(if (wide) 24.dp else 20.dp)))
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    now?.title?.takeIf { it.isNotEmpty() } ?: stringResource(R.string.music_nothing),
-                    style = if (wide) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                    color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
-                if (!now?.artist.isNullOrEmpty()) Text(now!!.artist, style = MaterialTheme.typography.bodyMedium, color = soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                val meta = if (failed) stringResource(R.string.command_failed) else listOfNotNull(
-                    state.contextName(), "Spotify".takeIf { now != null }, now?.device?.takeIf { wide }?.let { stringResource(R.string.mus_in_device, it.name) },
-                ).joinToString(" · ").takeIf { it.isNotEmpty() }
-                if (meta != null) Text(meta, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodySmall, color = if (failed) colors.error else soft, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (wide) PlayerControls(playing, ink, c1, tint != null, actions, Modifier.padding(top = 10.dp), progress = if (length > 0) ({
-                    Progress(fraction, length, playing, ink, soft, { drag = it }) { drag?.let { f -> actions.seek((f * length).toLong()) }; drag = null }
-                }) else null)
+    Box(Modifier.fillMaxWidth().glass(shape, GlassKind.Card).clip(shape)) {
+        if (cover != null) {
+            Image(cover.image, null, Modifier.matchParentSize().blur(48.dp, BlurredEdgeTreatment.Unbounded), contentScale = ContentScale.Crop)
+            Box(Modifier.matchParentSize().background(colors.surface.copy(alpha = SURFACE_VEIL)))
+            if (tint != null) Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(tint.copy(alpha = 0.40f), tint.copy(alpha = 0.24f)))))
+        }
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = if (wide) Alignment.Top else Alignment.CenterVertically) {
+                Cover(now?.artUrl, coverSize, LocalSkin.current.shape(RoundedCornerShape(if (wide) 24.dp else 20.dp)))
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        now?.title?.takeIf { it.isNotEmpty() } ?: stringResource(R.string.music_nothing),
+                        style = if (wide) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                        color = look.ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    )
+                    if (!now?.artist.isNullOrEmpty()) Text(now!!.artist, style = MaterialTheme.typography.bodyMedium, color = look.soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val meta = if (failed) stringResource(R.string.command_failed) else listOfNotNull(
+                        state.contextName(), "Spotify".takeIf { now != null }, now?.device?.takeIf { wide }?.let { stringResource(R.string.mus_in_device, it.name) },
+                    ).joinToString(" · ").takeIf { it.isNotEmpty() }
+                    if (meta != null) Text(meta, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodySmall, color = if (failed) colors.error else look.soft, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (wide) PlayerControls(playing, look, actions, Modifier.padding(top = 10.dp), progress = if (length > 0) ({
+                        Progress(fraction, length, playing, look, { drag = it }) { drag?.let { f -> actions.seek((f * length).toLong()) }; drag = null }
+                    }) else null)
+                }
             }
-        }
-        if (!wide) {
-            if (length > 0) Progress(fraction, length, playing, ink, soft, { drag = it }) { drag?.let { f -> actions.seek((f * length).toLong()) }; drag = null }
-            PlayerControls(playing, ink, c1, tint != null, actions, Modifier.fillMaxWidth(), progress = null)
-        }
-        now?.device?.volume?.takeIf { withVolume }?.let { volume ->
-            var shown by remember(now.device.id, volume) { mutableStateOf(volume / 100f) }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(VolumeIcon, stringResource(R.string.volume), Modifier.size(20.dp), tint = soft)
-                GlassSlider(
-                    shown, { shown = it }, Modifier.weight(1f), knobColor = if (tint != null) c1 else colors.primary,
-                    track = if (tint != null) Brush.horizontalGradient(0f to Color.White, shown.coerceIn(0.01f, 0.99f) to Color.White, shown.coerceIn(0.01f, 0.99f) to Color.White.copy(alpha = 0.3f), 1f to Color.White.copy(alpha = 0.3f)) else null,
-                     onValueChangeFinished = { actions.volume((shown * 100).toInt()) })
-                Text("${(shown * 100).toInt()}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = ink)
+            if (!wide) {
+                if (length > 0) Progress(fraction, length, playing, look, { drag = it }) { drag?.let { f -> actions.seek((f * length).toLong()) }; drag = null }
+                PlayerControls(playing, look, actions, Modifier.fillMaxWidth(), progress = null)
+            }
+            now?.device?.volume?.takeIf { withVolume }?.let { volume ->
+                var shown by remember(now.device.id, volume) { mutableStateOf(volume / 100f) }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(VolumeIcon, stringResource(R.string.volume), Modifier.size(20.dp), tint = look.soft)
+                    GlassSlider(
+                        shown, { shown = it }, Modifier.weight(1f), knobColor = look.accent,
+                        track = if (cover != null) Brush.horizontalGradient(0f to look.accent, shown.coerceIn(0.01f, 0.99f) to look.accent, shown.coerceIn(0.01f, 0.99f) to look.accent.copy(alpha = 0.25f), 1f to look.accent.copy(alpha = 0.25f)) else null,
+                        onValueChangeFinished = { actions.volume((shown * 100).toInt()) },
+                    )
+                    Text("${(shown * 100).toInt()}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = look.ink)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun Progress(fraction: Float, length: Long, playing: Boolean, ink: Color, soft: Color, onChange: (Float) -> Unit, onFinished: () -> Unit) {
+private fun Progress(fraction: Float, length: Long, playing: Boolean, look: PlayerLook, onChange: (Float) -> Unit, onFinished: () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
-        WaveSlider(fraction, onChange, onFinished, playing, ink, soft.copy(alpha = 0.45f))
+        WaveSlider(fraction, onChange, onFinished, playing, look.accent, look.ink.copy(alpha = 0.28f))
         Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(clock((fraction * length).toLong()), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = soft)
-            Text(clock(length), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = soft)
+            Text(clock((fraction * length).toLong()), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = look.soft)
+            Text(clock(length), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = look.soft)
         }
     }
 }
 
-/** Previous, play / pause (a filled circle) and next. On the wide player the bar goes above them, in the same column. */
+/** Previous, play / pause (a circle filled with the accent) and next. On the wide player the bar goes above them, in the same column. */
 @Composable
-private fun PlayerControls(playing: Boolean, ink: Color, accent: Color, tinted: Boolean, actions: PlayerActions, modifier: Modifier, progress: (@Composable () -> Unit)?) {
+private fun PlayerControls(playing: Boolean, look: PlayerLook, actions: PlayerActions, modifier: Modifier, progress: (@Composable () -> Unit)?) {
     Column(modifier) {
         progress?.invoke()
         Row(
@@ -398,13 +418,13 @@ private fun PlayerControls(playing: Boolean, ink: Color, accent: Color, tinted: 
             horizontalArrangement = if (progress != null) Arrangement.spacedBy(18.dp) else Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PlainIconButton(PreviousIcon, stringResource(R.string.music_previous), { actions.previous() }, tint = ink)
+            PlainIconButton(PreviousIcon, stringResource(R.string.music_previous), { actions.previous() }, tint = look.ink)
             val label = stringResource(if (playing) R.string.music_pause else R.string.music_play)
             Box(
-                Modifier.size(60.dp).clip(CircleShape).background(if (tinted) Color.White else MaterialTheme.colorScheme.primary).springClickable(onClick = { actions.togglePlay(playing) }),
+                Modifier.size(60.dp).clip(CircleShape).background(look.accent).springClickable(onClick = { actions.togglePlay(playing) }),
                 contentAlignment = Alignment.Center,
-            ) { Icon(if (playing) PauseIcon else PlayIcon, label, Modifier.size(28.dp), tint = if (tinted) accent else MaterialTheme.colorScheme.onPrimary) }
-            PlainIconButton(NextIcon, stringResource(R.string.music_next), { actions.next() }, tint = ink)
+            ) { Icon(if (playing) PauseIcon else PlayIcon, label, Modifier.size(28.dp), tint = look.onAccent) }
+            PlainIconButton(NextIcon, stringResource(R.string.music_next), { actions.next() }, tint = look.ink)
         }
     }
 }
