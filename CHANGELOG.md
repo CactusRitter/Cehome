@@ -1,6 +1,7 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Rutinas: una rutina con «Esperar» lanzada a mano desde Inicio ya no se corta si cambias de pantalla durante la espera.
 
 ## 3.2.1 — 2026-12-19
 - Surround Hub X: su pantalla es como la de los demás aparatos, con la estrella de favorito arriba a la derecha y el interruptor de encendido debajo (antes el botón de encender ocupaba el sitio de la estrella).
