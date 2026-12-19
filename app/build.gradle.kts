@@ -21,6 +21,8 @@ android {
         buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"${localProps.getProperty("cehome.spotify.clientId", "")}\"")
         // AppAuth brings Spotify's answer back to Cehome through this scheme (com.cehome.app://spotify).
         manifestPlaceholders["appAuthRedirectScheme"] = "com.cehome.app"
+        manifestPlaceholders["appLabel"] = "Cehome"
+        buildConfigField("boolean", "LAB", "false")
     }
 
     // Firma propia: keystore/keystore.properties (fuera de git; copia en Drive: Ce Apps/Común).
@@ -41,7 +43,14 @@ android {
 
     buildTypes {
         // Debug is signed with the release key too: Google's OAuth client is tied to that key's SHA-1.
-        debug { signingConfigs.findByName("release")?.let { signingConfig = it } }
+        debug {
+            signingConfigs.findByName("release")?.let { signingConfig = it }
+            // Rama de pruebas «Cehome Lab»: se instala junto a la app real (otro paquete). Con otro paquete el cliente OAuth
+            // de Google (atado a com.cehome.app) no sirve: Google Home no inicia sesión en Lab; el puente de Hue sí funciona.
+            applicationIdSuffix = ".lab"
+            manifestPlaceholders["appLabel"] = "Cehome Lab"
+            buildConfigField("boolean", "LAB", "true")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

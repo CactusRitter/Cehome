@@ -1,59 +1,49 @@
 package com.cehome.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ce.kit.ui.AccentButton
-import com.ce.kit.ui.glass.GlassKind
-import com.ce.kit.ui.glass.glass
+import com.ce.kit.ui.WindowTokens
 import com.ce.kit.ui.glass.onBackdrop
-import com.ce.kit.ui.settings.IconBubble
 import com.ce.kit.ui.settings.SettingsCard
-import com.ce.kit.ui.springClickable
-import com.ce.kit.ui.theme.LocalSkin
 import com.ce.kit.ui.update.UpdateBanner
 import com.cehome.app.CehomeApp
 import com.cehome.app.R
 import com.cehome.app.home.HomeState
-import com.cehome.app.hub.HubLink
 import com.cehome.app.home.Problem
+import com.cehome.app.hub.HubLink
+import com.cehome.app.lab.Lab
 import com.cehome.app.routines.RoutineRunner
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** "Inicio": how many lights are on, the favourites and the routines that can be run with a tap. */
+/**
+ * "Inicio": on a phone a small summary, the favourites tinted with their light's colour, what plays, the rooms and the
+ * routines; on a tablet the same as a "centralita" of three columns (docs/diseno-cehome in the Ce folder).
+ */
 @Composable
 fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices: () -> Unit, onMusic: () -> Unit, onSettings: () -> Unit) {
     val home = app.home
@@ -64,20 +54,57 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
     val scope = rememberCoroutineScope()
     // The routine just tapped: null while it runs, then whether every step worked.
     var ran by remember { mutableStateOf<Pair<String, Boolean?>?>(null) }
-    val music by app.spotify.state.collectAsState()
+    val sample = Lab.active
+    val realMusic by app.spotify.state.collectAsState()
+    val realHub by app.hub.state.collectAsState()
+    val music = if (sample) Lab.music else realMusic
+    val hub = if (sample) Lab.hub else realHub
     // While Home is open, what plays is read again now and then (the Music tab does the same on its own).
-    androidx.compose.runtime.LaunchedEffect(music.signedIn) {
-        while (music.signedIn) { runCatching { app.spotify.refresh(false) }; delay(10_000) }
+    LaunchedEffect(realMusic.signedIn, sample) {
+        while (realMusic.signedIn && !sample) { runCatching { app.spotify.refresh(false) }; delay(10_000) }
     }
-    val hub by app.hub.state.collectAsState()
-    val all = state.devices()
-    val chosen = settings.favorites.mapNotNull { key -> all.firstOrNull { it.stable == key } }.distinctBy { it.key }
+    val wide = LocalConfiguration.current.screenWidthDp >= WindowTokens.expandedWidth.value
+    // The tablet shows the speakers and the playlists too: read them once.
+    LaunchedEffect(realMusic.signedIn, wide, sample) { if (wide && realMusic.signedIn && !sample) runCatching { app.spotify.refresh(true) } }
+    // The Hub is shown only while its switch in Connections is on.
+    val hubShown = hub.enabled
+    val visible = if (hubShown) state else state.copy(media = state.media.filter { hub.name.isEmpty() || it.name != hub.name })
+    LaunchedEffect(visible) { LightSince.update(visible) }
+
+    val all = visible.devices()
+    val keys = if (sample) Lab.favorites else settings.favorites
+    val chosen = keys.mapNotNull { key -> all.firstOrNull { it.stable == key } }.distinctBy { it.key }
     // Until a favourite is chosen, the rooms stand in for them; not because one chosen is missing for a moment.
-    val shown = if (settings.favorites.isEmpty()) state.rooms.map { device(it) } else chosen
-    val favoritesLine = "${settings.favorites.size} chosen, shown: ${shown.joinToString { it.name }}"
+    val shown = if (keys.isEmpty()) visible.rooms.map { device(it) } else chosen
+    val favoritesLine = "${keys.size} chosen, shown: ${shown.joinToString { it.name }}"
     LaunchedEffect(favoritesLine) { com.cehome.app.home.HouseLog.shared.note("Home", "favourites", favoritesLine) }
 
-    LazyVerticalGrid(
+    val runnable = if (sample) Lab.routines.map { it to it } else routines.filter { it.manual && it.steps.isNotEmpty() }.map { it.id to it.name }
+    val model = StartModel(
+        state = visible, hub = hub, hubShown = hubShown, music = music, favorites = shown, favoritesChosen = keys.isNotEmpty(),
+        routines = runnable, ranId = ran?.first, ranOk = ran?.second,
+        toggle = { key -> if (!sample) toggle(home, visible, key) },
+        openDevice = { open.value = it },
+        allOff = { if (!sample) visible.rooms.forEach { home.setRoom(it, false) } },
+        runRoutine = { id ->
+            if (ran == null && !sample) {
+                ran = id to null
+                scope.launch { ran = id to RoutineRunner.run(context, id); delay(3_000); ran = null }
+            }
+        },
+        play = { on -> scope.launch { runCatching { if (on) app.spotify.play(music.now?.device?.id) else app.spotify.pause() } } },
+        skip = { next -> scope.launch { runCatching { if (next) app.spotify.next() else app.spotify.previous() } } },
+        transfer = { id -> scope.launch { runCatching { app.spotify.transfer(id) } } },
+        playlist = { uri -> scope.launch { runCatching { app.spotify.playContext(uri, music.devices.firstOrNull { it.active }?.id) } } },
+        recall = { if (!sample) home.recall(it) },
+        setLevel = { l, v -> if (!sample) home.setLightLevel(l, v) },
+        toggleLight = { l -> if (!sample) home.setLight(l, !l.on) },
+        openHub = { open.value = HUB_KEY },
+        openMusic = onMusic,
+    )
+
+    if (wide) Centralita(model, padding, onSettings, home::refresh)
+    else LazyVerticalGrid(
         DeviceColumns,
         Modifier.fillMaxSize(),
         contentPadding = padding,
@@ -85,23 +112,10 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item(key = "update", span = { GridItemSpan(maxLineSpan) }) { UpdateBanner() }
-        state.problem?.let { problem -> item(key = "problem", span = { GridItemSpan(maxLineSpan) }) { ProblemCard(problem, onSettings, home::refresh) } }
-        if (state.rooms.isNotEmpty()) item(key = "panel", span = { GridItemSpan(maxLineSpan) }) {
-            val on = state.rooms.sumOf { room -> room.lights.count { it.on && it.reachable && !it.plug } }
-            GoRow(
-                LightIcon,
-                stringResource(R.string.lights_panel),
-                if (on == 0) stringResource(R.string.room_all_off) else pluralStringResource(R.plurals.room_lights_on, on, on),
-                on > 0,
-                onDevices,
-            )
-        }
-        // The Hub's own row, unless it is already among the favourites (its card there does the same and more).
-        if (hub.link == HubLink.CONNECTED && shown.none { it.name == hub.name }) item(key = "hub", span = { GridItemSpan(maxLineSpan) }) {
-            GoRow(SpeakerIcon, hub.name, hubStatus(hub), hub.on != false, { open.value = HUB_KEY })
-        }
+        visible.problem?.let { problem -> item(key = "problem", span = { GridItemSpan(maxLineSpan) }) { ProblemCard(problem, onSettings, home::refresh) } }
+        if (visible.rooms.isNotEmpty()) item(key = "panel", span = { GridItemSpan(maxLineSpan) }) { LightsSummary(model, onDevices) }
         // Needs a look: lights, plugs and speakers the house lists but cannot reach.
-        val lost = state.lost()
+        val lost = visible.lost()
         if (lost.isNotEmpty()) item(key = "attention", span = { GridItemSpan(maxLineSpan) }) {
             // It says which ones; a single one opens itself, several are together at the top of the devices.
             GoRow(
@@ -112,73 +126,23 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
                 { lost.singleOrNull()?.let { open.value = it.key } ?: onDevices() },
             )
         }
-        music.now?.takeIf { music.signedIn }?.let { now ->
-            item(key = "miniPlayer", span = { GridItemSpan(maxLineSpan) }) {
-                MiniPlayer(now, onMusic) { scope.launch { runCatching { if (now.playing) app.spotify.pause() else app.spotify.play(now.device?.id) } } }
-            }
-        }
         item(key = "favTitle", span = { GridItemSpan(maxLineSpan) }) { BackdropTitle(stringResource(R.string.favorites)) }
-        items(shown, key = { "f:" + it.key }) { d ->
-            DeviceCard(d, { toggle(home, state, d.key) }, { open.value = d.key }, showRoom = true)
+        shown.forEach { d ->
+            item(key = "f:" + d.key) { FavoriteTile(d, model) }
         }
-        if (settings.favorites.isEmpty() && state.rooms.isNotEmpty()) item(key = "favHint", span = { GridItemSpan(maxLineSpan) }) {
+        if (!model.favoritesChosen && visible.rooms.isNotEmpty()) item(key = "favHint", span = { GridItemSpan(maxLineSpan) }) {
             Text(stringResource(R.string.favorites_hint), Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall, color = onBackdrop(MaterialTheme.colorScheme.onSurfaceVariant))
         }
-        val runnable = routines.filter { it.manual && it.steps.isNotEmpty() }
+        music.now?.takeIf { music.signedIn }?.let { now ->
+            item(key = "nowTitle", span = { GridItemSpan(maxLineSpan) }) { BackdropTitle(stringResource(R.string.start_now_playing)) }
+            item(key = "miniPlayer", span = { GridItemSpan(maxLineSpan) }) { NowPlayingCard(now, model) }
+        }
+        if (visible.rooms.isNotEmpty()) {
+            item(key = "roomsTitle", span = { GridItemSpan(maxLineSpan) }) { BackdropTitle(stringResource(R.string.start_rooms)) }
+            visible.rooms.forEach { room -> item(key = "room:" + room.id) { RoomSwatchCard(room, model) } }
+        }
         if (runnable.isNotEmpty()) item(key = "routTitle", span = { GridItemSpan(maxLineSpan) }) { BackdropTitle(stringResource(R.string.tab_routines)) }
-        // The routines as small buttons in a row that wraps: a tap runs one, its label says how it went.
-        if (runnable.isNotEmpty()) item(key = "routines", span = { GridItemSpan(maxLineSpan) }) {
-            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                runnable.forEach { routine ->
-                    val status = ran?.takeIf { it.first == routine.id }
-                    val label = when {
-                        status == null -> routine.name
-                        status.second == null -> stringResource(R.string.routines_running)
-                        status.second == true -> stringResource(R.string.routine_done)
-                        else -> stringResource(R.string.routine_incomplete)
-                    }
-                    com.ce.kit.ui.SelectableChip(label, status != null, {
-                        if (ran == null) {
-                            ran = routine.id to null
-                            scope.launch {
-                                ran = routine.id to RoutineRunner.run(context, routine.id)
-                                delay(3_000)
-                                ran = null
-                            }
-                        }
-                    })
-                }
-            }
-        }
-    }
-}
-
-/** What plays now, on Home: the cover, the song and a play/pause button; a tap on the card opens the player. */
-@Composable
-private fun MiniPlayer(now: com.cehome.app.spotify.NowPlaying, onOpen: () -> Unit, onToggle: () -> Unit) {
-    val shape = LocalSkin.current.shape(RoundedCornerShape(32.dp))
-    val colors = MaterialTheme.colorScheme
-    Row(
-        Modifier.fillMaxWidth().glass(shape, GlassKind.Card).clip(shape).springClickable(onClick = onOpen).padding(start = 12.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val art = rememberWebImage(now.artUrl)
-        Box(Modifier.size(52.dp).clip(LocalSkin.current.shape(RoundedCornerShape(16.dp))), contentAlignment = Alignment.Center) {
-            if (art != null) androidx.compose.foundation.Image(art, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-            else Icon(MusicIcon, null, tint = colors.onSurfaceVariant)
-        }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(now.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                listOfNotNull(now.artist, now.device?.name).joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-        }
-        com.ce.kit.ui.glass.GlassIconButton(
-            if (now.playing) PauseIcon else PlayIcon,
-            stringResource(if (now.playing) R.string.music_pause else R.string.music_play), onToggle,
-        )
+        if (runnable.isNotEmpty()) item(key = "routines", span = { GridItemSpan(maxLineSpan) }) { RoutineChips(model) }
     }
 }
 

@@ -95,7 +95,7 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
     val home = app.home
     val house by home.state.collectAsState()
     val hubNow by app.hub.state.collectAsState()
-    val state = house.withHub(hubNow)
+    val state = if (com.cehome.app.lab.Lab.active) com.cehome.app.lab.Lab.house else house.withHub(hubNow)
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     // The routine whose steps are shown in "Rutinas" (here because "+", up in the header, opens the new one).
     var openRoutine by rememberSaveable { mutableStateOf<String?>(null) }
@@ -137,6 +137,10 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
                         MenuRow(icon, stringResource(text), tab == place, revealed, (i + 1) * 22) { tab = place; scope.launch { drawerState.close() } }
                     }
                     MenuRow(LinkIcon, stringResource(R.string.connections), false, revealed, 5 * 22) { scope.launch { drawerState.close() }; onConnections() }
+                    // Cehome Lab only: the made-up house can be switched off to see the real one.
+                    if (com.cehome.app.BuildConfig.LAB) MenuRow(DevicesIcon, stringResource(R.string.lab_sample), com.cehome.app.lab.Lab.sample, revealed, 6 * 22) {
+                        com.cehome.app.lab.Lab.sample = !com.cehome.app.lab.Lab.sample; scope.launch { drawerState.close() }
+                    }
                 }
             },
             scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.3f),

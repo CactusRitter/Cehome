@@ -524,4 +524,21 @@
     <string name="backup_reconnect">Connect Hue, Google Home and Spotify again if this is another phone.</string>
     <string name="hub_switch_on">On: Cehome looks for it and controls it at home</string>
     <string name="hub_switch_off">Off: Cehome shows nothing of it. Turn it on if you have a Platin Surround Hub X</string>
+    <string name="start_all_off">Turn all off</string>
+    <string name="start_lights_total">of %1$d</string>
+    <string name="start_now_playing">Now playing</string>
+    <string name="start_rooms">Rooms</string>
+    <string name="start_since">since %1$s</string>
+    <string name="start_room_count">%1$d of %2$d</string>
+    <plurals name="start_scenes">
+        <item quantity="one">%d scene</item>
+        <item quantity="other">%d scenes</item>
+    </plurals>
+    <string name="start_room_off">off</string>
+    <string name="start_volume">Volume %1$d</string>
+    <string name="start_on_device">on %1$s · volume %2$d</string>
+    <string name="start_play_on">Play on</string>
+    <string name="start_devices">Devices</string>
+    <string name="lab_sample">Sample data (Lab)</string>
+    <string name="lab_sample_hint">Shows a made-up house to try the design. Only in Cehome Lab.</string>
 </resources>
