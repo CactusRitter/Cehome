@@ -1,3 +1,8 @@
+## 3.2.1
+- Surround Hub X: su pantalla es como la de los demás aparatos, con la estrella de favorito arriba a la derecha y el interruptor de encendido debajo.
+- Inicio: sin favoritos elegidos las salas ya no salen dos veces; en tableta las tarjetas encajan sin huecos.
+- «Aparatos» pasa a llamarse «Dispositivos».
+
 ## 3.2.0
 - Aspecto nuevo. Inicio es ahora una centralita (móvil y tableta), Aparatos agrupa las salas y los tipos, y en tableta un aparato se abre en un panel fijo sin flecha de volver.
 - Música: reproductor de cristal esmerilado teñido con dos colores de la carátula (tarjeta, controles, volumen, fondo de la pestaña y sombra de cada lista), línea de reproducción en onda con una bolita blanca que se arrastra, «Reproducir en», «Lo último», tus álbumes y, en tableta, la cola.

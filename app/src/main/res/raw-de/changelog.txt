@@ -1,3 +1,7 @@
+## 3.2.1
+- Surround Hub X: Sein Bildschirm sieht jetzt aus wie bei allen anderen Geräten – der Favoritenstern oben rechts, der Ein-Aus-Schalter darunter.
+- Start: Ohne ausgewählte Favoriten erscheinen die Räume nicht mehr doppelt; auf dem Tablet passen die Karten ohne Lücken.
+
 ## 3.2.0
 - Neues Aussehen. Start ist jetzt eine Schaltzentrale (Handy und Tablet), Geräte gruppiert Räume und Arten, und auf dem Tablet öffnet sich ein Gerät in einem festen Bereich ohne Zurück-Pfeil.
 - Musik: ein Player aus mattem Glas, getönt mit zwei Farben des Covers (Karte, Bedienelemente, Lautstärke, Hintergrund des Tabs und Schatten jeder Playlist), eine wellenförmige Wiedergabelinie mit einer weißen Kugel zum Ziehen, „Wiedergeben auf“, „Zuletzt gehört“, deine Alben und auf dem Tablet die Warteschlange.

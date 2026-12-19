@@ -1,3 +1,7 @@
+## 3.2.1
+- Surround Hub X: its screen now looks like every other device, with the favourite star at the top right and the power switch below.
+- Home: without chosen favourites the rooms no longer show twice; on a tablet the cards fit without gaps.
+
 ## 3.2.0
 - New look. Home is now a control centre (phone and tablet), Devices groups the rooms and types, and on a tablet a device opens in a fixed panel with no back arrow.
 - Music: a frosted-glass player tinted with two colours of the cover (card, controls, volume, tab background and each playlist's shadow), a wavy playback line with a white ball you can drag, "Play on" devices, "Recently played", your albums and, on a tablet, the queue.
