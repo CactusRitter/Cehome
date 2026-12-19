@@ -97,13 +97,19 @@ object Lab {
         }
         com.cehome.app.ui.registerCover("lab:light", make(0xFFFFE2B8.toInt(), 0xFFF3A982.toInt(), 0xFFFFF4E0.toInt()))
         com.cehome.app.ui.registerCover("lab:dark", make(0xFF0E1230.toInt(), 0xFF3A1D5C.toInt(), 0xFF7A4DFF.toInt()))
+        // Four colours in four corners, to see the second colour at work.
+        val m = android.graphics.Bitmap.createBitmap(256, 256, android.graphics.Bitmap.Config.ARGB_8888)
+        val mc = android.graphics.Canvas(m)
+        val mp = android.graphics.Paint()
+        listOf(0xFF1FA89A, 0xFFE0457B, 0xFFF2B233, 0xFF3A5BD9).forEachIndexed { i, col -> mp.color = col.toInt(); mc.drawRect((i % 2) * 128f, (i / 2) * 128f, (i % 2) * 128f + 128f, (i / 2) * 128f + 128f, mp) }
+        com.cehome.app.ui.registerCover("lab:multi", m)
     }
 
     val music: MusicState get() = MusicState(
         configured = true, signedIn = true,
         now = NowPlaying(true, "Weightless", "Marconi Union", cover, nest, progressMs = 84_000, durationMs = 221_000, readAt = started, contextUri = "p1"),
         devices = listOf(nest, SpotifyDevice("nest2", "Nest Dormitorio", "Speaker", false, 60), SpotifyDevice("hub", "Surround Hub X", "Speaker", false, null)),
-        playlists = listOf(Playlist("p1", "Chill Evening", "lab:light"), Playlist("p2", "Daily Mix 1", "lab:dark"), Playlist("p3", "Focus", "lab:light"), Playlist("p4", "Rock Classics", "lab:dark")),
+        playlists = listOf(Playlist("p1", "Chill Evening", "lab:light"), Playlist("p2", "Daily Mix 1", "lab:dark"), Playlist("p3", "Focus", "lab:light"), Playlist("p4", "Rock Classics", "lab:dark"), Playlist("p5", "Mezcla", "lab:multi")),
         queue = listOf(QueueTrack("Strobe", "deadmau5", null), QueueTrack("Open Eye Signal", "Jon Hopkins", null), QueueTrack("Porcelain", "Moby", null), QueueTrack("Teardrop", "Massive Attack", null), QueueTrack("Svefn-g-englar", "Sigur Rós", null)),
         recent = listOf(Playlist("p3", "Focus", "lab:light"), Playlist("p4", "Rock Classics", "lab:dark"), Playlist("a1", "Ambient 1", "lab:light")),
         albums = listOf(Playlist("a1", "Ambient 1", null), Playlist("a2", "Mezzanine", null)),

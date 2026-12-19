@@ -47,6 +47,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -156,10 +159,21 @@ fun MusicTab(app: CehomeApp, padding: PaddingValues, onConnections: () -> Unit) 
     val play: (Playlist) -> Unit = { list -> if (sample) list.imageUrl?.let { Lab.cover = it } else run { spotify.playContext(list.uri, state.now?.device?.id ?: state.devices.firstOrNull()?.id) } }
     val cover = rememberCover(state.now?.artUrl)
     val tint by animateColorAsState(cover?.color ?: Color.Transparent, glassSpring(), label = "tabTint")
+    val tint2 by animateColorAsState(cover?.second ?: cover?.color ?: Color.Transparent, glassSpring(), label = "tabTint2")
     val wide = LocalConfiguration.current.screenWidthDp >= 840
     Box(Modifier.fillMaxSize()) {
         // The whole tab takes the colour of the cover, strongest at the top and fading out down the screen.
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.07f to tint.copy(alpha = tint.alpha * 0.34f), 0.5f to tint.copy(alpha = tint.alpha * 0.12f), 1f to Color.Transparent)))
+        Box(
+            Modifier.matchParentSize().graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen).drawBehind {
+                // Soft spots of the cover's colours, as in the mock-up but faint: one at the top left, one lower right, one in the middle.
+                fun spot(c: Color, a: Float, x: Float, y: Float, r: Float) = drawRect(Brush.radialGradient(listOf(c.copy(alpha = c.alpha * a), Color.Transparent), Offset(size.width * x, size.height * y), size.maxDimension * r))
+                spot(tint, 0.30f, 0.15f, 0.10f, 0.60f)
+                spot(tint2, 0.24f, 0.90f, 0.42f, 0.55f)
+                spot(tint, 0.14f, 0.30f, 0.85f, 0.50f)
+                // Fades in from the top edge of the tab, so there is no visible line where it starts.
+                drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.10f to Color.Black), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+            },
+        )
         if (wide) MusicWide(state, cover, failed, actions, targets, send, play, padding)
         else MusicPhone(state, cover, failed, actions, targets, send, play, padding, settings.playlistsAsList, app.settings::setPlaylistsAsList)
     }
@@ -316,7 +330,7 @@ private fun Modifier.ignoreSides(padding: PaddingValues) = layout { measurable, 
 }
 
 /** Colours of the player, chosen from what is really behind them. */
-private class PlayerLook(val ink: Color, val soft: Color, val accent: Color, val onAccent: Color)
+private class PlayerLook(val ink: Color, val soft: Color, val accent: Color, val onAccent: Color, val volume: Color)
 
 private const val SURFACE_VEIL = 0.40f
 private const val TINT_VEIL = 0.32f
@@ -333,12 +347,15 @@ internal fun PlayerCard(state: MusicState, cover: CoverArt?, failed: Boolean, ac
     val colors = MaterialTheme.colorScheme
     val tint = cover?.color
     // What the card looks like behind the text: the cover's average, a veil of the surface and the tint over it.
-    val ground = if (cover == null) colors.surface else cover.average.under(colors.surface, SURFACE_VEIL).let { g -> if (tint != null) g.under(tint, TINT_VEIL) else g }
+    val tint2 = cover?.second ?: tint
+    val ground = if (cover == null) colors.surface else cover.average.under(colors.surface, SURFACE_VEIL).let { g -> if (tint != null) g.under(tint.under(tint2 ?: tint, 0.5f), TINT_VEIL) else g }
     val inkTarget = if (cover == null) colors.onSurface else inkOn(ground)
     val accentTarget = if (cover == null) colors.primary else (tint ?: colors.primary).legibleOn(ground)
+    val volumeTarget = if (cover == null) colors.primary else (tint2 ?: colors.primary).legibleOn(ground)
     val ink by animateColorAsState(inkTarget, glassSpring(), label = "ink")
     val accent by animateColorAsState(accentTarget, glassSpring(), label = "accent")
-    val look = PlayerLook(ink, ink.copy(alpha = 0.72f), accent, inkOn(accentTarget, Color.Black).let { if (it == Color.White) Color.White else Color(0xFF16161C) })
+    val volumeColor by animateColorAsState(volumeTarget, glassSpring(), label = "volume")
+    val look = PlayerLook(ink, ink.copy(alpha = 0.72f), accent, inkOn(accentTarget, Color.Black).let { if (it == Color.White) Color.White else Color(0xFF16161C) }, volumeColor)
     // The bar moves by itself between readings (every few seconds); a drag shows where it will jump to.
     var tick by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(now?.playing, now?.readAt) { while (now?.playing == true) { tick = System.currentTimeMillis(); delay(1_000) } }
@@ -355,7 +372,7 @@ internal fun PlayerCard(state: MusicState, cover: CoverArt?, failed: Boolean, ac
         if (cover != null) {
             Image(cover.image, null, Modifier.matchParentSize().blur(48.dp, BlurredEdgeTreatment.Unbounded), contentScale = ContentScale.Crop)
             Box(Modifier.matchParentSize().background(colors.surface.copy(alpha = SURFACE_VEIL)))
-            if (tint != null) Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(tint.copy(alpha = 0.40f), tint.copy(alpha = 0.24f)))))
+            if (tint != null) Box(Modifier.matchParentSize().background(Brush.linearGradient(listOf(tint.copy(alpha = 0.40f), (tint2 ?: tint).copy(alpha = 0.30f)))))
         }
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = if (wide) Alignment.Top else Alignment.CenterVertically) {
@@ -386,8 +403,8 @@ internal fun PlayerCard(state: MusicState, cover: CoverArt?, failed: Boolean, ac
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Icon(VolumeIcon, stringResource(R.string.volume), Modifier.size(20.dp), tint = look.soft)
                     GlassSlider(
-                        shown, { shown = it }, Modifier.weight(1f), knobColor = look.accent,
-                        track = if (cover != null) Brush.horizontalGradient(0f to look.accent, shown.coerceIn(0.01f, 0.99f) to look.accent, shown.coerceIn(0.01f, 0.99f) to look.accent.copy(alpha = 0.25f), 1f to look.accent.copy(alpha = 0.25f)) else null,
+                        shown, { shown = it }, Modifier.weight(1f), knobColor = look.volume,
+                        track = if (cover != null) Brush.horizontalGradient(0f to look.volume, shown.coerceIn(0.01f, 0.99f) to look.volume, shown.coerceIn(0.01f, 0.99f) to look.volume.copy(alpha = 0.25f), 1f to look.volume.copy(alpha = 0.25f)) else null,
                         onValueChangeFinished = { actions.volume((shown * 100).toInt()) },
                     )
                     Text("${(shown * 100).toInt()}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = look.ink)
