@@ -130,7 +130,8 @@ fun DetailScreen(app: CehomeApp, key: String, onBack: () -> Unit) {
 
                 if (room != null && room.scenes.isNotEmpty()) {
                     Text(stringResource(R.string.scenes), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.titleSmall, color = onBackdrop(colors.onSurface))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val scenesState = androidx.compose.foundation.lazy.rememberLazyListState()
+                    LazyRow(Modifier.ownsHorizontalDrags(scenesState), state = scenesState, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(room.scenes, key = { it.id }) { scene -> SelectableChip(scene.name, scene.active, { home.recall(scene) }) }
                     }
                 }

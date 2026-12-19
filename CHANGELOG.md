@@ -1,6 +1,7 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Salas: la fila de escenas se queda con los arrastres que empiezan sobre ella; al llegar a la última escena ya no salta a la sala siguiente (para cambiar de sala se desliza fuera de la fila). Si caben todas, deja pasar el gesto.
 
 ## 3.0.0 — 2026-12-18
 - Surround Hub X con interruptor (Ajustes > Conexiones), apagado por defecto: apagado, Cehome no lo busca, no se conecta y no enseña nada de él (ni en Inicio, ni en Aparatos, ni como paso nuevo de una rutina; un paso de Hub que ya exista se queda, y si el Hub está apagado falla sin esperar). Un móvil que ya conocía el Hub lo conserva encendido. Encendido es lo de siempre (buscar, límite, olvidar). El estado viaja en la copia de seguridad.

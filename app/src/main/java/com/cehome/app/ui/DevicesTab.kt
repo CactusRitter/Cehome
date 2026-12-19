@@ -214,7 +214,8 @@ private fun RoomSummary(room: Room, home: HomeRepository, onOpen: () -> Unit) {
             else AccentButton(stringResource(R.string.room_turn_lights_on), { home.setRoom(room, true) }, Modifier.weight(1f), icon = LightIcon)
             SoftButton(stringResource(R.string.room_turn_lights_off), { home.setRoom(room, false) }, Modifier.weight(1f), icon = PowerIcon)
         }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val scenesState = androidx.compose.foundation.lazy.rememberLazyListState()
+        LazyRow(Modifier.ownsHorizontalDrags(scenesState), state = scenesState, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             item { SelectableChip(stringResource(R.string.brightness), false, onOpen) }
             items(room.scenes, key = { it.id }) { scene -> SelectableChip(scene.name, scene.active, { home.recall(scene) }) }
         }
