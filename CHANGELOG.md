@@ -1,6 +1,7 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Surround Hub X: su pantalla es como la de los demás aparatos, con la estrella de favorito arriba a la derecha y el interruptor de encendido debajo (antes el botón de encender ocupaba el sitio de la estrella).
 - Inicio: sin favoritos elegidos las salas ya no salen dos veces; en tableta las tarjetas se encajan sin huecos y una sala sin luces ni escenas no ocupa sitio.
 - En español, «Aparatos» pasa a llamarse «Dispositivos».
 

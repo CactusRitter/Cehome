@@ -51,6 +51,10 @@ import com.ce.kit.ui.glass.onBackdrop
 import com.ce.kit.ui.theme.LocalSkin
 import com.cehome.app.CehomeApp
 import com.cehome.app.R
+import com.ce.kit.ui.settings.SettingsCard
+import com.cehome.app.lab.Lab
+import com.ce.kit.ui.glass.GlassSwitch
+import androidx.compose.material.icons.filled.Star
 import com.cehome.app.hub.HubLink
 import com.cehome.app.hub.HubMode
 import com.cehome.app.hub.HubProtocol
@@ -88,7 +92,13 @@ fun hubStatus(hub: HubState): String = when {
 @Composable
 fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
     val hub = app.hub
-    val state by hub.state.collectAsState()
+    val real by hub.state.collectAsState()
+    // Cehome Lab has no Hub to talk to: it shows the sample one.
+    val state = if (Lab.active) Lab.hub else real
+    val house by app.home.state.collectAsState()
+    val settings by app.settings.state.collectAsState()
+    // The Hub's entry in the house: what its star marks as a favourite, as for any other device.
+    val device = (if (Lab.active) Lab.house else house).devices().firstOrNull { it.key.startsWith("m:") && it.name == state.name }
     val colors = MaterialTheme.colorScheme
     var failed by remember { mutableStateOf(false) }
     var advanced by remember { mutableStateOf(false) }
@@ -114,26 +124,43 @@ fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
             (if (inPanel) Modifier.fillMaxWidth() else Modifier.centeredContent().windowInsetsPadding(WindowInsets.safeDrawing)).verticalScroll(rememberScrollState()).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // The same header and on/off row as every other device; what is the Hub's own comes below.
             Row(verticalAlignment = Alignment.CenterVertically) {
-                GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), onBack)
+                if (!LocalFixedPanel.current) GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), onBack)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(state.name, style = MaterialTheme.typography.titleLarge, color = onBackdrop(colors.onSurface), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        if (failed) stringResource(R.string.command_failed) else hubStatus(state),
+                        listOfNotNull(stringResource(R.string.home_title), device?.room).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (failed) colors.error else onBackdrop(colors.onSurfaceVariant),
+                        color = onBackdrop(colors.onSurfaceVariant),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                // Not through Google Home: it does not notice when the projector or the remote switch the Hub off, nor does it wake it.
-                val on = state.on
-                if (state.link == HubLink.CONNECTED && on != null) GlassIconButton(
-                    PowerIcon,
-                    stringResource(if (on) R.string.room_turn_off else R.string.room_turn_on, state.name),
-                    { order { hub.setPower(!on) } },
-                    tint = if (on) colors.primary else colors.onSurfaceVariant,
-                )
+                if (device != null) {
+                    val favorite = device.stable in settings.favorites
+                    GlassIconButton(
+                        Icons.Filled.Star,
+                        stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add),
+                        { app.settings.toggleFavorite(device.stable) },
+                        tint = if (favorite) colors.primary else colors.onSurfaceVariant,
+                    )
+                }
+            }
+            if (state.link == HubLink.CONNECTED) SettingsCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (failed) stringResource(R.string.command_failed) else hubStatus(state),
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (failed) colors.error else colors.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    // Not through Google Home: it does not notice when the projector or the remote switch the Hub off, nor does it wake it.
+                    val on = state.on
+                    if (on != null) GlassSwitch(on, { order { hub.setPower(!on) } })
+                }
             }
             if (state.link != HubLink.CONNECTED) {
                 HubSection { Text(stringResource(if (state.link == HubLink.UNREACHABLE) R.string.hub_unreachable else R.string.hub_connecting), style = MaterialTheme.typography.bodyMedium) }
