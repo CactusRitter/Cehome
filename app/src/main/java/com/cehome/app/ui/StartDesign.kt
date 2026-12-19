@@ -72,7 +72,7 @@ import com.cehome.app.spotify.NowPlaying
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
-/** Everything Home shows and does, gathered once by [StartTab] (the real house or, in Cehome Lab, a made-up one). */
+/** Everything Home shows and does, gathered once by [StartTab]. */
 class StartModel(
     val state: HomeState,
     val hub: HubState,
@@ -208,7 +208,7 @@ fun FavoriteTile(d: Device, model: StartModel, selected: Boolean = false, onClic
         else -> colors.primary
     }
     val level = if (isHub) model.hub.volume?.let { it.value / 100f } else d.level
-    val since = light?.let { LightSince.since[it.id] ?: if (com.cehome.app.lab.Lab.active) com.cehome.app.lab.Lab.since[it.id] else null }
+    val since = light?.let { LightSince.since[it.id] }
     val second = when {
         isHub -> hubStatus(model.hub)
         media != null && model.music.now?.let { it.playing && it.device?.name == media.name } == true -> "♪ " + model.music.now!!.title

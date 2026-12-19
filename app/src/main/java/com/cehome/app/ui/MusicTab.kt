@@ -80,7 +80,6 @@ import com.ce.kit.ui.theme.LocalSkin
 import com.ce.kit.ui.theme.Skin
 import com.cehome.app.CehomeApp
 import com.cehome.app.R
-import com.cehome.app.lab.Lab
 import com.cehome.app.spotify.MusicState
 import com.cehome.app.spotify.Playlist
 import kotlinx.coroutines.Dispatchers
@@ -112,18 +111,15 @@ internal class PlayerActions(val previous: () -> Unit, val togglePlay: (playing:
 fun MusicTab(app: CehomeApp, padding: PaddingValues, onConnections: () -> Unit) {
     val spotify = app.spotify
     val real by spotify.state.collectAsState()
-    val sample = Lab.active
-    if (sample) Lab.registerCovers()
-    val state = if (sample) Lab.music else real
+    val state = real
     val scope = rememberCoroutineScope()
     var failed by remember { mutableStateOf(false) }
-    // With the sample house nothing is sent anywhere.
-    fun run(block: suspend () -> Unit) { if (!sample) scope.launch { runCatching { block() }.onFailure { AppLog.e("Music", "command failed", it); failed = true } } }
+    fun run(block: suspend () -> Unit) { scope.launch { runCatching { block() }.onFailure { AppLog.e("Music", "command failed", it); failed = true } } }
     val settings by app.settings.state.collectAsState()
     val house by app.home.state.collectAsState()
     // While the tab is open, what plays is read again every few seconds (another phone may change it).
-    LaunchedEffect(real.signedIn, sample) {
-        while (real.signedIn && !sample) { runCatching { spotify.refresh() }; delay(5_000) }
+    LaunchedEffect(real.signedIn) {
+        while (real.signedIn) { runCatching { spotify.refresh() }; delay(5_000) }
     }
     LaunchedEffect(failed) { if (failed) { delay(3_000); failed = false } }
 
@@ -155,8 +151,7 @@ fun MusicTab(app: CehomeApp, padding: PaddingValues, onConnections: () -> Unit) 
     val targets = state.devices.map { Target(it.id, it.name, it.volume, it.active, phone = it.type.equals("Smartphone", true)) } +
         houseOnly.map { Target(null, it.name, null, false, it.online) }
     val send: (Target) -> Unit = { t -> run { (t.id ?: spotify.deviceNamed(t.name))?.let { spotify.transfer(it) } } }
-    // With the sample house a tap only changes the sample cover (light or dark), to see both looks.
-    val play: (Playlist) -> Unit = { list -> if (sample) list.imageUrl?.let { Lab.cover = it } else run { spotify.playContext(list.uri, state.now?.device?.id ?: state.devices.firstOrNull()?.id) } }
+    val play: (Playlist) -> Unit = { list -> run { spotify.playContext(list.uri, state.now?.device?.id ?: state.devices.firstOrNull()?.id) } }
     val cover = rememberCover(state.now?.artUrl)
     val tint by animateColorAsState(cover?.color ?: Color.Transparent, glassSpring(), label = "tabTint")
     val tint2 by animateColorAsState(cover?.second ?: cover?.color ?: Color.Transparent, glassSpring(), label = "tabTint2")

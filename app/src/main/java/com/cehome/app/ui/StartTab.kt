@@ -35,7 +35,6 @@ import com.cehome.app.R
 import com.cehome.app.home.HomeState
 import com.cehome.app.home.Problem
 import com.cehome.app.hub.HubLink
-import com.cehome.app.lab.Lab
 import com.cehome.app.routines.RoutineRunner
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -54,40 +53,39 @@ fun rememberStartModel(app: CehomeApp, state: HomeState, onMusic: () -> Unit): S
     val scope = rememberCoroutineScope()
     // The routine just tapped: null while it runs, then whether every step worked.
     var ran by remember { mutableStateOf<Pair<String, Boolean?>?>(null) }
-    val sample = Lab.active
     val realMusic by app.spotify.state.collectAsState()
     val realHub by app.hub.state.collectAsState()
-    val music = if (sample) Lab.music else realMusic
-    val hub = if (sample) Lab.hub else realHub
+    val music = realMusic
+    val hub = realHub
     // While Home is open, what plays is read again now and then (the Music tab does the same on its own).
-    LaunchedEffect(realMusic.signedIn, sample) {
-        while (realMusic.signedIn && !sample) { runCatching { app.spotify.refresh(false) }; delay(10_000) }
+    LaunchedEffect(realMusic.signedIn) {
+        while (realMusic.signedIn) { runCatching { app.spotify.refresh(false) }; delay(10_000) }
     }
     val wide = LocalConfiguration.current.screenWidthDp >= WindowTokens.expandedWidth.value
     // The tablet shows the speakers and the playlists too: read them once.
-    LaunchedEffect(realMusic.signedIn, wide, sample) { if (wide && realMusic.signedIn && !sample) runCatching { app.spotify.refresh(true) } }
+    LaunchedEffect(realMusic.signedIn, wide) { if (wide && realMusic.signedIn) runCatching { app.spotify.refresh(true) } }
     // The Hub is shown only while its switch in Connections is on.
     val hubShown = hub.enabled
     val visible = if (hubShown) state else state.copy(media = state.media.filter { hub.name.isEmpty() || it.name != hub.name })
     LaunchedEffect(visible) { LightSince.update(visible) }
 
     val all = visible.devices()
-    val keys = if (sample) Lab.favorites else settings.favorites
+    val keys = settings.favorites
     val chosen = keys.mapNotNull { key -> all.firstOrNull { it.stable == key } }.distinctBy { it.key }
     // No stand-ins: the rooms have their own cards below, showing them here too would list every room twice.
     val shown = chosen
     val favoritesLine = "${keys.size} chosen, shown: ${shown.joinToString { it.name }}"
     LaunchedEffect(favoritesLine) { com.cehome.app.home.HouseLog.shared.note("Home", "favourites", favoritesLine) }
 
-    val runnable = if (sample) Lab.routines.map { it to it } else routines.filter { it.manual && it.steps.isNotEmpty() }.map { it.id to it.name }
+    val runnable = routines.filter { it.manual && it.steps.isNotEmpty() }.map { it.id to it.name }
     val model = StartModel(
         state = visible, hub = hub, hubShown = hubShown, music = music, favorites = shown, favoritesChosen = keys.isNotEmpty(),
         routines = runnable, ranId = ran?.first, ranOk = ran?.second,
-        toggle = { key -> if (!sample) toggle(home, visible, key) },
+        toggle = { key -> toggle(home, visible, key) },
         openDevice = { open.value = it },
-        allOff = { if (!sample) visible.rooms.forEach { home.setRoom(it, false) } },
+        allOff = { visible.rooms.forEach { home.setRoom(it, false) } },
         runRoutine = { id ->
-            if (ran == null && !sample) {
+            if (ran == null) {
                 ran = id to null
                 scope.launch { ran = id to RoutineRunner.run(context, id); delay(3_000); ran = null }
             }
@@ -96,12 +94,12 @@ fun rememberStartModel(app: CehomeApp, state: HomeState, onMusic: () -> Unit): S
         skip = { next -> scope.launch { runCatching { if (next) app.spotify.next() else app.spotify.previous() } } },
         transfer = { id -> scope.launch { runCatching { app.spotify.transfer(id) } } },
         playlist = { uri -> scope.launch { runCatching { app.spotify.playContext(uri, music.devices.firstOrNull { it.active }?.id) } } },
-        recall = { if (!sample) home.recall(it) },
-        setLevel = { l, v -> if (!sample) home.setLightLevel(l, v) },
-        toggleLight = { l -> if (!sample) home.setLight(l, !l.on) },
+        recall = { home.recall(it) },
+        setLevel = { l, v -> home.setLightLevel(l, v) },
+        toggleLight = { l -> home.setLight(l, !l.on) },
         openHub = { open.value = HUB_KEY },
         openMusic = onMusic,
-        roomOff = { r -> if (!sample) home.setRoom(r, false) },
+        roomOff = { r -> home.setRoom(r, false) },
     )
     return model
 }

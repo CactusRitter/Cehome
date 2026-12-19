@@ -52,7 +52,6 @@ import com.ce.kit.ui.theme.LocalSkin
 import com.cehome.app.CehomeApp
 import com.cehome.app.R
 import com.ce.kit.ui.settings.SettingsCard
-import com.cehome.app.lab.Lab
 import com.ce.kit.ui.glass.GlassSwitch
 import androidx.compose.material.icons.filled.Star
 import com.cehome.app.hub.HubLink
@@ -93,12 +92,11 @@ fun hubStatus(hub: HubState): String = when {
 fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
     val hub = app.hub
     val real by hub.state.collectAsState()
-    // Cehome Lab has no Hub to talk to: it shows the sample one.
-    val state = if (Lab.active) Lab.hub else real
+    val state = real
     val house by app.home.state.collectAsState()
     val settings by app.settings.state.collectAsState()
     // The Hub's entry in the house: what its star marks as a favourite, as for any other device.
-    val device = (if (Lab.active) Lab.house else house).devices().firstOrNull { it.key.startsWith("m:") && it.name == state.name }
+    val device = house.devices().firstOrNull { it.key.startsWith("m:") && it.name == state.name }
     val colors = MaterialTheme.colorScheme
     var failed by remember { mutableStateOf(false) }
     var advanced by remember { mutableStateOf(false) }

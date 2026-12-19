@@ -120,6 +120,3 @@ fun Color.legibleOn(background: Color, ratio: Float = 4.5f): Color {
     while (contrast(c, background) < ratio && i++ < 40) c = c.under(towards, 0.08f)
     return c
 }
-
-/** Puts a picture made in the app (the sample covers) in the cache under [url], so [rememberCover] finds it. */
-fun registerCover(url: String, bitmap: Bitmap) { coverColors(bitmap).let { (main, second) -> covers.put(url, CoverArt(bitmap.asImageBitmap(), main, averageColor(bitmap), second)) } }

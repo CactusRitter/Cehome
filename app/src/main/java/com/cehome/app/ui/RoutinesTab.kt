@@ -64,7 +64,6 @@ import com.ce.kit.ui.glass.onBackdrop
 import com.ce.kit.ui.springClickable
 import com.cehome.app.CehomeApp
 import com.cehome.app.R
-import com.cehome.app.lab.Lab
 import com.cehome.app.routines.HomePlace
 import com.cehome.app.routines.Routine
 import com.cehome.app.routines.RoutineRunner
@@ -88,7 +87,7 @@ import java.util.Date
 
 private enum class Filter(val label: Int) { ALL(R.string.rt_filter_all), PLACE(R.string.rt_filter_place), TIME(R.string.rt_filter_time) }
 
-/** What the tab shows: the real routines, or the made-up ones in Cehome Lab. */
+/** What the tab shows: the routines, their history and the home place. */
 private class RoutineData(val routines: List<Routine>, val history: Map<String, List<RunRecord>>, val skips: List<SkipRecord>, val place: HomePlace?)
 
 /** One line of the activity list: a run (ok or failed) or a start that did not go ahead ([ok] null). */
@@ -307,8 +306,7 @@ fun RoutinesTab(app: CehomeApp, padding: PaddingValues, onOpen: (String) -> Unit
     val history by store.history.collectAsState()
     val skips by store.skips.collectAsState()
     val place by store.place.collectAsState()
-    val sample = Lab.active
-    val data = if (sample) RoutineData(Lab.sampleRoutines, Lab.sampleHistory, Lab.sampleSkips, null) else RoutineData(routines, history, skips, place)
+    val data = RoutineData(routines, history, skips, place)
     // The routine run last from its card and how it went (null while it runs).
     var result by remember { mutableStateOf<Pair<String, Boolean?>?>(null) }
     // The clock for "in 25 min" and "today" moves on every half minute.
@@ -320,21 +318,20 @@ fun RoutinesTab(app: CehomeApp, padding: PaddingValues, onOpen: (String) -> Unit
         if (result?.first == r.id && result?.second == null) return
         result = r.id to null
         app.appScope.launch {
-            val ok = if (sample) { delay(1_200); true } else RoutineRunner.run(context, r.id)
+            val ok = RoutineRunner.run(context, r.id)
             result = r.id to ok
             delay(4_000)
             if (result == r.id to ok) result = null
         }
     }
     fun setEnabled(r: Routine, on: Boolean) {
-        if (sample) { Lab.sampleRoutines = Lab.sampleRoutines.map { if (it.id == r.id) it.copy(enabled = on) else it }; return }
         store.save(r.copy(enabled = on))
         if (on && !com.ce.kit.notify.Notifications.permissionGranted(context)) notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         app.appScope.launch { RoutineRunner.sync(context) }
     }
-    val ui = Ui(data, now, null, result, ::setEnabled, ::run) { id -> if (!sample) onOpen(id) }
+    val ui = Ui(data, now, null, result, ::setEnabled, ::run) { id -> onOpen(id) }
     val wide = LocalConfiguration.current.screenWidthDp >= WindowTokens.expandedWidth.value
-    if (wide) RoutinesWide(ui, padding, sample, onEdit = onOpen) else RoutinesPhone(ui, padding)
+    if (wide) RoutinesWide(ui, padding, onEdit = onOpen) else RoutinesPhone(ui, padding)
 }
 
 @Composable
@@ -361,7 +358,7 @@ private fun RoutinesPhone(ui: Ui, padding: PaddingValues) {
         item { BackdropTitle(stringResource(R.string.rt_all_count, count)) }
         if (routines.isEmpty()) item { Text(stringResource(R.string.routines_auto_hint), Modifier.padding(horizontal = 8.dp), style = hint, color = onBackdrop(colors.onSurfaceVariant)) }
         shown.forEach { r -> item(r.id) { RoutineCard(ui, r, routines.indexOf(r), false, nextOf(r, ui.data.place, ui.now)) } }
-        if (ui.data.place == null && !Lab.active && routines.any(RoutineRunner::needsPlace)) item {
+        if (ui.data.place == null && routines.any(RoutineRunner::needsPlace)) item {
             Text(stringResource(R.string.home_place_in_settings), Modifier.padding(horizontal = 8.dp), style = hint, color = colors.error)
         }
         item { BackdropTitle(stringResource(R.string.rt_activity_today)) }
@@ -375,7 +372,7 @@ private fun RoutinesPhone(ui: Ui, padding: PaddingValues) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RoutinesWide(ui: Ui, padding: PaddingValues, sample: Boolean, onEdit: (String) -> Unit) {
+private fun RoutinesWide(ui: Ui, padding: PaddingValues, onEdit: (String) -> Unit) {
     val context = LocalContext.current
     val shape = tileShape()
     val colors = MaterialTheme.colorScheme
@@ -446,7 +443,7 @@ private fun RoutinesWide(ui: Ui, padding: PaddingValues, sample: Boolean, onEdit
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (r.steps.isNotEmpty()) SoftButton(stringResource(R.string.rt_run_now), { ui.run(r) }, icon = PlayIcon)
-                        SoftButton(stringResource(R.string.rt_edit), { if (!sample) onEdit(r.id) })
+                        SoftButton(stringResource(R.string.rt_edit), { onEdit(r.id) })
                     }
                 }
                 @Composable

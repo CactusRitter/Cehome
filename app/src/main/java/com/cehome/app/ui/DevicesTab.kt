@@ -67,8 +67,6 @@ import com.cehome.app.home.Light
 import com.cehome.app.home.LightColor
 import com.cehome.app.home.Media
 import com.cehome.app.home.Room
-import com.cehome.app.lab.Lab
-import com.cehome.app.lab.lastOff
 import kotlinx.coroutines.launch
 
 /** Cards in two columns (more on a tablet). */
@@ -140,8 +138,8 @@ private fun LightTile(light: Light, room: Room, model: StartModel, selected: Boo
     val lit = light.on && light.reachable
     val d = device(light, room)
     val toggle = rememberPlugConfirm(d) { model.toggleLight(light) }
-    val since = LightSince.since[light.id] ?: if (Lab.active) Lab.since[light.id] else null
-    val off = LightSince.off[light.id] ?: if (Lab.active) Lab.lastOff[light.id] else null
+    val since = LightSince.since[light.id]
+    val off = LightSince.off[light.id]
     val second = when {
         !light.reachable -> stringResource(R.string.unreachable)
         lit -> listOfNotNull(colorName(light), since?.let { stringResource(R.string.start_since, it) }).joinToString(" · ")
@@ -320,7 +318,7 @@ private fun DevicesWide(app: CehomeApp, model: StartModel, places: List<Place>, 
             else CompositionLocalProvider(LocalInPanel provides true, LocalFixedPanel provides true) {
                 androidx.compose.runtime.key(key) {
                     if (key == HUB_KEY) HubScreen(app) { picked = null }
-                    else DetailScreen(app, key, { picked = null }, if (Lab.active) Lab.house else null)
+                    else DetailScreen(app, key, { picked = null }, null)
                 }
             }
         }
