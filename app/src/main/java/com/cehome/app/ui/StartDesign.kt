@@ -363,7 +363,7 @@ fun Centralita(model: StartModel, padding: PaddingValues, onSettings: () -> Unit
                 }
             }
             // A room with nothing to switch (no lights, no scenes) gets no card; it stays in the list on the left.
-            rooms.filter { it.lights.isNotEmpty() || it.scenes.isNotEmpty() }.forEach { room -> item(key = "room:" + room.id) { RoomBlock(room, model) } }
+            rooms.filter { r -> r.lights.any { !it.plug || it.asLight } || r.scenes.isNotEmpty() }.forEach { room -> item(key = "room:" + room.id) { RoomBlock(room, model) } }
         }
         }
         MusicPanel(model, Modifier.width(RightWidth).fillMaxHeight())
