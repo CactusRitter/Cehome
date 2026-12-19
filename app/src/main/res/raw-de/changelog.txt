@@ -1,3 +1,6 @@
+## 3.2.3
+- Einstellungen > Reihenfolge der Räume: Zieh jeden Raum dahin, wo du ihn haben möchtest. Gilt für Start, Geräte und die Widgets.
+
 ## 3.2.2
 - Routinen: Eine Routine mit „Warten“, die du auf der Startseite startest, bricht nicht mehr ab, wenn du währenddessen den Bildschirm wechselst.
 

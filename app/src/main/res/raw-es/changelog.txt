@@ -1,3 +1,6 @@
+## 3.2.3
+- Ajustes > Orden de las salas: arrastra cada sala para ponerla donde quieras. Vale para Inicio, Dispositivos y los widgets.
+
 ## 3.2.2
 - Rutinas: una rutina con «Esperar» lanzada desde Inicio ya no se corta si cambias de pantalla durante la espera.
 

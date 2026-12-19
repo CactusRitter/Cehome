@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 3.2.3 — 2026-12-20
 - Ajustes > Orden de las salas: arrastra cada sala para ponerla donde quieras (vale para Inicio, Dispositivos y widgets).
 
 ## 3.2.2 — 2026-12-19

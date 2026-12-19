@@ -1,3 +1,6 @@
+## 3.2.3
+- Settings > Room order: drag each room to put it where you like. It applies to Home, Devices and the widgets.
+
 ## 3.2.2
 - Routines: a routine with a "Wait" step started from Home is no longer cut off if you change screens while it waits.
 
