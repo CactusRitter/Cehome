@@ -57,6 +57,9 @@ import com.cehome.app.R
 import com.cehome.app.home.HomeState
 import com.cehome.app.home.Source
 
+/** True in the tablet's fixed control panel (Devices): there is no screen to go back from. */
+val LocalFixedPanel = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 /** All the controls of one device on its own screen: on/off, brightness (or volume) with a slider and the room's scenes. */
 @Composable
 fun DetailScreen(app: CehomeApp, key: String, onBack: () -> Unit, house: HomeState? = null) {
@@ -76,7 +79,7 @@ fun DetailScreen(app: CehomeApp, key: String, onBack: () -> Unit, house: HomeSta
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), onBack)
+                if (!LocalFixedPanel.current) GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), onBack)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(device?.name.orEmpty(), style = MaterialTheme.typography.titleLarge, color = onBackdrop(colors.onSurface), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(

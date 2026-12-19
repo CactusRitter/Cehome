@@ -317,7 +317,7 @@ private fun DevicesWide(app: CehomeApp, model: StartModel, places: List<Place>, 
         Box(Modifier.width(352.dp).fillMaxHeight().glass(shape, GlassKind.Card).clip(shape)) {
             val key = shown
             if (key == null) Text(stringResource(R.string.dev_pick), Modifier.padding(18.dp), color = colors.onSurfaceVariant)
-            else CompositionLocalProvider(LocalInPanel provides true) {
+            else CompositionLocalProvider(LocalInPanel provides true, LocalFixedPanel provides true) {
                 androidx.compose.runtime.key(key) {
                     if (key == HUB_KEY) HubScreen(app) { picked = null }
                     else DetailScreen(app, key, { picked = null }, if (Lab.active) Lab.house else null)
