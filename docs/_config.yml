@@ -1,0 +1,5 @@
+title: Cehome
+description: A smart home app for Android.
+theme: jekyll-theme-minimal
+include: [index.md, privacy.md]
+exclude: [DISENO.md, FUNCIONES.md, HOME_SDK.md]
