@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -328,13 +331,14 @@ fun Centralita(model: StartModel, padding: PaddingValues, onSettings: () -> Unit
         // In a narrow middle (a tablet upright, or with the device window open) the favourites go two to a row.
         val perRow = if (maxWidth < 700.dp) 2 else 4
         val roomy = maxWidth >= 600.dp
-        LazyVerticalGrid(
-            GridCells.Adaptive(290.dp), Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
+        // Staggered: room cards differ a lot in height, a plain grid would leave holes under the short ones.
+        LazyVerticalStaggeredGrid(
+            StaggeredGridCells.Adaptive(290.dp), Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalItemSpacing = 10.dp,
         ) {
-            item(key = "update", span = { GridItemSpan(maxLineSpan) }) { com.ce.kit.ui.update.UpdateBanner() }
+            item(key = "update", span = StaggeredGridItemSpan.FullLine) { com.ce.kit.ui.update.UpdateBanner() }
             model.state.problem?.let { p ->
-                item(key = "problem", span = { GridItemSpan(maxLineSpan) }) {
+                item(key = "problem", span = StaggeredGridItemSpan.FullLine) {
                     com.ce.kit.ui.settings.SettingsCard {
                         Text(stringResource(if (p == com.cehome.app.home.Problem.NOT_SET_UP) R.string.problem_not_set_up_title else R.string.problem_unreachable_title), style = MaterialTheme.typography.titleSmall)
                         if (p == com.cehome.app.home.Problem.NOT_SET_UP) com.ce.kit.ui.AccentButton(stringResource(R.string.connect), onSettings)
@@ -342,7 +346,7 @@ fun Centralita(model: StartModel, padding: PaddingValues, onSettings: () -> Unit
                     }
                 }
             }
-            if (rooms.isNotEmpty()) item(key = "summary", span = { GridItemSpan(maxLineSpan) }) {
+            if (rooms.isNotEmpty()) item(key = "summary", span = StaggeredGridItemSpan.FullLine) {
                 LightsSummary(model, null) {
                     if (roomy) model.routines.take(2).forEach { (id, name) ->
                         SoftButton(if (model.ranId == id) stringResource(R.string.routines_running) else name, { model.runRoutine(id) }, icon = PlayIcon)
@@ -351,14 +355,15 @@ fun Centralita(model: StartModel, padding: PaddingValues, onSettings: () -> Unit
                 }
             }
             model.favorites.chunked(perRow).forEachIndexed { i, row ->
-                item(key = "favs$i", span = { GridItemSpan(maxLineSpan) }) {
+                item(key = "favs$i", span = StaggeredGridItemSpan.FullLine) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         row.forEach { Box(Modifier.weight(1f)) { FavoriteTile(it, model) } }
                         repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
-            rooms.forEach { room -> item(key = "room:" + room.id) { RoomBlock(room, model) } }
+            // A room with nothing to switch (no lights, no scenes) gets no card; it stays in the list on the left.
+            rooms.filter { it.lights.isNotEmpty() || it.scenes.isNotEmpty() }.forEach { room -> item(key = "room:" + room.id) { RoomBlock(room, model) } }
         }
         }
         MusicPanel(model, Modifier.width(RightWidth).fillMaxHeight())

@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Inicio: sin favoritos elegidos las salas ya no salen dos veces; en tableta las tarjetas se encajan sin huecos y una sala sin luces ni escenas no ocupa sitio.
+- En español, «Aparatos» pasa a llamarse «Dispositivos».
 
 ## 3.2.0 — 2026-12-19
 - Aspecto nuevo. Inicio es ahora una centralita (móvil y tableta), Aparatos agrupa las salas y los tipos, y en tableta un aparato se abre en un panel fijo sin flecha de volver.

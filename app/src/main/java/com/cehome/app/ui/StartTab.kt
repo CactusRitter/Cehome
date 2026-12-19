@@ -74,8 +74,8 @@ fun rememberStartModel(app: CehomeApp, state: HomeState, onMusic: () -> Unit): S
     val all = visible.devices()
     val keys = if (sample) Lab.favorites else settings.favorites
     val chosen = keys.mapNotNull { key -> all.firstOrNull { it.stable == key } }.distinctBy { it.key }
-    // Until a favourite is chosen, the rooms stand in for them; not because one chosen is missing for a moment.
-    val shown = if (keys.isEmpty()) visible.rooms.map { device(it) } else chosen
+    // No stand-ins: the rooms have their own cards below, showing them here too would list every room twice.
+    val shown = chosen
     val favoritesLine = "${keys.size} chosen, shown: ${shown.joinToString { it.name }}"
     LaunchedEffect(favoritesLine) { com.cehome.app.home.HouseLog.shared.note("Home", "favourites", favoritesLine) }
 

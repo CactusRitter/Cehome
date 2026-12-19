@@ -112,10 +112,10 @@
     <!-- SmartThings-like layout -->
     <string name="home_title">Mi hogar</string>
     <string name="tab_home">Inicio</string>
-    <string name="tab_devices">Aparatos</string>
+    <string name="tab_devices">Dispositivos</string>
     <string name="all_devices">Todos</string>
     <string name="favorites">Favoritos</string>
-    <string name="favorites_hint">Abre un aparato y toca la estrella para añadirlo a tus favoritos.</string>
+    <string name="favorites_hint">Abre un dispositivo y toca la estrella para añadirlo a tus favoritos.</string>
     <string name="lights_panel">Luces</string>
     <string name="state_on">Activado</string>
     <string name="state_off">Desactivado</string>
@@ -173,8 +173,8 @@
     <string name="spotify_disconnect">Desconectar Spotify</string>
     <string name="attention_title">Hay que echarle un vistazo</string>
     <plurals name="attention_body">
-        <item quantity="one">%1$d aparato sin conexión: %2$s</item>
-        <item quantity="other">%1$d aparatos sin conexión: %2$s</item>
+        <item quantity="one">%1$d dispositivo sin conexión: %2$s</item>
+        <item quantity="other">%1$d dispositivos sin conexión: %2$s</item>
     </plurals>
     <string name="lost_title">Sin conexión</string>
     <string name="screen_off">Apagado o sin conexión</string>
@@ -373,7 +373,7 @@
     <string name="history_ok">Todo bien</string>
     <string name="history_title">Historial</string>
     <string name="hour">Hora</string>
-    <string name="house_not_seen">Cehome no ve la casa ahora mismo. Abre la pestaña Aparatos y vuelve.</string>
+    <string name="house_not_seen">Cehome no ve la casa ahora mismo. Abre la pestaña Dispositivos y vuelve.</string>
     <string name="hub_input">Entrada</string>
     <string name="hub_inputs_unknown">Abre el Hub una vez en casa para que Cehome conozca sus entradas.</string>
     <string name="kind_clock">Hora</string>
@@ -498,8 +498,8 @@
     </plurals>
     <string name="detail_style_title">Lado de la ventana</string>
     <string name="detail_style_body">El lado donde se abre la ventana lateral</string>
-    <string name="detail_look_title">Ventana del aparato</string>
-    <string name="detail_look_body">En pantallas anchas, cómo se abre un aparato: a un lado, o flotando junto a su tarjeta</string>
+    <string name="detail_look_title">Ventana del dispositivo</string>
+    <string name="detail_look_body">En pantallas anchas, cómo se abre un dispositivo: a un lado, o flotando junto a su tarjeta</string>
     <string name="detail_look_side">Lateral</string>
     <string name="detail_look_floating">Flotante</string>
     <string name="backup">Copia de seguridad</string>
@@ -540,7 +540,7 @@
     <string name="start_volume">Volumen %1$d</string>
     <string name="start_on_device">en %1$s · volumen %2$d</string>
     <string name="start_play_on">Reproducir en</string>
-    <string name="start_devices">Aparatos</string>
+    <string name="start_devices">Dispositivos</string>
     <string name="lab_sample">Datos de muestra (Lab)</string>
     <string name="lab_sample_hint">Enseña una casa inventada para probar el diseño. Solo en Cehome Lab.</string>
     <string name="dev_search">Buscar</string>
@@ -561,7 +561,7 @@
     <string name="dev_white_cool">Blanco frío</string>
     <string name="dev_color">Color</string>
     <string name="dev_room_summary">%1$d de %2$d luces · %3$d altavoces y pantallas</string>
-    <string name="dev_pick">Elige un aparato para controlarlo aquí.</string>
+    <string name="dev_pick">Elige un dispositivo para controlarlo aquí.</string>
     <string name="dev_nothing">No hay nada que coincida.</string>
     <string name="mus_play_on">Reproducir en</string>
     <string name="mus_recent">Lo último que escuchaste</string>
