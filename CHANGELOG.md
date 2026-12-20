@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Ajustes: «Copia de seguridad» pasa al final, justo antes de «Diagnóstico».
+- Ajustes: la sombra de la primera tarjeta ya no sale cortada por arriba.
 - El Hub, los dispositivos y las rutinas se abren con fluidez y sin el tinte azul del principio: las tarjetas mostraban, desenfocada, la pantalla de debajo.
 - Los ajustes avanzados del Hub son como los Ajustes de la app: misma cabecera fija, mismas animaciones y, en la tableta, se pueden mover a los lados.
 - Rutinas: toda la fila de un interruptor responde al toque.
