@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 3.3.1 — 2026-12-20
 - Ajustes: «Copia de seguridad» pasa al final, justo antes de «Diagnóstico».
 - Ajustes: la sombra de la primera tarjeta ya no sale cortada por arriba.
 - El Hub, los dispositivos y las rutinas se abren con fluidez y sin el tinte azul del principio: las tarjetas mostraban, desenfocada, la pantalla de debajo.

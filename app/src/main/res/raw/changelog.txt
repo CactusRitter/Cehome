@@ -1,3 +1,10 @@
+## 3.3.1
+- Routines: a Save button, and if you leave without saving, Cehome asks whether to discard your changes.
+- The Hub, devices and routines open smoothly, without the blue tint at the start.
+- The Hub’s advanced settings look and move like the app’s Settings.
+- The messages at the bottom are smaller and no longer cover the buttons.
+- Settings: “Backup” is now at the end, just before “Diagnostics”, and the first card no longer looks cut off at the top.
+
 ## 3.3.0
 - Smooth animations everywhere: opening and closing a device or a routine, searching, filtering, and windows.
 - Colour: a “Colour and temperature” button opens the picker, so swiping no longer changes the light by accident. Scenes are now above the brightness.

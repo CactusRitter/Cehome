@@ -1,3 +1,10 @@
+## 3.3.1
+- Routinen: Es gibt einen Knopf zum Speichern, und wenn du ohne Speichern gehst, fragt Cehome, ob du deine Änderungen verwerfen willst.
+- Der Hub, Geräte und Routinen öffnen sich flüssig und ohne den blauen Schimmer am Anfang.
+- Die erweiterten Einstellungen des Hubs sehen aus und bewegen sich wie die Einstellungen der App.
+- Die Hinweise unten sind kleiner und verdecken die Knöpfe nicht mehr.
+- Einstellungen: „Datensicherung“ steht jetzt am Ende, direkt vor „Diagnose“, und die erste Karte wirkt oben nicht mehr abgeschnitten.
+
 ## 3.3.0
 - Flüssige Animationen überall: beim Öffnen und Schließen eines Geräts oder einer Routine, beim Suchen, beim Filtern und in Fenstern.
 - Farbe: Ein Knopf „Farbe und Temperatur“ öffnet die Auswahl, so änderst du das Licht beim Wischen nicht mehr aus Versehen. Die Szenen stehen jetzt über der Helligkeit.

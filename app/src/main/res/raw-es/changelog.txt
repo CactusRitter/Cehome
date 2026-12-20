@@ -1,3 +1,10 @@
+## 3.3.1
+- Rutinas: hay un botón para guardar y, si sales sin guardar, Cehome pregunta si quieres descartar los cambios.
+- El Hub, los dispositivos y las rutinas se abren con fluidez y sin el tinte azul del principio.
+- Los ajustes avanzados del Hub se ven y se mueven como los Ajustes de la app.
+- Los avisos de abajo son más pequeños y ya no tapan los botones.
+- Ajustes: «Copia de seguridad» está ahora al final, justo antes de «Diagnóstico», y la primera tarjeta ya no se ve cortada por arriba.
+
 ## 3.3.0
 - Animaciones en todas partes: al abrir y cerrar un dispositivo o una rutina, al buscar, al filtrar y en las ventanas.
 - Color: un botón «Color y temperatura» abre el selector, así la luz ya no cambia sin querer al deslizar. Las escenas van ahora encima del brillo.
