@@ -192,7 +192,7 @@ fun ColorButton(current: LightColor?, hasWhites: Boolean, hasColors: Boolean, on
     val shape = LocalSkin.current.shape(RoundedCornerShape(CeRadius.sheet))
     val color = paint(current)
     Row(
-        Modifier.fillMaxWidth().springClickable(shape = shape, pressedScale = 0.98f, onClick = onClick).glass(shape, GlassKind.Card).clip(shape).padding(horizontal = 24.dp, vertical = 14.dp),
+        Modifier.fillMaxWidth().glass(shape, GlassKind.Card).clip(shape).springClickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -210,7 +210,7 @@ fun ColorButton(current: LightColor?, hasWhites: Boolean, hasColors: Boolean, on
 fun ColorSheet(current: LightColor?, hasWhites: Boolean, hasColors: Boolean, onDismiss: () -> Unit, onPick: (LightColor) -> Unit) {
     val title = colorTitle(hasWhites, hasColors)
     var tab by remember(hasWhites, hasColors) { mutableStateOf(if (hasColors) 1 else 0) }
-    GlassSheet(onDismissed = onDismiss, paneTitle = title, expandable = true) {
+    GlassSheet(onDismissed = onDismiss, paneTitle = title) {
         Column(
             Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp),
