@@ -1,6 +1,7 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Los avisos de abajo ocupan solo lo que su texto y, si no tienen «Deshacer», dejan tocar lo de debajo.
 
 ## 3.3.0 — 2026-12-20
 - Animaciones en todo lo que aparecía de golpe: abrir y cerrar un aparato o una rutina, el Hub y sus ajustes avanzados, el panel de la tableta, buscar, filtros, listas, diálogos, colores de las tarjetas y la selección.
