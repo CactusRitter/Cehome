@@ -1,3 +1,10 @@
+## 3.3.0
+- Flüssige Animationen überall: beim Öffnen und Schließen eines Geräts oder einer Routine, beim Suchen, beim Filtern und in Fenstern.
+- Farbe: Ein Knopf „Farbe und Temperatur“ öffnet die Auswahl, so änderst du das Licht beim Wischen nicht mehr aus Versehen. Die Szenen stehen jetzt über der Helligkeit.
+- Prozentwerte werden wie in Hue gerundet.
+- Räume, Szenen und Filter werden dort ausgeblendet, wo die Reihe weitergeht.
+- Gleiches Aussehen in allen Apps: kleinere runde Knöpfe auf jedem Bildschirm an derselben Stelle und gleich hohe Zeilen in den Einstellungen.
+
 ## 3.2.3
 - Einstellungen > Reihenfolge der Räume: Zieh jeden Raum dahin, wo du ihn haben möchtest. Gilt für Start, Geräte und die Widgets.
 

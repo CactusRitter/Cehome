@@ -1,3 +1,10 @@
+## 3.3.0
+- Smooth animations everywhere: opening and closing a device or a routine, searching, filtering, and windows.
+- Colour: a “Colour and temperature” button opens the picker, so swiping no longer changes the light by accident. Scenes are now above the brightness.
+- Percentages are rounded as in Hue.
+- Rooms, scenes and filters fade out where the row continues.
+- Same look in every app: smaller round buttons in the same place on every screen, and Settings with even rows.
+
 ## 3.2.3
 - Settings > Room order: drag each room to put it where you like. It applies to Home, Devices and the widgets.
 

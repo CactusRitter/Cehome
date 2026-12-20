@@ -1,3 +1,10 @@
+## 3.3.0
+- Animaciones en todas partes: al abrir y cerrar un dispositivo o una rutina, al buscar, al filtrar y en las ventanas.
+- Color: un botón «Color y temperatura» abre el selector, así la luz ya no cambia sin querer al deslizar. Las escenas van ahora encima del brillo.
+- Los porcentajes se redondean como en Hue.
+- Las filas de salas, escenas y filtros se difuminan por donde siguen.
+- El mismo aspecto en todas las apps: botones redondos más pequeños y en el mismo sitio en cada pantalla, y Ajustes con las filas iguales.
+
 ## 3.2.3
 - Ajustes > Orden de las salas: arrastra cada sala para ponerla donde quieras. Vale para Inicio, Dispositivos y los widgets.
 
