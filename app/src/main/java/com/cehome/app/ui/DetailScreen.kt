@@ -2,6 +2,7 @@ package com.cehome.app.ui
 
 import kotlin.math.roundToInt
 import com.ce.kit.ui.centeredContent
+import com.ce.kit.ui.fadingSides
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -103,7 +104,7 @@ fun DetailScreen(app: CehomeApp, key: String, onBack: () -> Unit, house: HomeSta
                 if (room != null && room.scenes.isNotEmpty()) {
                     Text(stringResource(R.string.scenes), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.titleSmall, color = onBackdrop(colors.onSurface))
                     val scenesState = androidx.compose.foundation.lazy.rememberLazyListState()
-                    LazyRow(Modifier.ownsHorizontalDrags(scenesState), state = scenesState, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LazyRow(Modifier.fadingSides(scenesState).ownsHorizontalDrags(scenesState), state = scenesState, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(room.scenes, key = { it.id }) { scene -> SelectableChip(scene.name, scene.active, { home.recall(scene) }) }
                     }
                 }

@@ -232,7 +232,7 @@ private fun DevicesPhone(model: StartModel, places: List<Place>, padding: Paddin
             Kind.entries.forEach { k -> SelectableChip(kindLabel(k), kind == k, { onKind(k) }) }
         }
         if (searching) GlassTextField(query, onQuery, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), placeholder = stringResource(R.string.dev_search), singleLine = true)
-        LazyRow(state = tabs, contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+        LazyRow(Modifier.fadingSides(tabs), state = tabs, contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
             itemsIndexed(places) { page, place ->
                 val selected = pager.currentPage == page
                 Text(

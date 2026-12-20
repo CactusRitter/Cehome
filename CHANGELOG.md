@@ -1,6 +1,7 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Las filas de salas y de escenas se difuminan por donde siguen, en vez de salir cortadas.
 - Color: en la pantalla de una luz o sala ya no se cambia sin querer al deslizar; un botón «Color y temperatura» muestra el color actual y abre el selector. Las escenas suben encima del brillo.
 - Los porcentajes se redondean como en Hue (60 % y no 59 %).
 - La barra de abajo tiene pestañas algo más anchas.
