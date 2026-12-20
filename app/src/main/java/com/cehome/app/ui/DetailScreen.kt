@@ -1,5 +1,6 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.CeReveal
 import kotlin.math.roundToInt
 import com.ce.kit.ui.centeredContent
 import com.ce.kit.ui.fadingSides
@@ -101,17 +102,16 @@ fun DetailScreen(app: CehomeApp, key: String, onBack: () -> Unit, house: HomeSta
 
                 val id = key.drop(2)
                 val room = state.rooms.firstOrNull { r -> r.id == id || r.lights.any { it.id == id } }
-                if (room != null && room.scenes.isNotEmpty()) {
+                CeReveal(room?.scenes?.takeIf { it.isNotEmpty() }) { scenes -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.scenes), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.titleSmall, color = onBackdrop(colors.onSurface))
                     val scenesState = androidx.compose.foundation.lazy.rememberLazyListState()
                     LazyRow(Modifier.fadingSides(scenesState).ownsHorizontalDrags(scenesState), state = scenesState, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(room.scenes, key = { it.id }) { scene -> SelectableChip(scene.name, scene.active, { home.recall(scene) }) }
+                        items(scenes, key = { it.id }) { scene -> SelectableChip(scene.name, scene.active, { home.recall(scene) }) }
                     }
-                }
+                } }
 
-                val level = device.level
                 val speaker = key.startsWith("m:")
-                if (level != null && device.enabled) LevelCard(
+                CeReveal(device.level.takeIf { device.enabled }) { level -> LevelCard(
                     stringResource(if (speaker) R.string.volume else R.string.brightness),
                     if (device.on || speaker) level else 0f,
                 ) { value ->
@@ -120,9 +120,9 @@ fun DetailScreen(app: CehomeApp, key: String, onBack: () -> Unit, house: HomeSta
                         'r' -> state.rooms.firstOrNull { it.id == id }?.let { home.setRoomLevel(it, value) }
                         'm' -> state.media.firstOrNull { it.id == id }?.let { home.setVolume(it, value) }
                     }
-                }
+                } }
 
-                if (device.enabled && !speaker) {
+                CeReveal(device.enabled && !speaker) {
                     val lights = if (key.startsWith("r:")) room?.lights.orEmpty() else listOfNotNull(room?.lights?.firstOrNull { it.id == id })
                     val whites = lights.any { it.whites }
                     val colors = lights.any { it.colors }
@@ -131,8 +131,7 @@ fun DetailScreen(app: CehomeApp, key: String, onBack: () -> Unit, house: HomeSta
                 }
                 // Only through the bridge; offered while something is on (a running timer keeps showing).
                 val target = if (key.startsWith("r:")) room?.takeIf { !it.hasPlug }?.groupId else id
-                if (!speaker && device.enabled && state.lightsFrom == Source.HUE && target != null) TimerCard(app, target, device.on)
-
+                CeReveal(target.takeIf { !speaker && device.enabled && state.lightsFrom == Source.HUE }) { TimerCard(app, it, device.on) }
             }
         }
     }
@@ -168,6 +167,8 @@ fun LevelCard(
     onChange: (Float) -> Unit,
 ) {
     var drag by remember { mutableStateOf<Float?>(null) }
+    // A scene or another app moves the slider to its place; the finger leads while it drags.
+    val resting by animateFloatAsState(value, glassSpring(), label = "level")
     val change by rememberUpdatedState(onChange)
     SettingsCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -176,7 +177,7 @@ fun LevelCard(
             trailing?.invoke()
         }
         com.ce.kit.ui.glass.GlassSlider(
-            drag ?: value,
+            drag ?: resting,
             { v -> if (enabled) { drag = v; if (!onRelease) change(v) } },
             Modifier.alpha(if (enabled) 1f else 0.5f),
             onValueChangeFinished = { drag?.let { if (onRelease) change(it) }; drag = null },

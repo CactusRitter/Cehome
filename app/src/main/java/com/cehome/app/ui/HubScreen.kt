@@ -112,9 +112,11 @@ fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
     // The order outlives the screen, as every order in Cehome.
     fun order(block: suspend () -> Boolean) { app.appScope.launch { if (!block()) failed = true } }
 
-    if (advanced) {
+    // The advanced settings slide in over the Hub's own screen and away on the way back.
+    com.ce.kit.ui.CePages(Unit.takeIf { advanced }, if (LocalInPanel.current) Modifier else Modifier.fillMaxSize()) { page ->
+    if (page != null) {
         HubAdvancedScreen(app) { advanced = false }
-        return
+        return@CePages
     }
     BackHandler(onBack = onBack)
     // The pointerInput swallows touches so nothing under this screen receives them.
@@ -136,7 +138,7 @@ fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
                     }
                 },
             )
-            if (state.link == HubLink.CONNECTED) SettingsCard {
+            com.ce.kit.ui.CeReveal(state.link == HubLink.CONNECTED) { SettingsCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         if (failed) stringResource(R.string.command_failed) else hubStatus(state),
@@ -150,12 +152,14 @@ fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
                     val on = state.on
                     if (on != null) GlassSwitch(on, { order { hub.setPower(!on) } })
                 }
-            }
-            if (state.link != HubLink.CONNECTED) {
-                HubSection { Text(stringResource(if (state.link == HubLink.UNREACHABLE) R.string.hub_unreachable else R.string.hub_connecting), style = MaterialTheme.typography.bodyMedium) }
+            } }
+            // Connecting, off or everything: each state takes the place of the last one.
+            com.ce.kit.ui.CeSwap(if (state.link != HubLink.CONNECTED) state.link else state.on != false, Modifier.fillMaxWidth()) { now -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (now is HubLink) {
+                HubSection { Text(stringResource(if (now == HubLink.UNREACHABLE) R.string.hub_unreachable else R.string.hub_connecting), style = MaterialTheme.typography.bodyMedium) }
                 return@Column
             }
-            if (state.on == false) {
+            if (now == false) {
                 HubSection { Text(stringResource(R.string.hub_off), style = MaterialTheme.typography.bodyMedium) }
                 return@Column
             }
@@ -209,6 +213,7 @@ fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
             }
             // Touched once and left alone: out of the way, at the end.
             TextAction(stringResource(R.string.hub_advanced), { advanced = true }, Modifier.align(Alignment.CenterHorizontally), onBackdrop(colors.onSurfaceVariant))
+            } }
         }
         var name by remember(renaming?.index) { mutableStateOf(renaming?.let { state.names[it.index] }.orEmpty()) }
         val shown = renaming
@@ -220,6 +225,7 @@ fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
             onConfirm = { shown?.let { hub.rename(it.index, name) }; renaming = null },
             onDismiss = { renaming = null },
         ) { GlassTextField(name, { name = it.take(24) }, Modifier.fillMaxWidth(), placeholder = shown?.name, singleLine = true) }
+    }
     }
 }
 

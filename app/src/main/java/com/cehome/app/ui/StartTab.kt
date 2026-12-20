@@ -1,5 +1,6 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.CeItem
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -141,23 +142,23 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
                 { lost.singleOrNull()?.let { open.value = it.key } ?: onDevices() },
             )
         }
-        item(key = "favTitle", span = { GridItemSpan(maxLineSpan) }) { BackdropTitle(stringResource(R.string.favorites)) }
+        item(key = "favTitle", span = { GridItemSpan(maxLineSpan) }) { CeItem { BackdropTitle(stringResource(R.string.favorites)) } }
         shown.forEach { d ->
-            item(key = "f:" + d.key) { FavoriteTile(d, model) }
+            item(key = "f:" + d.key) { CeItem { FavoriteTile(d, model) } }
         }
         if (!model.favoritesChosen && visible.rooms.isNotEmpty()) item(key = "favHint", span = { GridItemSpan(maxLineSpan) }) {
             Text(stringResource(R.string.favorites_hint), Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall, color = onBackdrop(MaterialTheme.colorScheme.onSurfaceVariant))
         }
         music.now?.takeIf { music.signedIn }?.let { now ->
-            item(key = "nowTitle", span = { GridItemSpan(maxLineSpan) }) { BackdropTitle(stringResource(R.string.start_now_playing)) }
-            item(key = "miniPlayer", span = { GridItemSpan(maxLineSpan) }) { NowPlayingCard(now, model) }
+            item(key = "nowTitle", span = { GridItemSpan(maxLineSpan) }) { CeItem { BackdropTitle(stringResource(R.string.start_now_playing)) } }
+            item(key = "miniPlayer", span = { GridItemSpan(maxLineSpan) }) { CeItem { NowPlayingCard(now, model) } }
         }
         if (visible.rooms.isNotEmpty()) {
-            item(key = "roomsTitle", span = { GridItemSpan(maxLineSpan) }) { BackdropTitle(stringResource(R.string.start_rooms)) }
-            visible.rooms.forEach { room -> item(key = "room:" + room.id) { RoomSwatchCard(room, model) } }
+            item(key = "roomsTitle", span = { GridItemSpan(maxLineSpan) }) { CeItem { BackdropTitle(stringResource(R.string.start_rooms)) } }
+            visible.rooms.forEach { room -> item(key = "room:" + room.id) { CeItem { RoomSwatchCard(room, model) } } }
         }
-        if (runnable.isNotEmpty()) item(key = "routTitle", span = { GridItemSpan(maxLineSpan) }) { BackdropTitle(stringResource(R.string.tab_routines)) }
-        if (runnable.isNotEmpty()) item(key = "routines", span = { GridItemSpan(maxLineSpan) }) { RoutineChips(model) }
+        if (runnable.isNotEmpty()) item(key = "routTitle", span = { GridItemSpan(maxLineSpan) }) { CeItem { BackdropTitle(stringResource(R.string.tab_routines)) } }
+        if (runnable.isNotEmpty()) item(key = "routines", span = { GridItemSpan(maxLineSpan) }) { CeItem { RoutineChips(model) } }
     }
 }
 

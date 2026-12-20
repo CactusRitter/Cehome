@@ -1,5 +1,7 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.CeSwap
+import com.ce.kit.ui.CeOverlay
 import com.ce.kit.ui.CeRadius
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -78,7 +80,7 @@ fun Modifier.anchorOnPress(): Modifier {
 }
 
 /**
- * Where the open device [key] goes: on a phone the whole screen. On a wide screen a rounded glass window:
+ * Where the open device [key] goes: on a phone the whole screen, sliding in from the right. On a wide screen a rounded glass window:
  * - [DetailLook.SIDE]: on one side ([onLeft]), under the header and only as tall as what it holds, sliding in from its edge;
  * - [DetailLook.FLOATING]: next to the card that opened it, growing out of it; a tap outside closes it.
  * Both use the kit's enter/exit springs ([LocalMotion]) and keep the device they had while they leave. Their glass is clearer than
@@ -86,12 +88,12 @@ fun Modifier.anchorOnPress(): Modifier {
  */
 @Composable
 fun DetailFrame(wide: Boolean, onLeft: Boolean, look: DetailLook, key: String?, onClose: () -> Unit, content: @Composable (String) -> Unit) {
-    if (!wide) { key?.let { content(it) }; return }
+    if (!wide) { CeOverlay(key, Modifier.fillMaxSize()) { content(it) }; return }
     val motion = LocalMotion.current
     var shown by remember { mutableStateOf(key) }
     if (key != null) shown = key
     val shape = RoundedCornerShape(CeRadius.sheet)
-    val inside: @Composable () -> Unit = { CompositionLocalProvider(LocalInPanel provides true) { shown?.let { content(it) } } }
+    val inside: @Composable () -> Unit = { CompositionLocalProvider(LocalInPanel provides true) { CeSwap(shown) { device -> device?.let { content(it) } } } }
     val from = { width: Int -> if (onLeft) -width else width }
     val slideIn = if (motion.reduced) fadeIn(motion.fade()) else fadeIn(motion.enter()) + slideInHorizontally(motion.enter(), from)
     val slideOut = if (motion.reduced) fadeOut(motion.fade()) else fadeOut(motion.exit()) + slideOutHorizontally(motion.exit(), from)

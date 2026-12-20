@@ -1,5 +1,9 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.animatedFill
+import com.ce.kit.ui.CeSwap
+import com.ce.kit.ui.CeReveal
+import com.ce.kit.ui.CeItem
 import kotlin.math.roundToInt
 import com.ce.kit.ui.CeRadius
 import androidx.compose.foundation.horizontalScroll
@@ -158,11 +162,14 @@ private fun LightTile(light: Light, room: Room, model: StartModel, selected: Boo
         Text(second, style = MaterialTheme.typography.bodySmall, color = if (!light.reachable) colors.error else colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.weight(1f))
         val level = light.level
-        if (lit && level != null) {
-            GlassProgressBar(level)
-            Text("${(level * 100).roundToInt()} %", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelMedium)
-        } else if (!lit && off != null) {
-            Text(stringResource(R.string.dev_last_time, lastTime(off)), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        CeReveal(level.takeIf { lit }) {
+            Column {
+                GlassProgressBar(it)
+                Text("${(it * 100).roundToInt()} %", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelMedium)
+            }
+        }
+        CeReveal(off.takeIf { !lit }) {
+            Text(stringResource(R.string.dev_last_time, lastTime(it)), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -173,25 +180,25 @@ private fun LazyGridScope.sections(place: Place, c: Content, model: StartModel, 
     if (room != null && c.lights.isNotEmpty()) {
         item(key = "t:l", span = { GridItemSpan(maxLineSpan) }) {
             val on = room.lamps.count { it.on && it.reachable }
-            SectionTitle(stringResource(R.string.dev_lights_count, on, room.lamps.size))
+            CeItem { SectionTitle(stringResource(R.string.dev_lights_count, on, room.lamps.size)) }
         }
-        items(c.lights, key = { "l:" + it.id }) { l -> LightTile(l, room, model, selected == "l:" + l.id) { onPick("l:" + l.id) } }
+        items(c.lights, key = { "l:" + it.id }) { l -> CeItem { LightTile(l, room, model, selected == "l:" + l.id) { onPick("l:" + l.id) } } }
     }
     if (c.media.isNotEmpty()) {
-        item(key = "t:m", span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.dev_media_count, c.media.size)) }
+        item(key = "t:m", span = { GridItemSpan(maxLineSpan) }) { CeItem { SectionTitle(stringResource(R.string.dev_media_count, c.media.size)) } }
         items(c.media, key = { "m:" + it.id }) { m ->
             val d = device(m)
             val isHub = model.hubShown && m.name == model.hub.name
-            FavoriteTile(d, model, selected == d.key) { onPick(if (isHub) HUB_KEY else d.key) }
+            CeItem { FavoriteTile(d, model, selected == d.key) { onPick(if (isHub) HUB_KEY else d.key) } }
         }
     }
     if (room != null && c.plugs.isNotEmpty()) {
-        item(key = "t:p", span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.dev_plugs_title, c.plugs.size)) }
-        items(c.plugs, key = { "p:" + it.id }) { l -> LightTile(l, room, model, selected == "l:" + l.id) { onPick("l:" + l.id) } }
+        item(key = "t:p", span = { GridItemSpan(maxLineSpan) }) { CeItem { SectionTitle(stringResource(R.string.dev_plugs_title, c.plugs.size)) } }
+        items(c.plugs, key = { "p:" + it.id }) { l -> CeItem { LightTile(l, room, model, selected == "l:" + l.id) { onPick("l:" + l.id) } } }
     }
     if (c.lights.isEmpty() && c.media.isEmpty() && c.plugs.isEmpty()) {
         item(key = "t:none", span = { GridItemSpan(maxLineSpan) }) {
-            Text(stringResource(R.string.dev_nothing), Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium, color = onBackdrop(MaterialTheme.colorScheme.onSurfaceVariant))
+            CeItem { Text(stringResource(R.string.dev_nothing), Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium, color = onBackdrop(MaterialTheme.colorScheme.onSurfaceVariant)) }
         }
     }
 }
@@ -231,7 +238,7 @@ private fun DevicesPhone(model: StartModel, places: List<Place>, padding: Paddin
  SelectableChip(stringResource(R.string.dev_search), searching || query.isNotEmpty(), { searching = !searching; if (!searching) onQuery("") }, leading = { androidx.compose.material3.Icon(Icons.Filled.Search, null) })
             Kind.entries.forEach { k -> SelectableChip(kindLabel(k), kind == k, { onKind(k) }) }
         }
-        if (searching) GlassTextField(query, onQuery, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), placeholder = stringResource(R.string.dev_search), singleLine = true)
+        CeReveal(searching) { GlassTextField(query, onQuery, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), placeholder = stringResource(R.string.dev_search), singleLine = true) }
         LazyRow(Modifier.fadingSides(tabs), state = tabs, contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
             itemsIndexed(places) { page, place ->
                 val selected = pager.currentPage == page
@@ -283,7 +290,7 @@ private fun DevicesWide(app: CehomeApp, model: StartModel, places: List<Place>, 
                 val count = if (p.room != null) "$on/${p.room.lamps.size} · ${p.media.size}" else p.media.size.toString()
                 val sel = p === place
                 Row(
-                    Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(CeRadius.tile)).background(if (sel) colors.primaryContainer.copy(alpha = 0.9f) else Color.Transparent)
+                    Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(CeRadius.tile)).background(animatedFill(if (sel) colors.primaryContainer.copy(alpha = 0.9f) else null))
                         .springClickable(onClick = { chosen = i; picked = null }).padding(horizontal = 12.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -318,10 +325,9 @@ private fun DevicesWide(app: CehomeApp, model: StartModel, places: List<Place>, 
         }
         // Right: the control panel of the chosen device, always there.
         Box(Modifier.width(352.dp).fillMaxHeight().glass(shape, GlassKind.Card).clip(shape)) {
-            val key = shown
-            if (key == null) Text(stringResource(R.string.dev_pick), Modifier.padding(18.dp), color = colors.onSurfaceVariant)
-            else CompositionLocalProvider(LocalInPanel provides true, LocalFixedPanel provides true) {
-                androidx.compose.runtime.key(key) {
+            CeSwap(shown, Modifier.fillMaxSize()) { key ->
+                if (key == null) Text(stringResource(R.string.dev_pick), Modifier.padding(18.dp), color = colors.onSurfaceVariant)
+                else CompositionLocalProvider(LocalInPanel provides true, LocalFixedPanel provides true) {
                     if (key == HUB_KEY) HubScreen(app) { picked = null }
                     else DetailScreen(app, key, { picked = null }, null)
                 }

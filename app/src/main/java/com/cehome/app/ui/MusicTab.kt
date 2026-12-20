@@ -1,5 +1,9 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.animatedFill
+import com.ce.kit.ui.CeSwap
+import com.ce.kit.ui.CeReveal
+import com.ce.kit.ui.CeItem
 import kotlin.math.roundToInt
 import com.ce.kit.ui.CeRadius
 import android.graphics.BitmapFactory
@@ -203,7 +207,7 @@ private fun MusicPhone(
             item(key = "player") { PlayerCard(state, cover, failed, actions, coverSize = 104.dp, wide = false, withVolume = true) }
             if (state.playlists.isNotEmpty()) {
                 item(key = "playlistsTitle") {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    CeItem { Row(verticalAlignment = Alignment.CenterVertically) {
                         BackdropTitle(stringResource(R.string.music_playlists), Modifier.weight(1f))
                         PlainIconButton(
                             if (asList) GridViewIcon else ListViewIcon,
@@ -211,14 +215,14 @@ private fun MusicPhone(
                             { onAsList(!asList) },
                             tint = onBackdrop(MaterialTheme.colorScheme.onSurfaceVariant),
                         )
-                    }
+                    } }
                 }
-                if (asList) items(state.playlists, key = { "p:" + it.uri }) { list -> PlaylistRow(list) { onPlay(list) } }
-                else item(key = "playlists") { CoverRow(state.playlists, 132.dp, side, onPlay) }
+                if (asList) items(state.playlists, key = { "p:" + it.uri }) { list -> CeItem { PlaylistRow(list) { onPlay(list) } } }
+                else item(key = "playlists") { CeItem { CoverRow(state.playlists, 132.dp, side, onPlay) } }
             }
             if (state.recent.isNotEmpty()) {
-                item(key = "recentTitle") { BackdropTitle(stringResource(R.string.mus_recent)) }
-                item(key = "recent") { CoverRow(state.recent, 132.dp, side, onPlay) }
+                item(key = "recentTitle") { CeItem { BackdropTitle(stringResource(R.string.mus_recent)) } }
+                item(key = "recent") { CeItem { CoverRow(state.recent, 132.dp, side, onPlay) } }
             }
         }
     }
@@ -252,7 +256,7 @@ private fun MusicWide(
             targets.forEach { t ->
                 val sel = t.active
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(CeRadius.tile)).background(if (sel) colors.primaryContainer.copy(alpha = 0.9f) else Color.Transparent)
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(CeRadius.tile)).background(animatedFill(if (sel) colors.primaryContainer.copy(alpha = 0.9f) else null))
                         .springClickable(onClick = { onTarget(t) }).padding(horizontal = 12.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -272,7 +276,7 @@ private fun MusicWide(
             listOf(R.string.mus_playlists to state.playlists, R.string.mus_albums to state.albums).forEachIndexed { i, (label, items) ->
                 if (i == 0 || items.isNotEmpty()) Text(
                     stringResource(label),
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(CeRadius.tile)).background(if (library == i) colors.primaryContainer.copy(alpha = 0.9f) else Color.Transparent)
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(CeRadius.tile)).background(animatedFill(if (library == i) colors.primaryContainer.copy(alpha = 0.9f) else null))
                         .springClickable(onClick = { library = i }).padding(horizontal = 12.dp, vertical = 11.dp),
                     style = MaterialTheme.typography.bodyMedium, fontWeight = if (library == i) FontWeight.Bold else FontWeight.Normal,
                 )
@@ -283,9 +287,11 @@ private fun MusicWide(
             PlayerCard(state, cover, failed, actions, coverSize = 168.dp, wide = true, withVolume = false)
             val shown = if (library == 1 && state.albums.isNotEmpty()) state.albums else state.playlists
             val none = PaddingValues()
-            if (shown.isNotEmpty()) {
-                BackdropTitle(stringResource(if (shown === state.albums) R.string.mus_albums else R.string.music_playlists))
-                CoverRow(shown, 118.dp, none, onPlay)
+            if (shown.isNotEmpty()) CeSwap(shown, Modifier.fillMaxWidth(), contentKey = { it === state.albums }) { list ->
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    BackdropTitle(stringResource(if (list === state.albums) R.string.mus_albums else R.string.music_playlists))
+                    CoverRow(list, 118.dp, none, onPlay)
+                }
             }
             if (state.recent.isNotEmpty()) {
                 BackdropTitle(stringResource(R.string.mus_recent))

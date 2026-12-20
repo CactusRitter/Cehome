@@ -1,5 +1,9 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.animatedFill
+import com.ce.kit.ui.CeSwap
+import com.ce.kit.ui.CeReveal
+import com.ce.kit.ui.CeItem
 import com.ce.kit.ui.CeRadius
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -248,7 +252,7 @@ private fun RoutineCard(ui: Ui, r: Routine, index: Int, highlighted: Boolean, ne
     val outcome = ui.outcome?.takeIf { it.first == r.id }?.second
     Column(
         Modifier.anchorOnPress().fillMaxWidth().glass(shape, GlassKind.Card).clip(shape)
-            .background(if (highlighted) colors.tertiaryContainer.copy(alpha = 0.55f) else Color.Transparent)
+            .background(animatedFill(if (highlighted) colors.tertiaryContainer.copy(alpha = 0.55f) else null))
             .springClickable(onClick = { ui.open(r.id) }).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -347,27 +351,27 @@ private fun RoutinesPhone(ui: Ui, padding: PaddingValues) {
     val today = remember(ui.data, ui.now.toLocalDate()) { entries(context, ui.data).filter { daysAgo(it.at, ui.now) == 0L } }
     val colors = MaterialTheme.colorScheme
     LazyColumn(Modifier.centeredContent(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item {
+        item(key = "filters") {
             LazyRow(contentPadding = PaddingValues(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(Filter.entries.size) { i -> SelectableChip(stringResource(Filter.entries[i].label), filter == Filter.entries[i], { filter = Filter.entries[i] }) }
             }
         }
         if (next != null) {
-            item { BackdropTitle(stringResource(R.string.rt_next)) }
-            item { RoutineCard(ui, next.first, routines.indexOf(next.first), true, next.second) }
+            item(key = "nextTitle") { CeItem { BackdropTitle(stringResource(R.string.rt_next)) } }
+            item(key = "next:" + next.first.id) { CeItem { RoutineCard(ui, next.first, routines.indexOf(next.first), true, next.second) } }
         }
-        item { BackdropTitle(stringResource(R.string.rt_all_count, count)) }
+        item(key = "allTitle") { CeItem { BackdropTitle(stringResource(R.string.rt_all_count, count)) } }
         if (routines.isEmpty()) item { Text(stringResource(R.string.routines_auto_hint), Modifier.padding(horizontal = 8.dp), style = hint, color = onBackdrop(colors.onSurfaceVariant)) }
-        shown.forEach { r -> item(r.id) { RoutineCard(ui, r, routines.indexOf(r), false, nextOf(r, ui.data.place, ui.now)) } }
+        shown.forEach { r -> item(r.id) { CeItem { RoutineCard(ui, r, routines.indexOf(r), false, nextOf(r, ui.data.place, ui.now)) } } }
         if (ui.data.place == null && routines.any(RoutineRunner::needsPlace)) item {
             Text(stringResource(R.string.home_place_in_settings), Modifier.padding(horizontal = 8.dp), style = hint, color = colors.error)
         }
-        item { BackdropTitle(stringResource(R.string.rt_activity_today)) }
-        item {
+        item(key = "todayTitle") { CeItem { BackdropTitle(stringResource(R.string.rt_activity_today)) } }
+        item(key = "today") {
             val shape = tileShape()
-            Column(Modifier.fillMaxWidth().glass(shape, GlassKind.Card).clip(shape).padding(16.dp)) { ActivityLines(today.take(10)) }
+            CeItem { Column(Modifier.fillMaxWidth().glass(shape, GlassKind.Card).clip(shape).padding(16.dp)) { ActivityLines(today.take(10)) } }
         }
-        item { Text(stringResource(R.string.routines_note), Modifier.padding(horizontal = 8.dp), style = hint, color = onBackdrop(colors.onSurfaceVariant)) }
+        item(key = "note") { CeItem { Text(stringResource(R.string.routines_note), Modifier.padding(horizontal = 8.dp), style = hint, color = onBackdrop(colors.onSurfaceVariant)) } }
     }
 }
 
@@ -395,7 +399,7 @@ private fun RoutinesWide(ui: Ui, padding: PaddingValues, onEdit: (String) -> Uni
                 val sel = chosen?.id == r.id
                 androidx.compose.foundation.layout.Row(
                     Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(CeRadius.tile))
-                        .background(if (sel) colors.primaryContainer.copy(alpha = 0.9f) else if (highlight) colors.tertiaryContainer.copy(alpha = 0.55f) else Color.Transparent)
+                        .background(animatedFill(if (sel) colors.primaryContainer.copy(alpha = 0.9f) else if (highlight) colors.tertiaryContainer.copy(alpha = 0.55f) else null))
                         .springClickable(onClick = { picked = r.id }).padding(horizontal = 10.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -418,15 +422,16 @@ private fun RoutinesWide(ui: Ui, padding: PaddingValues, onEdit: (String) -> Uni
                     else -> base
                 }
             }
-            if (next != null) {
+            CeReveal(next) { next -> Column {
                 Text(stringResource(R.string.rt_next).uppercase(), Modifier.padding(start = 8.dp, top = 14.dp, bottom = 4.dp), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                 Row(next.first, sub(next.first), true)
-            }
+            } }
             Text(stringResource(R.string.rt_all_count, routines.count { it.matches(filter) }).uppercase(), Modifier.padding(start = 8.dp, top = 14.dp, bottom = 4.dp), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-            shown.forEach { r -> Row(r, sub(r), false) }
+            // All of them are here, the filter opens and closes their rows.
+            routines.forEach { r -> androidx.compose.runtime.key(r.id) { CeReveal(r in shown) { Row(r, sub(r), false) } } }
         }
         // Middle: the chosen routine in three blocks.
-        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        CeSwap(chosen, Modifier.weight(1f).fillMaxHeight(), contentKey = { it?.id }) { chosen -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (chosen != null) {
                 val r = chosen
                 val own = nextOf(r, ui.data.place, ui.now)
@@ -474,7 +479,7 @@ private fun RoutinesWide(ui: Ui, padding: PaddingValues, onEdit: (String) -> Uni
                     r.steps.forEach { s -> RoutineText.step(context, s).let { (t, d) -> Line(stepIcon(s), t, d) } }
                 }
             }
-        }
+        } }
         // Right: what happened today and yesterday.
         Column(Modifier.width(300.dp).fillMaxHeight().glass(shape, GlassKind.Card).clip(shape).verticalScroll(rememberScrollState()).padding(16.dp)) {
             Text(stringResource(R.string.rt_activity), style = MaterialTheme.typography.titleLarge)

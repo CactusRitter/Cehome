@@ -1,5 +1,6 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.CeLeaving
 import kotlin.math.roundToInt
 import com.ce.kit.ui.PlaceIcon
 import com.ce.kit.ui.PaletteIcon
@@ -205,18 +206,16 @@ private fun DevicePicker(rooms: List<Room>, pick: Pick, selected: Set<DeviceRef>
 @Composable
 fun AddStarterSheet(app: CehomeApp, routine: Routine, onDismiss: () -> Unit, onDone: (Routine) -> Unit) {
     var editing by remember { mutableStateOf<Starter?>(null) }
-    editing?.let { s ->
-        StarterSheet(app, s, onDismiss, onRemove = null) { onDone(routine.copy(starters = routine.starters + it)) }
-        return
-    }
-    EditSheet(stringResource(R.string.when_add), onDismiss) {
+    // The list slides away while the sheet of what was chosen comes up.
+    CeLeaving(editing) { s -> StarterSheet(app, s, onDismiss, onRemove = null) { onDone(routine.copy(starters = routine.starters + it)) } }
+    CeLeaving(Unit.takeIf { editing == null }) { EditSheet(stringResource(R.string.when_add), onDismiss) {
         if (!routine.manual) ItemRow(PlayIcon, stringResource(R.string.starter_hand), stringResource(R.string.starter_hand_pick), null) { onDone(routine.copy(starters = emptyList())) }
         ItemRow(ClockIcon, stringResource(R.string.starter_kind_time), stringResource(R.string.starter_kind_time_note)) { editing = Starter.At(TimeOfDay.Clock(7 * 60)) }
         ItemRow(SunIcon, stringResource(R.string.starter_kind_sun), stringResource(R.string.starter_kind_sun_note)) { editing = Starter.At(TimeOfDay.Sun(false)) }
         if (Starter.Arrive !in routine.starters) ItemRow(PlaceIcon, stringResource(R.string.starter_arrive), "") { onDone(routine.copy(starters = routine.starters + Starter.Arrive)) }
         if (Starter.Leave !in routine.starters) ItemRow(PlaceIcon, stringResource(R.string.starter_leave), "") { onDone(routine.copy(starters = routine.starters + Starter.Leave)) }
         ItemRow(LightIcon, stringResource(R.string.starter_kind_device), stringResource(R.string.starter_changes_note)) { editing = Starter.Changes(DeviceRef(""), true) }
-    }
+    } }
 }
 
 @Composable
@@ -279,11 +278,8 @@ fun QuietSheet(quiet: Int, onDismiss: () -> Unit, onDone: (Int) -> Unit) {
 fun AddConditionSheet(app: CehomeApp, onDismiss: () -> Unit, onDone: (Condition) -> Unit) {
     var editing by remember { mutableStateOf<Condition?>(null) }
     var plug by remember { mutableStateOf(false) }
-    editing?.let { c ->
-        ConditionSheet(app, c, onDismiss, onRemove = null, plugs = plug, onDone = onDone)
-        return
-    }
-    EditSheet(stringResource(R.string.condition_add), onDismiss) {
+    CeLeaving(editing) { c -> ConditionSheet(app, c, onDismiss, onRemove = null, plugs = plug, onDone = onDone) }
+    CeLeaving(Unit.takeIf { editing == null }) { EditSheet(stringResource(R.string.condition_add), onDismiss) {
         ItemRow(ClockIcon, stringResource(R.string.cond_kind_between), stringResource(R.string.cond_kind_between_note)) { editing = Condition.Between(TimeOfDay.Sun(false), TimeOfDay.Sun(true)) }
         ItemRow(MoonIcon, stringResource(R.string.cond_kind_daylight), stringResource(R.string.cond_sun_note)) { editing = Condition.Daylight(false) }
         ItemRow(ClockIcon, stringResource(R.string.cond_kind_days), stringResource(R.string.cond_kind_days_note)) { editing = Condition.Days((1..5).toSet()) }
@@ -291,7 +287,7 @@ fun AddConditionSheet(app: CehomeApp, onDismiss: () -> Unit, onDone: (Condition)
         ItemRow(LightIcon, stringResource(R.string.cond_kind_device), stringResource(R.string.cond_kind_device_note)) { plug = false; editing = Condition.DeviceIs(DeviceRef(""), DeviceState.ON) }
         ItemRow(PlugIcon, stringResource(R.string.cond_kind_plug), stringResource(R.string.cond_kind_plug_note)) { plug = true; editing = Condition.DeviceIs(DeviceRef(""), DeviceState.ON) }
         ItemRow(ClockIcon, stringResource(R.string.cond_kind_dates), stringResource(R.string.cond_kind_dates_note)) { editing = Condition.Dates(1201, 106) }
-    }
+    } }
 }
 
 @Composable
@@ -344,7 +340,7 @@ private enum class StepKind { LIGHTS, SCENE, PLUG, WAIT, MUSIC, MEDIA, HUB, NOTI
 @Composable
 fun AddStepSheet(app: CehomeApp, routine: Routine, onDismiss: () -> Unit, onDone: (Step) -> Unit) {
     var kind by remember { mutableStateOf<StepKind?>(null) }
-    kind?.let { k ->
+    CeLeaving(kind) { k ->
         val fresh: Step = when (k) {
             StepKind.LIGHTS -> Step.Lights(emptyList())
             StepKind.SCENE -> Step.Scene("", "")
@@ -357,9 +353,8 @@ fun AddStepSheet(app: CehomeApp, routine: Routine, onDismiss: () -> Unit, onDone
             StepKind.RUN -> Step.Run("", "")
         }
         StepSheet(app, routine, fresh, onDismiss, onRemove = null, onDone = onDone)
-        return
     }
-    EditSheet(stringResource(R.string.step_add), onDismiss) {
+    CeLeaving(Unit.takeIf { kind == null }) { EditSheet(stringResource(R.string.step_add), onDismiss) {
         ItemRow(LightIcon, stringResource(R.string.step_kind_lights), stringResource(R.string.step_kind_lights_note)) { kind = StepKind.LIGHTS }
         ItemRow(PaletteIcon, stringResource(R.string.step_kind_scene), stringResource(R.string.step_kind_scene_note)) { kind = StepKind.SCENE }
         ItemRow(PowerIcon, stringResource(R.string.action_all_off), stringResource(R.string.all_off_note)) { onDone(Step.AllOff) }
@@ -373,7 +368,7 @@ fun AddStepSheet(app: CehomeApp, routine: Routine, onDismiss: () -> Unit, onDone
         ItemRow(BellIcon, stringResource(R.string.step_notify), stringResource(R.string.step_kind_notify_note)) { kind = StepKind.NOTIFY }
         ItemRow(RoutineIcon, stringResource(R.string.step_kind_run), stringResource(R.string.step_kind_run_note)) { kind = StepKind.RUN }
         Note(stringResource(R.string.routine_plug_note))
-    }
+    } }
 }
 
 @Composable

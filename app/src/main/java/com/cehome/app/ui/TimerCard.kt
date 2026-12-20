@@ -47,11 +47,9 @@ fun TimerCard(app: CehomeApp, target: String, on: Boolean) {
         failed = !app.home.setTimer(target, minutes)
         timer = app.home.timer(target)
     }
-    if (!on && timer == null) return
-
-    SettingsCard {
+    com.ce.kit.ui.CeReveal(on || timer != null) { SettingsCard {
         Text(stringResource(R.string.timer_title), style = MaterialTheme.typography.titleMedium)
-        if (on) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        com.ce.kit.ui.CeReveal(on) { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Minutes.forEach { m ->
                 SelectableChip(
                     if (m < 60) stringResource(R.string.timer_minutes, m) else stringResource(R.string.timer_hours, m / 60),
@@ -59,15 +57,15 @@ fun TimerCard(app: CehomeApp, target: String, on: Boolean) {
                     { set(m) },
                 )
             }
-        }
-        timer?.let {
+        } }
+        com.ce.kit.ui.CeReveal(timer) { androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 stringResource(R.string.timer_ends, DateFormat.getTimeFormat(context).format(Date(it.endsAt))),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
             SoftButton(stringResource(R.string.timer_cancel), { set(null) })
-        }
-        if (failed) Text(stringResource(R.string.command_failed), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-    }
+        } }
+        com.ce.kit.ui.CeReveal(failed) { Text(stringResource(R.string.command_failed), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+    } }
 }

@@ -93,7 +93,7 @@ fun HubAdvancedScreen(app: CehomeApp, onBack: () -> Unit) {
     val toIndex = { page = null }
     val input = stringResource(R.string.hub_advanced_for, source?.let(state::nameOf).orEmpty())
 
-    when (page) {
+    com.ce.kit.ui.CePages(page, Modifier.fillMaxSize()) { shown -> when (shown) {
         null -> HubFrame(stringResource(R.string.hub_advanced), state.name, failed, onBack) {
             HubNote(R.string.hub_advanced_body)
             HubIndexRow(0, input, R.string.hub_page_input, LinkIcon) { page = HubPage.INPUT }
@@ -107,7 +107,7 @@ fun HubAdvancedScreen(app: CehomeApp, onBack: () -> Unit) {
         HubPage.BASS -> HubFrame(stringResource(R.string.hub_bass), state.name, failed, toIndex) { BassPage(hub, state, order) }
         HubPage.EQUALIZER -> HubEqualizer(hub, state, failed, order, toIndex)
         HubPage.DEVICE -> HubFrame(stringResource(R.string.hub_device), state.name, failed, toIndex) { DevicePage(hub, state, order) }
-    }
+    } }
 }
 
 /** A screen of the Hub's settings: its title, the arrow back and its cards. */

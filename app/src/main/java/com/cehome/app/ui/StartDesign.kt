@@ -1,5 +1,9 @@
 package com.cehome.app.ui
 
+import androidx.compose.runtime.getValue
+import com.ce.kit.ui.CeItem
+import com.ce.kit.ui.CeReveal
+import com.ce.kit.ui.animatedFill
 import kotlin.math.roundToInt
 import com.ce.kit.ui.CeRadius
 import androidx.compose.foundation.Canvas
@@ -138,7 +142,7 @@ fun TintTile(modifier: Modifier, tint: Color?, onClick: () -> Unit, padding: Pad
     val shape = tileShape()
     Column(
         modifier.anchorOnPress().fillMaxWidth().glass(shape, GlassKind.Card).clip(shape).let { if (selected) it.selectedOutline(shape) else it }
-            .background(tint?.copy(alpha = TintAlpha) ?: Color.Transparent)
+            .background(animatedFill(tint?.copy(alpha = TintAlpha)))
             .springClickable(onClick = onClick).padding(padding),
         content = content,
     )
@@ -148,14 +152,15 @@ fun TintTile(modifier: Modifier, tint: Color?, onClick: () -> Unit, padding: Pad
 @Composable
 private fun Ring(on: Int, total: Int, size: Dp = 54.dp) {
     val colors = MaterialTheme.colorScheme
+    val part by androidx.compose.animation.core.animateFloatAsState(if (total > 0) on.toFloat() / total else 0f, com.ce.kit.ui.LocalMotion.current.standard(), label = "ring")
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val w = 6.dp.toPx()
             val box = Size(this.size.width - w, this.size.height - w)
             drawArc(colors.onSurface.copy(alpha = 0.12f), 0f, 360f, false, Offset(w / 2, w / 2), box, style = Stroke(w))
-            if (total > 0 && on > 0) drawArc(colors.primary, -90f, 360f * on / total, false, Offset(w / 2, w / 2), box, style = Stroke(w, cap = StrokeCap.Round))
+            if (part > 0.001f) drawArc(colors.primary, -90f, 360f * part, false, Offset(w / 2, w / 2), box, style = Stroke(w, cap = StrokeCap.Round))
         }
-        Text(on.toString(), style = MaterialTheme.typography.titleMedium)
+        com.ce.kit.ui.CeSwap(on, contentAlignment = Alignment.Center) { Text(it.toString(), style = MaterialTheme.typography.titleMedium) }
     }
 }
 
@@ -230,15 +235,15 @@ fun FavoriteTile(d: Device, model: StartModel, selected: Boolean = false, onClic
             if (d.canSwitch && d.enabled) {
                 val onToggle = rememberPlugConfirm(d) { model.toggle(d.key) }
                 Box(
-                    Modifier.size(26.dp).clip(CircleShape).background(if (lit) colors.primary else colors.onSurface.copy(alpha = 0.14f)).springClickable(onClick = onToggle),
+                    Modifier.size(26.dp).clip(CircleShape).background(animatedFill(if (lit) colors.primary else colors.onSurface.copy(alpha = 0.14f))).springClickable(onClick = onToggle),
                     contentAlignment = Alignment.Center,
                 ) { Icon(PowerIcon, d.name, Modifier.size(15.dp), tint = if (lit) colors.onPrimary else colors.onSurfaceVariant) }
             }
         }
         Text(second, style = MaterialTheme.typography.bodySmall, color = if (!d.enabled && !d.screen) colors.error else colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.weight(1f))
-        if (level != null && (lit || media != null)) GlassProgressBar(level)
-        if (footer != null) Text(footer, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        CeReveal(level.takeIf { lit || media != null }) { GlassProgressBar(it) }
+        CeReveal(footer) { Text(it, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelMedium, maxLines = 1) }
     }
 }
 
@@ -286,7 +291,7 @@ fun RoomSwatchCard(room: Room, model: StartModel) {
         Text(room.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             lamps.take(8).forEach { l ->
-                Box(Modifier.size(22.dp).clip(RoundedCornerShape(7.dp)).background(if (l.on && l.reachable) lightTint(l) else colors.onSurface.copy(alpha = 0.14f)))
+                Box(Modifier.size(22.dp).clip(RoundedCornerShape(7.dp)).background(animatedFill(if (l.on && l.reachable) lightTint(l) else colors.onSurface.copy(alpha = 0.14f))))
             }
         }
         Spacer(Modifier.weight(1f))
@@ -365,7 +370,7 @@ fun Centralita(model: StartModel, padding: PaddingValues, onSettings: () -> Unit
                 }
             }
             // A room with nothing to switch (no lights, no scenes) gets no card; it stays in the list on the left.
-            rooms.filter { r -> r.lights.any { !it.plug || it.asLight } || r.scenes.isNotEmpty() }.forEach { room -> item(key = "room:" + room.id) { RoomBlock(room, model) } }
+            rooms.filter { r -> r.lights.any { !it.plug || it.asLight } || r.scenes.isNotEmpty() }.forEach { room -> item(key = "room:" + room.id) { CeItem { RoomBlock(room, model) } } }
         }
         }
         MusicPanel(model, Modifier.width(RightWidth).fillMaxHeight())
@@ -377,7 +382,7 @@ private fun NavRow(text: String, selected: Boolean, onClick: () -> Unit, trailin
     val colors = MaterialTheme.colorScheme
     val shape = LocalSkin.current.shape(RoundedCornerShape(CeRadius.tile))
     Row(
-        Modifier.fillMaxWidth().clip(shape).background(if (selected) colors.primaryContainer.copy(alpha = 0.9f) else Color.Transparent).springClickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().clip(shape).background(animatedFill(if (selected) colors.primaryContainer.copy(alpha = 0.9f) else null)).springClickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -432,7 +437,9 @@ private fun RoomBlock(room: Room, model: StartModel) {
         lamps.take(6).forEach { l ->
             Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(l.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (l.on && l.level != null) GlassProgressBar(l.level, Modifier.width(72.dp).padding(end = 10.dp))
+                androidx.compose.animation.AnimatedVisibility(l.on && l.level != null, enter = androidx.compose.animation.fadeIn(com.ce.kit.ui.LocalMotion.current.enter()), exit = androidx.compose.animation.fadeOut(com.ce.kit.ui.LocalMotion.current.exit())) {
+                    GlassProgressBar(l.level ?: 0f, Modifier.width(72.dp).padding(end = 10.dp))
+                }
                 GlassSwitch(l.on, { model.toggleLight(l) })
             }
         }

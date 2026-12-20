@@ -190,7 +190,7 @@ fun RoundButton(icon: ImageVector, lit: Boolean, description: String, onClick: (
         Modifier
             .size(40.dp)
             .clip(CircleShape)
-            .background(if (lit) colors.primary else colors.surfaceVariant.copy(alpha = 0.5f))
+            .background(com.ce.kit.ui.animatedFill(if (lit) colors.primary else colors.surfaceVariant.copy(alpha = 0.5f)))
             .springClickable(onClick = onClick)
             .semantics {
                 role = if (state != null) Role.Switch else Role.Button

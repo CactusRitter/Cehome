@@ -1,5 +1,8 @@
 package com.cehome.app.ui
 
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.AnimatedVisibility
 import com.ce.kit.ui.LinkIcon
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.background
@@ -167,9 +170,11 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
                             )
                         },
                         end = {
-                            if (tab == Tab.ROUTINES) GlassIconButton(Icons.Filled.Add, stringResource(R.string.routine_new), {
-                                sheet.value = { NewRoutineDialog(app, onDismiss = { sheet.value = null }) { id -> openRoutine = id; sheet.value = null } }
-                            }, hazeState = haze)
+                            AnimatedVisibility(tab == Tab.ROUTINES, enter = fadeIn(motion.enter()) + scaleIn(motion.enter(), 0.6f), exit = fadeOut(motion.exit()) + scaleOut(motion.exit(), 0.6f)) {
+                                GlassIconButton(Icons.Filled.Add, stringResource(R.string.routine_new), {
+                                    sheet.value = { NewRoutineDialog(app, onDismiss = { sheet.value = null }) { id -> openRoutine = id; sheet.value = null } }
+                                }, hazeState = haze)
+                            }
                         },
                     )
                     // Pull down on Home or Devices to read the house again (there is no refresh button).
@@ -200,17 +205,17 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
                 }
             }
             val hub by app.hub.state.collectAsState()
-            DetailFrame(wide, looks.detailOnLeft, DetailLook.entries[looks.detailLook], detail.value, { detail.value = null }) { key ->
-                // The Hub's card from Google Home opens the Hub's own screen at home; away, the usual one (power and volume).
-                // Once there it stays there: coming back to Cehome must not wait for Google Home to know which card it was.
-                val media = state.media.firstOrNull { "m:" + it.id == key }
-                val isHub = media != null && media.name == hub.name && hub.link == HubLink.CONNECTED
-                LaunchedEffect(isHub) { if (isHub) detail.value = HUB_KEY }
-                if (key == HUB_KEY || isHub) HubScreen(app) { detail.value = null }
+            // The Hub's card from Google Home opens the Hub's own screen at home; away, the usual one (power and volume).
+            // Once there it stays there: coming back to Cehome must not wait for Google Home to know which card it was.
+            val media = state.media.firstOrNull { "m:" + it.id == detail.value }
+            val isHub = media != null && media.name == hub.name && hub.link == HubLink.CONNECTED
+            LaunchedEffect(isHub) { if (isHub) detail.value = HUB_KEY }
+            DetailFrame(wide, looks.detailOnLeft, DetailLook.entries[looks.detailLook], if (isHub) HUB_KEY else detail.value, { detail.value = null }) { key ->
+                if (key == HUB_KEY) HubScreen(app) { detail.value = null }
                 else DetailScreen(app, key, { detail.value = null }, null)
             }
-            openRoutine?.let { id -> RoutineEditor(app, id, onBack = { openRoutine = null }, onOpen = { openRoutine = it }) }
-            sheet.value?.invoke()
+            com.ce.kit.ui.CeOverlay(openRoutine, Modifier.fillMaxSize()) { id -> RoutineEditor(app, id, onBack = { openRoutine = null }, onOpen = { openRoutine = it }) }
+            com.ce.kit.ui.CeLeaving(sheet.value) { it() }
         }
         }
     }

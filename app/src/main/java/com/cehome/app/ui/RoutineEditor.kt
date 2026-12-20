@@ -93,7 +93,12 @@ fun RoutineEditor(app: CehomeApp, id: String, onBack: () -> Unit, onOpen: (Strin
     val routines by store.routines.collectAsState()
     val history by store.history.collectAsState()
     val place by store.place.collectAsState()
-    val routine = routines.firstOrNull { it.id == id } ?: run { onBack(); return }
+    // A deleted routine stays drawn while its screen slides away.
+    val found = routines.firstOrNull { it.id == id }
+    var last by remember(id) { mutableStateOf(found) }
+    if (found != null && found != last) last = found
+    androidx.compose.runtime.LaunchedEffect(found == null) { if (found == null) onBack() }
+    val routine = found ?: last ?: return
     val sheet = LocalSheet.current
     val colors = MaterialTheme.colorScheme
     var running by remember { mutableStateOf<Boolean?>(null) }

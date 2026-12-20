@@ -158,12 +158,16 @@ private fun ColorPicker(tab: Int, onTab: (Int) -> Unit, current: LightColor?, ha
             SelectableChip(stringResource(R.string.temperature), tab == 0, { onTab(0) })
         }
     }
-    if (tab == 1 && hasColors) {
-        ColorPlane(current as? LightColor.Xy, onPick)
-        Swatches(colors, current, onPick)
-    } else {
-        TemperatureBar((current as? LightColor.White)?.mirek, onPick)
-        Swatches(whites, current, onPick)
+    com.ce.kit.ui.CeSwap(tab == 1 && hasColors) { inColor ->
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (inColor) {
+                ColorPlane(current as? LightColor.Xy, onPick)
+                Swatches(colors, current, onPick)
+            } else {
+                TemperatureBar((current as? LightColor.White)?.mirek, onPick)
+                Swatches(whites, current, onPick)
+            }
+        }
     }
 }
 
@@ -191,6 +195,7 @@ fun ColorButton(current: LightColor?, hasWhites: Boolean, hasColors: Boolean, on
     val title = colorTitle(hasWhites, hasColors)
     val shape = LocalSkin.current.shape(RoundedCornerShape(CeRadius.sheet))
     val color = paint(current)
+    val shown = com.ce.kit.ui.animatedFill(color)
     Row(
         Modifier.fillMaxWidth().glass(shape, GlassKind.Card).clip(shape).springClickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -199,7 +204,7 @@ fun ColorButton(current: LightColor?, hasWhites: Boolean, hasColors: Boolean, on
         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
         Box(
             Modifier.size(40.dp).border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).padding(5.dp).clip(CircleShape)
-                .background(if (color != null) Brush.linearGradient(listOf(color, color)) else Brush.sweepGradient(rainbow)),
+                .background(Brush.sweepGradient(rainbow)).background(shown),
         )
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
