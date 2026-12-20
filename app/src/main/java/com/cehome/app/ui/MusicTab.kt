@@ -1,5 +1,6 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.CeRadius
 import android.graphics.BitmapFactory
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
@@ -250,7 +251,7 @@ private fun MusicWide(
             targets.forEach { t ->
                 val sel = t.active
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (sel) colors.primaryContainer.copy(alpha = 0.9f) else Color.Transparent)
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(CeRadius.tile)).background(if (sel) colors.primaryContainer.copy(alpha = 0.9f) else Color.Transparent)
                         .springClickable(onClick = { onTarget(t) }).padding(horizontal = 12.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -270,7 +271,7 @@ private fun MusicWide(
             listOf(R.string.mus_playlists to state.playlists, R.string.mus_albums to state.albums).forEachIndexed { i, (label, items) ->
                 if (i == 0 || items.isNotEmpty()) Text(
                     stringResource(label),
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (library == i) colors.primaryContainer.copy(alpha = 0.9f) else Color.Transparent)
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(CeRadius.tile)).background(if (library == i) colors.primaryContainer.copy(alpha = 0.9f) else Color.Transparent)
                         .springClickable(onClick = { library = i }).padding(horizontal = 12.dp, vertical = 11.dp),
                     style = MaterialTheme.typography.bodyMedium, fontWeight = if (library == i) FontWeight.Bold else FontWeight.Normal,
                 )
@@ -298,7 +299,7 @@ private fun MusicWide(
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 itemsIndexed(state.queue) { _, track ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Cover(track.artUrl, 40.dp, LocalSkin.current.shape(RoundedCornerShape(12.dp)))
+                        Cover(track.artUrl, 40.dp, LocalSkin.current.shape(RoundedCornerShape(CeRadius.field)))
                         Spacer(Modifier.width(10.dp))
                         Column {
                             Text(track.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)

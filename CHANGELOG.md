@@ -1,6 +1,7 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Las pantallas de cada aparato tienen el título centrado como las demás; los filtros se difuminan por donde siguen.
 - Diseño: botones redondos más pequeños y en el mismo sitio en todas las pantallas, Ajustes sin barra y con todas las filas iguales.
 - Surround Hub X: se quita el botón de silencio (basta bajar el volumen a 0) y el lápiz queda como icono suelto.
 

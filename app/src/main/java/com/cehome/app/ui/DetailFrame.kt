@@ -1,5 +1,6 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.CeRadius
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -89,7 +90,7 @@ fun DetailFrame(wide: Boolean, onLeft: Boolean, look: DetailLook, key: String?, 
     val motion = LocalMotion.current
     var shown by remember { mutableStateOf(key) }
     if (key != null) shown = key
-    val shape = RoundedCornerShape(32.dp)
+    val shape = RoundedCornerShape(CeRadius.sheet)
     val inside: @Composable () -> Unit = { CompositionLocalProvider(LocalInPanel provides true) { shown?.let { content(it) } } }
     val from = { width: Int -> if (onLeft) -width else width }
     val slideIn = if (motion.reduced) fadeIn(motion.fade()) else fadeIn(motion.enter()) + slideInHorizontally(motion.enter(), from)

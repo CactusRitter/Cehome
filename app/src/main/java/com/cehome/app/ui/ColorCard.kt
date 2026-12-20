@@ -1,5 +1,6 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.CeRadius
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -129,7 +130,7 @@ private val temperatureColors = listOf(Color(0xFFFF9B3D), Color(0xFFFFE4C4), Col
 /** Colour and temperature as in SmartThings: two tabs, Colour first and open by default (César, 2026-12-18), a colour plane (hue across, saturation down) and a warm-to-cool bar. */
 @Composable
 fun ColorCard(current: LightColor?, hasWhites: Boolean, hasColors: Boolean, onPick: (LightColor) -> Unit) {
-    val shape = LocalSkin.current.shape(RoundedCornerShape(32.dp))
+    val shape = LocalSkin.current.shape(RoundedCornerShape(CeRadius.sheet))
     var tab by remember(hasWhites, hasColors) { mutableStateOf(if (hasColors) 1 else 0) }
     Column(
         Modifier.fillMaxWidth().glass(shape, GlassKind.Card).clip(shape).padding(24.dp),
@@ -160,7 +161,7 @@ private fun ColorPlane(current: LightColor.Xy?, onPick: (LightColor) -> Unit) {
     val pick by rememberUpdatedState(onPick)
     val ring = MaterialTheme.colorScheme.onSurface
     fun send(p: Pair<Float, Float>) = pick(hueToXy(p.first * 360f, 1f - p.second))
-    BoxWithConstraints(Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(20.dp))) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(CeRadius.panel))) {
         val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat()
         fun at(o: Offset) = (o.x / w).coerceIn(0f, 1f) to (o.y / h).coerceIn(0f, 1f)
         Canvas(
@@ -186,7 +187,7 @@ private fun TemperatureBar(mirek: Int?, onPick: (LightColor) -> Unit) {
     var value by remember(mirek) { mutableStateOf(mirek?.let { ((WARM - it).toFloat() / (WARM - COOL)).coerceIn(0f, 1f) }) }
     val pick by rememberUpdatedState(onPick)
     fun send(v: Float) = pick(LightColor.White((WARM - v * (WARM - COOL)).roundToInt()))
-    BoxWithConstraints(Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(28.dp))) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(CeRadius.card))) {
         val w = constraints.maxWidth.toFloat()
         Canvas(
             Modifier.fillMaxSize()

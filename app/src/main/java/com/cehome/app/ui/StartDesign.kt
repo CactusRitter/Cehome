@@ -1,5 +1,6 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.CeRadius
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -265,7 +266,7 @@ fun NowPlayingCard(now: NowPlaying, model: StartModel) {
 }
 
 @Composable
-fun Cover(url: String?, size: Dp, shape: androidx.compose.ui.graphics.Shape = LocalSkin.current.shape(RoundedCornerShape(16.dp))) {
+fun Cover(url: String?, size: Dp, shape: androidx.compose.ui.graphics.Shape = LocalSkin.current.shape(RoundedCornerShape(CeRadius.tile))) {
     val art = rememberCover(url)?.image
     val colors = MaterialTheme.colorScheme
     Box(Modifier.size(size).clip(shape).background(colors.primary.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
@@ -373,7 +374,7 @@ fun Centralita(model: StartModel, padding: PaddingValues, onSettings: () -> Unit
 @Composable
 private fun NavRow(text: String, selected: Boolean, onClick: () -> Unit, trailing: @Composable RowScope.() -> Unit = {}) {
     val colors = MaterialTheme.colorScheme
-    val shape = LocalSkin.current.shape(RoundedCornerShape(16.dp))
+    val shape = LocalSkin.current.shape(RoundedCornerShape(CeRadius.tile))
     Row(
         Modifier.fillMaxWidth().clip(shape).background(if (selected) colors.primaryContainer.copy(alpha = 0.9f) else Color.Transparent).springClickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -454,7 +455,7 @@ private fun MusicPanel(model: StartModel, modifier: Modifier) {
             Text(stringResource(R.string.music_nothing), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Cover(now.artUrl, 96.dp, LocalSkin.current.shape(RoundedCornerShape(24.dp)))
+                Cover(now.artUrl, 96.dp, LocalSkin.current.shape(RoundedCornerShape(CeRadius.panel)))
                 Spacer(Modifier.width(14.dp))
                 Column {
                     Text(now.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -484,8 +485,8 @@ private fun MusicPanel(model: StartModel, modifier: Modifier) {
         if (music.playlists.isNotEmpty()) {
             PanelLabel(stringResource(R.string.music_playlists))
             music.playlists.take(8).forEach { p ->
-                Row(Modifier.fillMaxWidth().clip(LocalSkin.current.shape(RoundedCornerShape(16.dp))).springClickable(onClick = { model.playlist(p.uri) }).padding(vertical = 6.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Cover(p.imageUrl, 44.dp, LocalSkin.current.shape(RoundedCornerShape(12.dp)))
+                Row(Modifier.fillMaxWidth().clip(LocalSkin.current.shape(RoundedCornerShape(CeRadius.tile))).springClickable(onClick = { model.playlist(p.uri) }).padding(vertical = 6.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Cover(p.imageUrl, 44.dp, LocalSkin.current.shape(RoundedCornerShape(CeRadius.field)))
                     Spacer(Modifier.width(12.dp))
                     Text(p.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Icon(PlayIcon, null, tint = colors.onSurfaceVariant)

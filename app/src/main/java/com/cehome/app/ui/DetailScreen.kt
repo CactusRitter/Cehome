@@ -78,24 +78,14 @@ fun DetailScreen(app: CehomeApp, key: String, onBack: () -> Unit, house: HomeSta
             (if (inPanel) Modifier.fillMaxWidth() else Modifier.centeredContent().windowInsetsPadding(WindowInsets.safeDrawing)).verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(Modifier.height(com.ce.kit.ui.CeHeaderHeight), verticalAlignment = Alignment.CenterVertically) {
-                if (!LocalFixedPanel.current) GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), onBack)
-                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                    Text(device?.name.orEmpty(), style = MaterialTheme.typography.titleLarge, color = onBackdrop(colors.onSurface), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        listOfNotNull(stringResource(R.string.home_title), device?.room).joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = onBackdrop(colors.onSurfaceVariant),
-                    )
-                }
-                val favorite = device != null && device.stable in settings.favorites
-                GlassIconButton(
-                    Icons.Filled.Star,
-                    stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add),
-                    { device?.let { app.settings.toggleFavorite(it.stable) } },
-                    tint = if (favorite) colors.primary else colors.onSurfaceVariant,
-                )
-            }
+            com.ce.kit.ui.CeBackHeader(
+                onBack.takeUnless { LocalFixedPanel.current }, stringResource(R.string.back), device?.name.orEmpty(),
+                subtitle = listOfNotNull(stringResource(R.string.home_title), device?.room).joinToString(" · "),
+                end = {
+                    val favorite = device != null && device.stable in settings.favorites
+                    GlassIconButton(Icons.Filled.Star, stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add), { device?.let { app.settings.toggleFavorite(it.stable) } }, tint = if (favorite) colors.primary else colors.onSurfaceVariant)
+                },
+            )
             if (device != null) {
                 // On or off: one compact row with the family's switch (a plug asks before it changes).
                 val switchIt = rememberPlugConfirm(device) { toggle(home, state, key) }

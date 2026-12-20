@@ -1,5 +1,8 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.CeRadius
+import androidx.compose.foundation.horizontalScroll
+import com.ce.kit.ui.fadingSides
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -222,9 +225,10 @@ private fun DevicesPhone(model: StartModel, places: List<Place>, padding: Paddin
     var searching by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(pager.currentPage) { tabs.animateScrollToItem((pager.currentPage - 1).coerceAtLeast(0)) }
     Column(Modifier.fillMaxSize()) {
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { SelectableChip(stringResource(R.string.dev_search), searching || query.isNotEmpty(), { searching = !searching; if (!searching) onQuery("") }, leading = { androidx.compose.material3.Icon(Icons.Filled.Search, null) }) }
-            itemsIndexed(Kind.entries.toList()) { _, k -> SelectableChip(kindLabel(k), kind == k, { onKind(k) }) }
+        val chips = rememberScrollState()
+        Row(Modifier.fillMaxWidth().fadingSides(chips).horizontalScroll(chips).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+ SelectableChip(stringResource(R.string.dev_search), searching || query.isNotEmpty(), { searching = !searching; if (!searching) onQuery("") }, leading = { androidx.compose.material3.Icon(Icons.Filled.Search, null) })
+            Kind.entries.forEach { k -> SelectableChip(kindLabel(k), kind == k, { onKind(k) }) }
         }
         if (searching) GlassTextField(query, onQuery, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), placeholder = stringResource(R.string.dev_search), singleLine = true)
         LazyRow(state = tabs, contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
@@ -278,7 +282,7 @@ private fun DevicesWide(app: CehomeApp, model: StartModel, places: List<Place>, 
                 val count = if (p.room != null) "$on/${p.room.lamps.size} · ${p.media.size}" else p.media.size.toString()
                 val sel = p === place
                 Row(
-                    Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).background(if (sel) colors.primaryContainer.copy(alpha = 0.9f) else Color.Transparent)
+                    Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(CeRadius.tile)).background(if (sel) colors.primaryContainer.copy(alpha = 0.9f) else Color.Transparent)
                         .springClickable(onClick = { chosen = i; picked = null }).padding(horizontal = 12.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

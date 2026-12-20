@@ -118,17 +118,9 @@ fun RoutineEditor(app: CehomeApp, id: String, onBack: () -> Unit, onOpen: (Strin
             Modifier.centeredContent().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(Modifier.height(com.ce.kit.ui.CeHeaderHeight), verticalAlignment = Alignment.CenterVertically) {
-                GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), onBack)
-                Column(
-                    Modifier.weight(1f).padding(horizontal = 12.dp).springClickable {
-                        sheet.value = { RenameDialog(routine.name, ::close) { name -> save(routine.copy(name = name)); close() } }
-                    },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(routine.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = onBackdrop(colors.onSurface), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        when (running) {
+            com.ce.kit.ui.CeBackHeader(
+                onBack, stringResource(R.string.back), routine.name,
+                subtitle = when (running) {
                             true -> stringResource(R.string.routines_running)
                             false -> stringResource(R.string.routine_incomplete)
                             null -> if (tried) stringResource(R.string.routine_done) else when {
@@ -137,12 +129,12 @@ fun RoutineEditor(app: CehomeApp, id: String, onBack: () -> Unit, onOpen: (Strin
                                 else -> stringResource(R.string.routine_auto_off)
                             }
                         },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (running == false) colors.error else onBackdrop(colors.onSurfaceVariant),
-                    )
-                }
-                if (routine.steps.isNotEmpty()) RoundButton(PlayIcon, running == true, stringResource(R.string.routine_run_now), ::runNow) else Spacer(Modifier.size(40.dp))
-            }
+                subtitleColor = if (running == false) colors.error else androidx.compose.ui.graphics.Color.Unspecified,
+                titleModifier = Modifier.springClickable {
+                    sheet.value = { RenameDialog(routine.name, ::close) { name -> save(routine.copy(name = name)); close() } }
+                },
+                end = { if (routine.steps.isNotEmpty()) RoundButton(PlayIcon, running == true, stringResource(R.string.routine_run_now), ::runNow) },
+            )
 
             // --- When ---
             Section(stringResource(R.string.when_title), stringResource(R.string.when_hint).takeIf { routine.starters.size > 1 }) {

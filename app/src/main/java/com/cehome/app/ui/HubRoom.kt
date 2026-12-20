@@ -1,5 +1,6 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.CeRadius
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -85,7 +86,7 @@ internal fun HubRoom(
         HubSpeaker.entries.forEach { speaker ->
             val (x, y) = place(speaker)
             val on = speaker == selected
-            val shape = LocalSkin.current.shape(RoundedCornerShape(20.dp))
+            val shape = LocalSkin.current.shape(RoundedCornerShape(CeRadius.panel))
             val name = speakerName(speaker)
             Column(
                 Modifier.align(BiasAlignment(x, y)).size(SpeakerWidth, SpeakerHeight)

@@ -122,19 +122,11 @@ internal fun HubFrame(title: String, subtitle: String, failed: Boolean, onBack: 
             Modifier.centeredContent().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(Modifier.height(com.ce.kit.ui.CeHeaderHeight), verticalAlignment = Alignment.CenterVertically) {
-                GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), onBack)
-                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                    Text(title, style = MaterialTheme.typography.titleLarge, color = onBackdrop(colors.onSurface), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        if (failed) stringResource(R.string.command_failed) else subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (failed) colors.error else onBackdrop(colors.onSurfaceVariant),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
+            com.ce.kit.ui.CeBackHeader(
+                onBack, stringResource(R.string.back), title,
+                subtitle = if (failed) stringResource(R.string.command_failed) else subtitle,
+                subtitleColor = if (failed) colors.error else androidx.compose.ui.graphics.Color.Unspecified,
+            )
             content()
         }
     }

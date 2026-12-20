@@ -1,5 +1,6 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.CeRadius
 import com.ce.kit.ui.centeredContent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -125,28 +126,16 @@ fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // The same header and on/off row as every other device; what is the Hub's own comes below.
-            Row(Modifier.height(com.ce.kit.ui.CeHeaderHeight), verticalAlignment = Alignment.CenterVertically) {
-                if (!LocalFixedPanel.current) GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), onBack)
-                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                    Text(state.name, style = MaterialTheme.typography.titleLarge, color = onBackdrop(colors.onSurface), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        listOfNotNull(stringResource(R.string.home_title), device?.room).joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = onBackdrop(colors.onSurfaceVariant),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (device != null) {
-                    val favorite = device.stable in settings.favorites
-                    GlassIconButton(
-                        Icons.Filled.Star,
-                        stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add),
-                        { app.settings.toggleFavorite(device.stable) },
-                        tint = if (favorite) colors.primary else colors.onSurfaceVariant,
-                    )
-                }
-            }
+            com.ce.kit.ui.CeBackHeader(
+                onBack.takeUnless { LocalFixedPanel.current }, stringResource(R.string.back), state.name,
+                subtitle = listOfNotNull(stringResource(R.string.home_title), device?.room).joinToString(" · "),
+                end = {
+                    if (device != null) {
+                        val favorite = device.stable in settings.favorites
+                        GlassIconButton(Icons.Filled.Star, stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add), { app.settings.toggleFavorite(device.stable) }, tint = if (favorite) colors.primary else colors.onSurfaceVariant)
+                    }
+                },
+            )
             if (state.link == HubLink.CONNECTED) SettingsCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -236,6 +225,6 @@ fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
 
 @Composable
 internal fun HubSection(content: @Composable ColumnScope.() -> Unit) {
-    val shape = LocalSkin.current.shape(RoundedCornerShape(32.dp))
+    val shape = LocalSkin.current.shape(RoundedCornerShape(CeRadius.sheet))
     Column(Modifier.fillMaxWidth().glass(shape, GlassKind.Card).clip(shape).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
 }

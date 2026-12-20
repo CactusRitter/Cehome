@@ -1,5 +1,6 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.CeRadius
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -393,7 +394,7 @@ private fun RoutinesWide(ui: Ui, padding: PaddingValues, onEdit: (String) -> Uni
             fun Row(r: Routine, sub: String, highlight: Boolean) {
                 val sel = chosen?.id == r.id
                 androidx.compose.foundation.layout.Row(
-                    Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(16.dp))
+                    Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(CeRadius.tile))
                         .background(if (sel) colors.primaryContainer.copy(alpha = 0.9f) else if (highlight) colors.tertiaryContainer.copy(alpha = 0.55f) else Color.Transparent)
                         .springClickable(onClick = { picked = r.id }).padding(horizontal = 10.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,

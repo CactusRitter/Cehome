@@ -1,5 +1,6 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.CeRadius
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -49,7 +50,7 @@ import com.ce.kit.ui.theme.LocalSkin
 
 /** The card shape of the family (Cenotes' note cards), adapted by the chosen look. */
 @Composable
-fun tileShape() = LocalSkin.current.shape(RoundedCornerShape(24.dp))
+fun tileShape() = LocalSkin.current.shape(RoundedCornerShape(CeRadius.panel))
 
 /** A section title drawn straight on the background, readable in every look (white on the teal of Retro 98). */
 @Composable
