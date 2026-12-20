@@ -501,7 +501,7 @@
     <string name="detail_look_side">Seitlich</string>
     <string name="detail_look_floating">Schwebend</string>
     <string name="backup">Datensicherung</string>
-    <string name="backup_summary">Hub, Routinen und Einstellungen in einer .zip-Datei</string>
+    <string name="backup_summary">Hub, Routinen und Einstellungen als .zip</string>
     <string name="backup_create">Sicherung erstellen</string>
     <string name="backup_import">Importieren</string>
     <string name="backup_working">Einen Moment…</string>

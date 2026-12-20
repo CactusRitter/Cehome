@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Diseño: botones redondos más pequeños y en el mismo sitio en todas las pantallas, Ajustes sin barra y con todas las filas iguales.
+- Surround Hub X: se quita el botón de silencio (basta bajar el volumen a 0) y el lápiz queda como icono suelto.
 
 ## 3.2.3 — 2026-12-20
 - Ajustes > Orden de las salas: arrastra cada sala para ponerla donde quieras (vale para Inicio, Dispositivos y widgets).

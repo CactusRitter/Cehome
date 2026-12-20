@@ -75,10 +75,10 @@ fun DetailScreen(app: CehomeApp, key: String, onBack: () -> Unit, house: HomeSta
     Box((if (inPanel) Modifier else Modifier.fillMaxSize()).pointerInput(Unit) { detectTapGestures { } }) {
         if (!inPanel) GlassBackground {}
         Column(
-            (if (inPanel) Modifier.fillMaxWidth() else Modifier.centeredContent().windowInsetsPadding(WindowInsets.safeDrawing)).verticalScroll(rememberScrollState()).padding(12.dp),
+            (if (inPanel) Modifier.fillMaxWidth() else Modifier.centeredContent().windowInsetsPadding(WindowInsets.safeDrawing)).verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.height(com.ce.kit.ui.CeHeaderHeight), verticalAlignment = Alignment.CenterVertically) {
                 if (!LocalFixedPanel.current) GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), onBack)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(device?.name.orEmpty(), style = MaterialTheme.typography.titleLarge, color = onBackdrop(colors.onSurface), maxLines = 1, overflow = TextOverflow.Ellipsis)

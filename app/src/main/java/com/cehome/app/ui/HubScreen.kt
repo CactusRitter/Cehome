@@ -3,6 +3,8 @@ package com.cehome.app.ui
 import com.ce.kit.ui.centeredContent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -119,11 +121,11 @@ fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
     Box((if (inPanel) Modifier else Modifier.fillMaxSize()).pointerInput(Unit) { detectTapGestures { } }) {
         if (!inPanel) GlassBackground {}
         Column(
-            (if (inPanel) Modifier.fillMaxWidth() else Modifier.centeredContent().windowInsetsPadding(WindowInsets.safeDrawing)).verticalScroll(rememberScrollState()).padding(12.dp),
+            (if (inPanel) Modifier.fillMaxWidth() else Modifier.centeredContent().windowInsetsPadding(WindowInsets.safeDrawing)).verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // The same header and on/off row as every other device; what is the Hub's own comes below.
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.height(com.ce.kit.ui.CeHeaderHeight), verticalAlignment = Alignment.CenterVertically) {
                 if (!LocalFixedPanel.current) GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), onBack)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(state.name, style = MaterialTheme.typography.titleLarge, color = onBackdrop(colors.onSurface), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -171,7 +173,6 @@ fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
 
             state.volume?.let { volume ->
                 val limit = state.limit.toFloat()
-                val silent = volume.value == 0
                 LevelCard(
                     stringResource(R.string.volume),
                     (volume.value / limit).coerceIn(0f, 1f),
@@ -179,15 +180,6 @@ fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
                     onRelease = true,
                     // Above the limit (set with another app) the real number shows, not the end of the bar.
                     number = { fraction -> if (volume.value > limit && fraction >= 1f) "${volume.value}" else "${(fraction * limit).roundToInt()}" },
-                    trailing = if (!volume.locked && (!silent || hub.canUnsilence())) { {
-                        GlassIconButton(
-                            if (silent) SilentIcon else SoundIcon,
-                            stringResource(if (silent) R.string.hub_unsilence else R.string.hub_silence),
-                            { order { hub.toggleSilence() } },
-                            Modifier.padding(start = 8.dp),
-                            tint = if (silent) colors.error else colors.onSurfaceVariant,
-                        )
-                    } } else null,
                 ) { value -> order { hub.setVolume((value * limit).roundToInt()) } }
                 if (volume.locked) HubSection {
                     Text(stringResource(R.string.hub_locked, volume.value), style = MaterialTheme.typography.bodyMedium)
@@ -212,7 +204,8 @@ fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
                             )
                         }
                     }
-                    state.source?.let { source -> GlassIconButton(Icons.Filled.Edit, stringResource(R.string.hub_rename), { renaming = source }) }
+                    // A plain pencil: a small side action, not a button of its own.
+                    state.source?.let { source -> androidx.compose.material3.IconButton({ renaming = source }) { androidx.compose.material3.Icon(Icons.Filled.Edit, stringResource(R.string.hub_rename), Modifier.size(20.dp)) } }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     state.sources.forEach { source -> SelectableChip(state.nameOf(source), source.active, { if (!source.active) order { hub.choose(source) } }) }
