@@ -1,5 +1,6 @@
 package com.cehome.app.home
 
+import kotlin.math.roundToInt
 import android.content.Context
 import com.ce.kit.log.AppLog
 import com.cehome.app.google.GoogleHome
@@ -413,7 +414,7 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
         mediaOrders[media.id] = android.os.SystemClock.elapsedRealtime()
         _state.update { s -> s.copy(media = s.media.map { if (it.id == media.id) it.copy(volume = volume) else it }) }
         sendLevel(media.id) {
-            AppLog.i("Command", "${media.name}: volume ${(volume * 100).toInt()} %")
+            AppLog.i("Command", "${media.name}: volume ${(volume * 100).roundToInt()} %")
             google.setVolume(media.id, volume)
         }
     }

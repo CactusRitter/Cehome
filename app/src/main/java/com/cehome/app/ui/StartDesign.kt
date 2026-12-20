@@ -1,5 +1,6 @@
 package com.cehome.app.ui
 
+import kotlin.math.roundToInt
 import com.ce.kit.ui.CeRadius
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -218,9 +219,9 @@ fun FavoriteTile(d: Device, model: StartModel, selected: Boolean = false, onClic
         else -> listOfNotNull(d.room, deviceStatus(d)).joinToString(" · ")
     }
     val footer = when {
-        isHub -> level?.let { stringResource(R.string.start_volume, (it * 100).toInt()) }
-        media != null -> level?.let { stringResource(R.string.start_volume, (it * 100).toInt()) }
-        level != null && lit -> "${(level * 100).toInt()} %"
+        isHub -> level?.let { stringResource(R.string.start_volume, (it * 100).roundToInt()) }
+        media != null -> level?.let { stringResource(R.string.start_volume, (it * 100).roundToInt()) }
+        level != null && lit -> "${(level * 100).roundToInt()} %"
         else -> null
     }
     TintTile(Modifier.height(104.dp), tint, onClick ?: { if (isHub) model.openHub() else model.openDevice(d.key) }, PaddingValues(start = 14.dp, end = 10.dp, top = 12.dp, bottom = 12.dp), selected) {

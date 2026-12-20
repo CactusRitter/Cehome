@@ -1,5 +1,6 @@
 package com.cehome.app.ui
 
+import kotlin.math.roundToInt
 import com.ce.kit.ui.CeRadius
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -129,7 +130,7 @@ fun ControlTile(
             Column(Modifier.weight(1f)) {
                 Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    if (dragLevel != null) "${(dragLevel!! * 100).toInt()} %" else status,
+                    if (dragLevel != null) "${(dragLevel!! * 100).roundToInt()} %" else status,
                     style = MaterialTheme.typography.bodySmall,
                     color = if (enabled) colors.onSurfaceVariant else colors.error,
                     maxLines = 1,

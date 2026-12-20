@@ -1,5 +1,6 @@
 package com.cehome.app.ui
 
+import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -106,7 +107,7 @@ fun toggle(home: HomeRepository, state: HomeState, key: String) {
 @Composable
 fun deviceStatus(device: Device): String = when {
     !device.enabled -> stringResource(if (device.screen) R.string.screen_off else R.string.unreachable)
-    !device.canSwitch && device.level != null -> stringResource(R.string.volume_level, (device.level * 100).toInt())
+    !device.canSwitch && device.level != null -> stringResource(R.string.volume_level, (device.level * 100).roundToInt())
     device.on -> stringResource(R.string.state_on)
     else -> stringResource(R.string.state_off)
 }

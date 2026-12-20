@@ -1,5 +1,6 @@
 package com.cehome.app.ui
 
+import kotlin.math.roundToInt
 import com.ce.kit.ui.CeRadius
 import android.graphics.BitmapFactory
 import androidx.compose.animation.animateColorAsState
@@ -265,7 +266,7 @@ private fun MusicWide(
             if (active?.volume != null) {
                 PanelTitle(stringResource(R.string.mus_volume_of, active.name))
                 var shown by remember(active.name, active.volume) { mutableStateOf(active.volume / 100f) }
-                GlassSlider(shown, { shown = it }, Modifier.fillMaxWidth(), onValueChangeFinished = { actions.volume((shown * 100).toInt()) })
+                GlassSlider(shown, { shown = it }, Modifier.fillMaxWidth(), onValueChangeFinished = { actions.volume((shown * 100).roundToInt()) })
             }
             PanelTitle(stringResource(R.string.mus_library))
             listOf(R.string.mus_playlists to state.playlists, R.string.mus_albums to state.albums).forEachIndexed { i, (label, items) ->
@@ -401,9 +402,9 @@ internal fun PlayerCard(state: MusicState, cover: CoverArt?, failed: Boolean, ac
                     GlassSlider(
                         shown, { shown = it }, Modifier.weight(1f), knobColor = look.volume,
                         track = if (cover != null) Brush.horizontalGradient(0f to look.volume, shown.coerceIn(0.01f, 0.99f) to look.volume, shown.coerceIn(0.01f, 0.99f) to look.volume.copy(alpha = 0.25f), 1f to look.volume.copy(alpha = 0.25f)) else null,
-                        onValueChangeFinished = { actions.volume((shown * 100).toInt()) },
+                        onValueChangeFinished = { actions.volume((shown * 100).roundToInt()) },
                     )
-                    Text("${(shown * 100).toInt()}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = look.ink)
+                    Text("${(shown * 100).roundToInt()}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = look.ink)
                 }
             }
         }

@@ -1,5 +1,6 @@
 package com.cehome.app.ui
 
+import kotlin.math.roundToInt
 import com.ce.kit.ui.PlaceIcon
 import com.ce.kit.ui.PaletteIcon
 import androidx.compose.foundation.layout.Arrangement
@@ -329,7 +330,7 @@ fun ConditionSheet(app: CehomeApp, condition: Condition, onDismiss: () -> Unit, 
                 Choice(states, x.state) { c = x.copy(state = it) }
                 if (x.state == DeviceState.ABOVE || x.state == DeviceState.BELOW) {
                     Text("${x.level} %", style = MaterialTheme.typography.bodyMedium)
-                    GlassSlider(x.level / 100f, { c = x.copy(level = (it * 100).toInt().coerceIn(1, 99)) })
+                    GlassSlider(x.level / 100f, { c = x.copy(level = (it * 100).roundToInt().coerceIn(1, 99)) })
                 }
             }
         }
@@ -422,7 +423,7 @@ fun StepSheet(app: CehomeApp, routine: Routine, step: Step, onDismiss: () -> Uni
                     }
                     if (x.level != null) {
                         Text("${x.level} %", style = MaterialTheme.typography.bodyMedium)
-                        GlassSlider(x.level / 100f, { s = x.copy(level = (it * 100).toInt().coerceIn(1, 100)) })
+                        GlassSlider(x.level / 100f, { s = x.copy(level = (it * 100).roundToInt().coerceIn(1, 100)) })
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Label(stringResource(R.string.color))
@@ -468,7 +469,7 @@ fun StepSheet(app: CehomeApp, routine: Routine, step: Step, onDismiss: () -> Uni
                     }
                     is Step.MusicVolume -> {
                         Text("${x.percent} %", style = MaterialTheme.typography.bodyMedium)
-                        GlassSlider(x.percent / 100f, { s = Step.MusicVolume((it * 100).toInt()) })
+                        GlassSlider(x.percent / 100f, { s = Step.MusicVolume((it * 100).roundToInt()) })
                     }
                     else -> Unit
                 }
@@ -484,7 +485,7 @@ fun StepSheet(app: CehomeApp, routine: Routine, step: Step, onDismiss: () -> Uni
                 }
                 if (x.volume != null) {
                     Text("${x.volume} %", style = MaterialTheme.typography.bodyMedium)
-                    GlassSlider(x.volume / 100f, { s = x.copy(volume = (it * 100).toInt()) })
+                    GlassSlider(x.volume / 100f, { s = x.copy(volume = (it * 100).roundToInt()) })
                 }
             }
             is Step.Hub -> {

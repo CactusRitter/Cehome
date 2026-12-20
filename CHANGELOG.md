@@ -1,6 +1,9 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Color: en la pantalla de una luz o sala ya no se cambia sin querer al deslizar; un botón «Color y temperatura» muestra el color actual y abre el selector. Las escenas suben encima del brillo.
+- Los porcentajes se redondean como en Hue (60 % y no 59 %).
+- La barra de abajo tiene pestañas algo más anchas.
 - Las pantallas de cada aparato tienen el título centrado como las demás; los filtros se difuminan por donde siguen.
 - Diseño: botones redondos más pequeños y en el mismo sitio en todas las pantallas, Ajustes sin barra y con todas las filas iguales.
 - Surround Hub X: se quita el botón de silencio (basta bajar el volumen a 0) y el lápiz queda como icono suelto.

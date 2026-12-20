@@ -1,5 +1,6 @@
 package com.cehome.app.ui
 
+import kotlin.math.roundToInt
 import com.ce.kit.ui.CeRadius
 import androidx.compose.foundation.horizontalScroll
 import com.ce.kit.ui.fadingSides
@@ -159,7 +160,7 @@ private fun LightTile(light: Light, room: Room, model: StartModel, selected: Boo
         val level = light.level
         if (lit && level != null) {
             GlassProgressBar(level)
-            Text("${(level * 100).toInt()} %", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelMedium)
+            Text("${(level * 100).roundToInt()} %", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelMedium)
         } else if (!lit && off != null) {
             Text(stringResource(R.string.dev_last_time, lastTime(off)), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

@@ -1,5 +1,6 @@
 package com.cehome.app.ui
 
+import kotlin.math.roundToInt
 import com.ce.kit.ui.centeredContent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
@@ -69,6 +70,7 @@ fun DetailScreen(app: CehomeApp, key: String, onBack: () -> Unit, house: HomeSta
     val settings by app.settings.state.collectAsState()
     val device = state.devices().firstOrNull { it.key == key }
     BackHandler(onBack = onBack)
+    val sheet = LocalSheet.current
     val colors = MaterialTheme.colorScheme
     // The pointerInput swallows touches so nothing under this screen receives them.
     val inPanel = LocalInPanel.current
@@ -97,6 +99,15 @@ fun DetailScreen(app: CehomeApp, key: String, onBack: () -> Unit, house: HomeSta
                 }
 
                 val id = key.drop(2)
+                val room = state.rooms.firstOrNull { r -> r.id == id || r.lights.any { it.id == id } }
+                if (room != null && room.scenes.isNotEmpty()) {
+                    Text(stringResource(R.string.scenes), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.titleSmall, color = onBackdrop(colors.onSurface))
+                    val scenesState = androidx.compose.foundation.lazy.rememberLazyListState()
+                    LazyRow(Modifier.ownsHorizontalDrags(scenesState), state = scenesState, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(room.scenes, key = { it.id }) { scene -> SelectableChip(scene.name, scene.active, { home.recall(scene) }) }
+                    }
+                }
+
                 val level = device.level
                 val speaker = key.startsWith("m:")
                 if (level != null && device.enabled) LevelCard(
@@ -110,28 +121,33 @@ fun DetailScreen(app: CehomeApp, key: String, onBack: () -> Unit, house: HomeSta
                     }
                 }
 
-                val room = state.rooms.firstOrNull { r -> r.id == id || r.lights.any { it.id == id } }
                 if (device.enabled && !speaker) {
                     val lights = if (key.startsWith("r:")) room?.lights.orEmpty() else listOfNotNull(room?.lights?.firstOrNull { it.id == id })
                     val whites = lights.any { it.whites }
                     val colors = lights.any { it.colors }
-                    if (whites || colors) ColorCard(lights.filter { it.on }.map { it.color }.distinct().singleOrNull(), whites, colors) { color ->
-                        if (key.startsWith("r:")) room?.let { home.setRoomColor(it, color) } else lights.firstOrNull()?.let { home.setLightColor(it, color) }
-                    }
+                    val current = lights.filter { it.on }.map { it.color }.distinct().singleOrNull()
+                    if (whites || colors) ColorButton(current, whites, colors) { sheet.value = { DeviceColorSheet(app, key, house) { sheet.value = null } } }
                 }
                 // Only through the bridge; offered while something is on (a running timer keeps showing).
                 val target = if (key.startsWith("r:")) room?.takeIf { !it.hasPlug }?.groupId else id
                 if (!speaker && device.enabled && state.lightsFrom == Source.HUE && target != null) TimerCard(app, target, device.on)
 
-                if (room != null && room.scenes.isNotEmpty()) {
-                    Text(stringResource(R.string.scenes), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.titleSmall, color = onBackdrop(colors.onSurface))
-                    val scenesState = androidx.compose.foundation.lazy.rememberLazyListState()
-                    LazyRow(Modifier.ownsHorizontalDrags(scenesState), state = scenesState, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(room.scenes, key = { it.id }) { scene -> SelectableChip(scene.name, scene.active, { home.recall(scene) }) }
-                    }
-                }
             }
         }
+    }
+}
+
+/** The colour sheet of a light or a room; it reads the house itself, so it follows the light while open. */
+@Composable
+private fun DeviceColorSheet(app: CehomeApp, key: String, house: HomeState?, onDismiss: () -> Unit) {
+    val home = app.home
+    val realState by home.state.collectAsState()
+    val state = house ?: realState
+    val id = key.drop(2)
+    val room = state.rooms.firstOrNull { r -> r.id == id || r.lights.any { it.id == id } }
+    val lights = if (key.startsWith("r:")) room?.lights.orEmpty() else listOfNotNull(room?.lights?.firstOrNull { it.id == id })
+    ColorSheet(lights.filter { it.on }.map { it.color }.distinct().singleOrNull(), lights.any { it.whites }, lights.any { it.colors }, onDismiss) { color ->
+        if (key.startsWith("r:")) room?.let { home.setRoomColor(it, color) } else lights.firstOrNull()?.let { home.setLightColor(it, color) }
     }
 }
 
@@ -146,7 +162,7 @@ fun LevelCard(
     enabled: Boolean = true,
     /** Sends the value only when the finger lifts (the volume of the Hub), not while it slides. */
     onRelease: Boolean = false,
-    number: (Float) -> String = { "${(it * 100).toInt()} %" },
+    number: (Float) -> String = { "${(it * 100).roundToInt()} %" },
     trailing: (@Composable () -> Unit)? = null,
     onChange: (Float) -> Unit,
 ) {

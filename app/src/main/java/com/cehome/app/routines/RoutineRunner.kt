@@ -1,5 +1,6 @@
 package com.cehome.app.routines
 
+import kotlin.math.roundToInt
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AlarmManager
@@ -336,7 +337,7 @@ object RoutineRunner {
         val lights = if (ref.name == null) room.lamps else room.lights.filter { it.name.equals(ref.name, true) }
         if (lights.isEmpty()) return null
         val on = lights.any { it.on && it.reachable }
-        val level = lights.filter { it.on && it.level != null }.maxOfOrNull { it.level!! }?.let { (it * 100).toInt() } ?: if (lights.any { it.level != null }) 0 else null
+        val level = lights.filter { it.on && it.level != null }.maxOfOrNull { it.level!! }?.let { (it * 100).roundToInt() } ?: if (lights.any { it.level != null }) 0 else null
         return on to level
     }
 

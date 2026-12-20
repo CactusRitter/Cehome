@@ -6,6 +6,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.lerp
+import com.ce.kit.ui.GlassSheet
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.Canvas
@@ -136,20 +144,79 @@ fun ColorCard(current: LightColor?, hasWhites: Boolean, hasColors: Boolean, onPi
         Modifier.fillMaxWidth().glass(shape, GlassKind.Card).clip(shape).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        if (hasWhites && hasColors) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SelectableChip(stringResource(R.string.color), tab == 1, { tab = 1 })
-                SelectableChip(stringResource(R.string.temperature), tab == 0, { tab = 0 })
-            }
-        } else {
-            Text(stringResource(if (hasColors) R.string.color else R.string.temperature), style = MaterialTheme.typography.titleMedium)
+        if (!(hasWhites && hasColors)) Text(colorTitle(hasWhites, hasColors), style = MaterialTheme.typography.titleMedium)
+        ColorPicker(tab, { tab = it }, current, hasWhites, hasColors, onPick)
+    }
+}
+
+/** The tabs (when the light has both), the plane or the warm-to-cool bar and the ready-made circles. */
+@Composable
+private fun ColorPicker(tab: Int, onTab: (Int) -> Unit, current: LightColor?, hasWhites: Boolean, hasColors: Boolean, onPick: (LightColor) -> Unit) {
+    if (hasWhites && hasColors) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SelectableChip(stringResource(R.string.color), tab == 1, { onTab(1) })
+            SelectableChip(stringResource(R.string.temperature), tab == 0, { onTab(0) })
         }
-        if (tab == 1 && hasColors) {
-            ColorPlane(current as? LightColor.Xy, onPick)
-            Swatches(colors, current, onPick)
-        } else {
-            TemperatureBar((current as? LightColor.White)?.mirek, onPick)
-            Swatches(whites, current, onPick)
+    }
+    if (tab == 1 && hasColors) {
+        ColorPlane(current as? LightColor.Xy, onPick)
+        Swatches(colors, current, onPick)
+    } else {
+        TemperatureBar((current as? LightColor.White)?.mirek, onPick)
+        Swatches(whites, current, onPick)
+    }
+}
+
+@Composable
+private fun colorTitle(hasWhites: Boolean, hasColors: Boolean): String = stringResource(
+    if (hasWhites && hasColors) R.string.color_and_temperature else if (hasColors) R.string.color else R.string.temperature,
+)
+
+/** The colour the light has now, as a circle paints it; null when unknown (off, or the room's lights differ). */
+private fun paint(current: LightColor?): Color? = when (current) {
+    is LightColor.White -> {
+        val v = ((WARM - current.mirek).toFloat() / (WARM - COOL)).coerceIn(0f, 1f) * 2f
+        if (v <= 1f) lerp(temperatureColors[0], temperatureColors[1], v) else lerp(temperatureColors[1], temperatureColors[2], v - 1f)
+    }
+    is LightColor.Xy -> xyToHue(current).let { Color.hsv(it.first % 360f, it.second, 1f) }
+    null -> null
+}
+
+/**
+ * On a device's screen the picker stays out of the way (a finger scrolling over the plane changed the colour): one row
+ * with the current colour, which opens the picker in a sheet.
+ */
+@Composable
+fun ColorButton(current: LightColor?, hasWhites: Boolean, hasColors: Boolean, onClick: () -> Unit) {
+    val title = colorTitle(hasWhites, hasColors)
+    val shape = LocalSkin.current.shape(RoundedCornerShape(CeRadius.sheet))
+    val color = paint(current)
+    Row(
+        Modifier.fillMaxWidth().springClickable(shape = shape, pressedScale = 0.98f, onClick = onClick).glass(shape, GlassKind.Card).clip(shape).padding(horizontal = 24.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Box(
+            Modifier.size(40.dp).border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).padding(5.dp).clip(CircleShape)
+                .background(if (color != null) Brush.linearGradient(listOf(color, color)) else Brush.sweepGradient(rainbow)),
+        )
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** The picker in its own sheet; it stays open while you try colours and closes by dragging it down, tapping outside or going back. */
+@Composable
+fun ColorSheet(current: LightColor?, hasWhites: Boolean, hasColors: Boolean, onDismiss: () -> Unit, onPick: (LightColor) -> Unit) {
+    val title = colorTitle(hasWhites, hasColors)
+    var tab by remember(hasWhites, hasColors) { mutableStateOf(if (hasColors) 1 else 0) }
+    GlassSheet(onDismissed = onDismiss, paneTitle = title, expandable = true) {
+        Column(
+            Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            ColorPicker(tab, { tab = it }, current, hasWhites, hasColors, onPick)
         }
     }
 }
