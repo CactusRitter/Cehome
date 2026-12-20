@@ -1,5 +1,7 @@
 package com.cehome.app.ui
 
+import androidx.compose.animation.togetherWith
+import com.ce.kit.ui.glass.glassSpring
 import com.ce.kit.ui.CeRadius
 import com.ce.kit.ui.centeredContent
 import androidx.activity.compose.BackHandler
@@ -107,16 +109,22 @@ fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
     LaunchedEffect(failed) { if (failed) { delay(3_000); failed = false } }
     // The remote's power button is not announced: ask while this screen is open, unhurriedly.
     LaunchedEffect(state.link) {
+        delay(HUB_READ_DELAY)
         while (state.link == HubLink.CONNECTED) { runCatching { hub.readAll() }; delay(15_000) }
     }
     // The order outlives the screen, as every order in Cehome.
     fun order(block: suspend () -> Boolean) { app.appScope.launch { if (!block()) failed = true } }
 
-    // The advanced settings slide in over the Hub's own screen and away on the way back.
-    com.ce.kit.ui.CePages(Unit.takeIf { advanced }, if (LocalInPanel.current) Modifier else Modifier.fillMaxSize()) { page ->
-    if (page != null) {
-        HubAdvancedScreen(app) { advanced = false }
-        return@CePages
+    // The advanced settings open as the Settings of the app do.
+    androidx.compose.animation.AnimatedContent(
+        advanced, if (LocalInPanel.current) Modifier else Modifier.fillMaxSize(),
+        transitionSpec = { androidx.compose.animation.fadeIn(glassSpring()) togetherWith androidx.compose.animation.fadeOut(glassSpring()) },
+        label = "hubSettings",
+    ) { settingsOpen ->
+    if (settingsOpen) {
+        // The pointerInput swallows touches so nothing under this screen receives them.
+        Box(Modifier.pointerInput(Unit) { detectTapGestures { } }) { HubAdvancedScreen(app) { advanced = false } }
+        return@AnimatedContent
     }
     BackHandler(onBack = onBack)
     // The pointerInput swallows touches so nothing under this screen receives them.

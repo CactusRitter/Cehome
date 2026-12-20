@@ -1,5 +1,7 @@
 package com.cehome.app.ui
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.ce.kit.ui.PlaceIcon
 import com.ce.kit.ui.PaletteIcon
 import com.ce.kit.ui.centeredContent
@@ -84,7 +86,8 @@ import kotlin.math.roundToInt
 
 /**
  * A routine on a screen of its own, as in Google Home and SmartThings: when it starts, what must be true, its steps
- * in order, whether it is on and notifies, its last runs, and Try / Duplicate / Delete. Every change is saved at once.
+ * in order, whether it is on and notifies, its last runs, and Try / Duplicate / Delete. Changes wait in a draft until Save;
+ * leaving with some pending asks first. Trying runs what is saved, so it waits for Save too.
  */
 @Composable
 fun RoutineEditor(app: CehomeApp, id: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
@@ -98,7 +101,10 @@ fun RoutineEditor(app: CehomeApp, id: String, onBack: () -> Unit, onOpen: (Strin
     var last by remember(id) { mutableStateOf(found) }
     if (found != null && found != last) last = found
     androidx.compose.runtime.LaunchedEffect(found == null) { if (found == null) onBack() }
-    val routine = found ?: last ?: return
+    // What was changed and not saved yet (null = nothing); it outlives a turn of the screen.
+    var draft by rememberSaveable(id, stateSaver = DraftSaver) { mutableStateOf<Routine?>(null) }
+    val dirty = draft != null && draft != found
+    val routine = draft ?: found ?: last ?: return
     val sheet = LocalSheet.current
     val colors = MaterialTheme.colorScheme
     var running by remember { mutableStateOf<Boolean?>(null) }
@@ -108,6 +114,7 @@ fun RoutineEditor(app: CehomeApp, id: String, onBack: () -> Unit, onOpen: (Strin
         store.save(r)
         app.appScope.launch { RoutineRunner.sync(context) }
     }
+    fun change(r: Routine) { draft = r.takeIf { it != found } }
     fun runNow() {
         if (running == true) return
         running = true
@@ -116,7 +123,22 @@ fun RoutineEditor(app: CehomeApp, id: String, onBack: () -> Unit, onOpen: (Strin
     }
     fun close() { sheet.value = null }
 
-    BackHandler(onBack = onBack)
+    fun leave() {
+        if (!dirty || found == null) onBack()
+        else sheet.value = {
+            GlassDialog(
+                visible = true,
+                title = stringResource(R.string.routine_discard_title),
+                message = stringResource(R.string.routine_discard_body),
+                confirmLabel = stringResource(R.string.routine_discard),
+                onConfirm = { close(); onBack() },
+                onDismiss = ::close,
+                destructive = true,
+            )
+        }
+    }
+
+    BackHandler(onBack = ::leave)
     Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }) {
         GlassBackground {}
         Column(
@@ -124,7 +146,7 @@ fun RoutineEditor(app: CehomeApp, id: String, onBack: () -> Unit, onOpen: (Strin
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             com.ce.kit.ui.CeBackHeader(
-                onBack, stringResource(R.string.back), routine.name,
+                ::leave, stringResource(R.string.back), routine.name,
                 subtitle = when (running) {
                             true -> stringResource(R.string.routines_running)
                             false -> stringResource(R.string.routine_incomplete)
@@ -136,9 +158,9 @@ fun RoutineEditor(app: CehomeApp, id: String, onBack: () -> Unit, onOpen: (Strin
                         },
                 subtitleColor = if (running == false) colors.error else androidx.compose.ui.graphics.Color.Unspecified,
                 titleModifier = Modifier.springClickable {
-                    sheet.value = { RenameDialog(routine.name, ::close) { name -> save(routine.copy(name = name)); close() } }
+                    sheet.value = { RenameDialog(routine.name, ::close) { name -> change(routine.copy(name = name)); close() } }
                 },
-                end = { if (routine.steps.isNotEmpty()) RoundButton(PlayIcon, running == true, stringResource(R.string.routine_run_now), ::runNow) },
+                end = { if (routine.steps.isNotEmpty() && !dirty) RoundButton(PlayIcon, running == true, stringResource(R.string.routine_run_now), ::runNow) },
             )
 
             // --- When ---
@@ -148,20 +170,20 @@ fun RoutineEditor(app: CehomeApp, id: String, onBack: () -> Unit, onOpen: (Strin
                     val (title, sub) = RoutineText.starter(context, s)
                     ItemRow(starterIcon(s), title, sub) {
                         sheet.value = {
-                            StarterSheet(app, s, ::close, onRemove = { save(routine.copy(starters = routine.starters.filterIndexed { j, _ -> j != i })); close() }) { changed ->
-                                save(routine.copy(starters = routine.starters.mapIndexed { j, old -> if (j == i) changed else old })); close()
+                            StarterSheet(app, s, ::close, onRemove = { change(routine.copy(starters = routine.starters.filterIndexed { j, _ -> j != i })); close() }) { changed ->
+                                change(routine.copy(starters = routine.starters.mapIndexed { j, old -> if (j == i) changed else old })); close()
                             }
                         }
                     }
                 }
                 AddRow(stringResource(R.string.when_add)) {
                     sheet.value = {
-                        AddStarterSheet(app, routine, ::close) { changed -> save(changed); close() }
+                        AddStarterSheet(app, routine, ::close) { changed -> change(changed); close() }
                     }
                 }
                 if (!routine.manual) {
                     ItemRow(null, stringResource(R.string.quiet_title), if (routine.quiet == 0) stringResource(R.string.quiet_none) else RoutineText.duration(routine.quiet * 60), null) {
-                        sheet.value = { QuietSheet(routine.quiet, ::close) { q -> save(routine.copy(quiet = q)); close() } }
+                        sheet.value = { QuietSheet(routine.quiet, ::close) { q -> change(routine.copy(quiet = q)); close() } }
                     }
                 }
             }
@@ -177,14 +199,14 @@ fun RoutineEditor(app: CehomeApp, id: String, onBack: () -> Unit, onOpen: (Strin
                         val (title, sub) = RoutineText.condition(context, c)
                         ItemRow(conditionIcon(c), title, sub) {
                             sheet.value = {
-                                ConditionSheet(app, c, ::close, onRemove = { save(routine.copy(conditions = routine.conditions.filterIndexed { j, _ -> j != i })); close() }) { changed ->
-                                    save(routine.copy(conditions = routine.conditions.mapIndexed { j, old -> if (j == i) changed else old })); close()
+                                ConditionSheet(app, c, ::close, onRemove = { change(routine.copy(conditions = routine.conditions.filterIndexed { j, _ -> j != i })); close() }) { changed ->
+                                    change(routine.copy(conditions = routine.conditions.mapIndexed { j, old -> if (j == i) changed else old })); close()
                                 }
                             }
                         }
                     }
                     AddRow(stringResource(R.string.condition_add)) {
-                        sheet.value = { AddConditionSheet(app, ::close) { c -> save(routine.copy(conditions = routine.conditions + c)); close() } }
+                        sheet.value = { AddConditionSheet(app, ::close) { c -> change(routine.copy(conditions = routine.conditions + c)); close() } }
                     }
                     if (routine.conditions.size > 1) {
                         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -192,7 +214,7 @@ fun RoutineEditor(app: CehomeApp, id: String, onBack: () -> Unit, onOpen: (Strin
                             SegmentedControl(
                                 listOf(stringResource(R.string.must_all), stringResource(R.string.must_any)),
                                 if (routine.anyCondition) 1 else 0,
-                                { save(routine.copy(anyCondition = it == 1)) },
+                                { change(routine.copy(anyCondition = it == 1)) },
                                 Modifier.width(200.dp),
                             )
                         }
@@ -203,15 +225,15 @@ fun RoutineEditor(app: CehomeApp, id: String, onBack: () -> Unit, onOpen: (Strin
             // --- Then ---
             Connector()
             Section(stringResource(R.string.then_title), stringResource(R.string.then_hint).takeIf { routine.steps.size > 1 }) {
-                StepList(routine, onMove = { list -> save(routine.copy(steps = list)) }) { i, step ->
+                StepList(routine, onMove = { list -> change(routine.copy(steps = list)) }) { i, step ->
                     sheet.value = {
-                        StepSheet(app, routine, step, ::close, onRemove = { save(routine.copy(steps = routine.steps.filterIndexed { j, _ -> j != i })); close() }) { changed ->
-                            save(routine.copy(steps = routine.steps.mapIndexed { j, old -> if (j == i) changed else old })); close()
+                        StepSheet(app, routine, step, ::close, onRemove = { change(routine.copy(steps = routine.steps.filterIndexed { j, _ -> j != i })); close() }) { changed ->
+                            change(routine.copy(steps = routine.steps.mapIndexed { j, old -> if (j == i) changed else old })); close()
                         }
                     }
                 }
                 AddRow(stringResource(R.string.step_add)) {
-                    sheet.value = { AddStepSheet(app, routine, ::close) { s -> save(routine.copy(steps = routine.steps + s)); close() } }
+                    sheet.value = { AddStepSheet(app, routine, ::close) { s -> change(routine.copy(steps = routine.steps + s)); close() } }
                 }
             }
 
@@ -225,8 +247,8 @@ fun RoutineEditor(app: CehomeApp, id: String, onBack: () -> Unit, onOpen: (Strin
 
             // --- Switches ---
             Card {
-                if (!routine.manual) SwitchLine(stringResource(R.string.routine_enabled), null, routine.enabled) { save(routine.copy(enabled = it)) }
-                SwitchLine(stringResource(R.string.routine_notify), stringResource(R.string.routine_notify_note), routine.notify) { save(routine.copy(notify = it)) }
+                if (!routine.manual) SwitchLine(stringResource(R.string.routine_enabled), null, routine.enabled) { change(routine.copy(enabled = it)) }
+                SwitchLine(stringResource(R.string.routine_notify), stringResource(R.string.routine_notify_note), routine.notify) { change(routine.copy(notify = it)) }
             }
 
             // --- History ---
@@ -255,7 +277,7 @@ fun RoutineEditor(app: CehomeApp, id: String, onBack: () -> Unit, onOpen: (Strin
 
             // --- Try, duplicate, delete ---
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (routine.steps.isNotEmpty()) SoftButton(stringResource(R.string.routine_try), ::runNow, icon = PlayIcon)
+                if (routine.steps.isNotEmpty() && !dirty) SoftButton(stringResource(R.string.routine_try), ::runNow, icon = PlayIcon)
                 SoftButton(stringResource(R.string.routine_duplicate), {
                     val copy = routine.copy(id = "r" + System.currentTimeMillis(), name = context.getString(R.string.routine_copy_name, routine.name), enabled = false)
                     save(copy)
@@ -275,10 +297,22 @@ fun RoutineEditor(app: CehomeApp, id: String, onBack: () -> Unit, onOpen: (Strin
                     )
                 }
             }, contentColor = colors.error)
-            Spacer(Modifier.height(24.dp))
+            // Room for the Save button to stay clear of the last one.
+            Spacer(Modifier.height(80.dp))
         }
+        val motion = com.ce.kit.ui.LocalMotion.current
+        androidx.compose.animation.AnimatedVisibility(
+            dirty && found != null,
+            Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp),
+            enter = motion.riseIn(2), exit = motion.sinkOut(2),
+        ) { com.ce.kit.ui.AccentButton(stringResource(R.string.save), { draft?.let(::save); draft = null }, icon = Icons.Filled.Check) }
     }
 }
+
+private val DraftSaver = androidx.compose.runtime.saveable.Saver<Routine?, String>(
+    save = { r -> r?.let { com.cehome.app.routines.RoutineJson.toJson(it).toString() } },
+    restore = { com.cehome.app.routines.RoutineJson.fromJson(org.json.JSONObject(it), "", "") },
+)
 
 /** "Today, 7:15", "Yesterday, 7:15" or the date. */
 @Composable
@@ -384,12 +418,16 @@ private fun AddRow(text: String, onClick: () -> Unit) {
 
 @Composable
 private fun SwitchLine(title: String, body: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    // The whole row is the touch target, as in the other screens.
+    Row(
+        Modifier.fillMaxWidth().toggleable(value = checked, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onChange).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             if (body != null) Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        GlassSwitch(checked, onChange)
+        GlassSwitch(checked, null)
     }
 }
 

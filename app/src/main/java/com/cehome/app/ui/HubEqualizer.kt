@@ -92,67 +92,69 @@ private fun filterName(type: FilterType?): String = stringResource(
     },
 )
 
+/** The speaker whose curve shows, and the filter being written with its place (null for a new one). */
+internal class EqualizerState(speaker: androidx.compose.runtime.MutableState<HubSpeaker>) {
+    var speaker by speaker
+    var editing by mutableStateOf<Pair<Int?, HubFilter>?>(null)
+}
+
+@Composable
+internal fun rememberEqualizer(): EqualizerState {
+    val speaker = rememberSaveable { mutableStateOf(HubSpeaker.CENTER) }
+    return remember { EqualizerState(speaker) }
+}
+
 /** A curve for each speaker, made of filters, and Platin's room correction. */
 @Composable
-internal fun HubEqualizer(hub: SurroundHub, state: HubState, failed: Boolean, order: HubOrder, onBack: () -> Unit) {
-    var speaker by rememberSaveable { mutableStateOf(HubSpeaker.CENTER) }
-    // The filter being written and its place (null for a new one).
-    var editing by remember { mutableStateOf<Pair<Int?, HubFilter>?>(null) }
-    LaunchedEffect(state.ready) { if (state.ready) runCatching { hub.readEqualizer() } }
+internal fun EqualizerPage(hub: SurroundHub, state: HubState, equalizer: EqualizerState, order: HubOrder, onEdit: () -> Unit) {
+    LaunchedEffect(state.ready) { if (state.ready) { kotlinx.coroutines.delay(HUB_READ_DELAY); runCatching { hub.readEqualizer() } } }
+    val speaker = equalizer.speaker
     val curve = state.curveOf(speaker)
     val filters = curve?.let { state.filters[it.id] }
+    val edit = { what: Pair<Int?, HubFilter> -> equalizer.editing = what; onEdit() }
 
-    val now = editing
-    if (now != null && curve != null && filters != null) {
-        val (place, filter) = now
-        HubFilterPage(speaker, filter, filters.filterKeys { it != place }.values.filterNotNull(), failed, { editing = null }) { made ->
-            editing = null
-            if (place == null || made != filter) order { hub.setFilter(curve.id, place, made) }
-        }
-    } else HubFrame(stringResource(R.string.hub_equalizer), state.name, failed, onBack) {
-        HubNote(R.string.hub_equalizer_body)
-        HubSection {
-            HubRoom(
-                speaker,
-                { speaker = it },
-                null,
-                { each ->
-                    when (val count = state.curveOf(each)?.let { state.filters[it.id]?.size }) {
-                        null -> "…"
-                        0 -> stringResource(R.string.hub_curve_flat)
-                        else -> pluralStringResource(R.plurals.hub_curve_filters, count, count)
-                    }
-                },
-            ) { each -> if (state.curveOf(each)?.let { !it.active && !state.filters[it.id].isNullOrEmpty() } == true) stringResource(R.string.hub_curve_off) else null }
-        }
-        if (curve != null && filters != null) HubSection {
-            if (filters.isEmpty()) Text(speakerName(speaker), style = MaterialTheme.typography.titleMedium)
-            else HubSwitch(speakerName(speaker), null, curve.active) { on -> order { hub.setCurve(curve.id, on) } }
-            CurveGraph(filters.values.filterNotNull(), curve.active || filters.isEmpty())
-            filters.toSortedMap().forEach { (place, filter) ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(
-                        Modifier.weight(1f).then(if (filter != null) Modifier.clickable(role = Role.Button) { editing = place to filter } else Modifier).padding(vertical = 8.dp),
-                    ) {
-                        Text(filterName(filter?.type), style = MaterialTheme.typography.bodyLarge)
-                        if (filter != null) Text(
-                            listOfNotNull(hertz(filter.hz), if (filter.type.hasGain) decibels(filter.gain.toFloat()) else null).joinToString(" · "),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    PlainIconButton(Icons.Filled.Delete, stringResource(R.string.hub_filter_delete), { order { hub.deleteFilter(curve.id, place) } })
+    HubNote(R.string.hub_equalizer_body)
+    HubSection {
+        HubRoom(
+            speaker,
+            { equalizer.speaker = it },
+            null,
+            { each ->
+                when (val count = state.curveOf(each)?.let { state.filters[it.id]?.size }) {
+                    null -> "…"
+                    0 -> stringResource(R.string.hub_curve_flat)
+                    else -> pluralStringResource(R.plurals.hub_curve_filters, count, count)
                 }
-            }
-            if (filters.size < SurroundHub.MAX_FILTERS) {
-                SoftButton(stringResource(R.string.hub_filter_add), { editing = null to HubFilter(FilterType.PEAK, FilterType.PEAK.startHz) }, icon = Icons.Filled.Add)
+            },
+        ) { each -> if (state.curveOf(each)?.let { !it.active && !state.filters[it.id].isNullOrEmpty() } == true) stringResource(R.string.hub_curve_off) else null }
+    }
+    if (curve != null && filters != null) HubSection {
+        if (filters.isEmpty()) Text(speakerName(speaker), style = MaterialTheme.typography.titleMedium)
+        else HubSwitch(speakerName(speaker), null, curve.active) { on -> order { hub.setCurve(curve.id, on) } }
+        CurveGraph(filters.values.filterNotNull(), curve.active || filters.isEmpty())
+        filters.toSortedMap().forEach { (place, filter) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(
+                    Modifier.weight(1f).then(if (filter != null) Modifier.clickable(role = Role.Button) { edit(place to filter) } else Modifier).padding(vertical = 8.dp),
+                ) {
+                    Text(filterName(filter?.type), style = MaterialTheme.typography.bodyLarge)
+                    if (filter != null) Text(
+                        listOfNotNull(hertz(filter.hz), if (filter.type.hasGain) decibels(filter.gain.toFloat()) else null).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                PlainIconButton(Icons.Filled.Delete, stringResource(R.string.hub_filter_delete), { order { hub.deleteFilter(curve.id, place) } })
             }
         }
-        val groups = listOf(HubGroup.FRONT, HubGroup.CENTER, HubGroup.SURROUND)
-        if (groups.all { state.setting(HubSetting.ROOM, it.code) != null }) HubSection {
-            HubSwitch(stringResource(R.string.hub_room), stringResource(R.string.hub_room_body), groups.any { state.setting(HubSetting.ROOM, it.code) != 0 }) { on ->
-                order { groups.map { hub.set(HubSetting.ROOM, it.code, if (on) 1 else 0) }.all { it } }
-            }
+        if (filters.size < SurroundHub.MAX_FILTERS) {
+            SoftButton(stringResource(R.string.hub_filter_add), { edit(null to HubFilter(FilterType.PEAK, FilterType.PEAK.startHz)) }, icon = Icons.Filled.Add)
+        }
+    }
+    val groups = listOf(HubGroup.FRONT, HubGroup.CENTER, HubGroup.SURROUND)
+    if (groups.all { state.setting(HubSetting.ROOM, it.code) != null }) HubSection {
+        HubSwitch(stringResource(R.string.hub_room), stringResource(R.string.hub_room_body), groups.any { state.setting(HubSetting.ROOM, it.code) != 0 }) { on ->
+            order { groups.map { hub.set(HubSetting.ROOM, it.code, if (on) 1 else 0) }.all { it } }
         }
     }
 }
@@ -160,42 +162,46 @@ internal fun HubEqualizer(hub: SurroundHub, state: HubState, failed: Boolean, or
 /** One filter, seen on the curve while it is made; nothing reaches the Hub until it is saved. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun HubFilterPage(speaker: HubSpeaker, start: HubFilter, others: List<HubFilter>, failed: Boolean, onBack: () -> Unit, onSave: (HubFilter) -> Unit) {
+internal fun FilterPage(hub: SurroundHub, state: HubState, equalizer: EqualizerState, order: HubOrder, onDone: () -> Unit) {
+    val (place, start) = remember { equalizer.editing } ?: return
+    val curve = state.curveOf(equalizer.speaker) ?: return
+    val others = state.filters[curve.id].orEmpty().filterKeys { it != place }.values.filterNotNull()
     var filter by remember { mutableStateOf(start) }
-    HubFrame(stringResource(R.string.hub_filter), speakerName(speaker), failed, onBack) {
-        HubSection { CurveGraph(others + filter, true, filter.hz) }
-        HubSection {
-            Text(stringResource(R.string.hub_filter_type), style = MaterialTheme.typography.titleMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterType.entries.forEach { type ->
-                    SelectableChip(filterName(type), filter.type == type, {
-                        if (filter.type != type) {
-                            // A frequency already chosen stays.
-                            val hz = if (filter.hz == filter.type.startHz) type.startHz else filter.hz
-                            filter = HubFilter(type, hz, if (type.hasQ && !type.hasGain) 70 else 100, if (type.hasGain) filter.gain else 0)
-                        }
-                    })
-                }
+    HubSection { CurveGraph(others + filter, true, filter.hz) }
+    HubSection {
+        Text(stringResource(R.string.hub_filter_type), style = MaterialTheme.typography.titleMedium)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterType.entries.forEach { type ->
+                SelectableChip(filterName(type), filter.type == type, {
+                    if (filter.type != type) {
+                        // A frequency already chosen stays.
+                        val hz = if (filter.hz == filter.type.startHz) type.startHz else filter.hz
+                        filter = HubFilter(type, hz, if (type.hasQ && !type.hasGain) 70 else 100, if (type.hasGain) filter.gain else 0)
+                    }
+                })
             }
         }
-        HubSection {
-            val at = Frequencies.indices.minBy { abs(Frequencies[it] - filter.hz) }
-            SettingRow(stringResource(R.string.hub_frequency), stringResource(R.string.hub_frequency_body)) {
-                ListStepper(filter.hz, Frequencies, hertz(filter.hz)) { filter = filter.copy(hz = it) }
-            }
-            GlassSlider(at.toFloat(), { filter = filter.copy(hz = Frequencies[it.roundToInt()]) }, valueRange = 0f..Frequencies.lastIndex.toFloat())
-            if (filter.type.hasGain) SettingRow(stringResource(R.string.hub_filter_gain), stringResource(R.string.hub_filter_gain_body)) {
-                Stepper(filter.gain, { filter = filter.copy(gain = it) }, Gains, decibels(filter.gain.toFloat()))
-            }
-            if (filter.type.hasQ) SettingRow(
-                stringResource(R.string.hub_filter_q),
-                stringResource(if (filter.type.hasGain) R.string.hub_filter_q_body else R.string.hub_filter_q_cut_body),
-            ) {
-                ListStepper(filter.q, Widths, "Q ${short(filter.q / 100f)}") { filter = filter.copy(q = it) }
-            }
-        }
-        AccentButton(stringResource(R.string.hub_filter_save), { onSave(filter) }, Modifier.fillMaxWidth(), enabled = !filter.type.hasGain || filter.gain != 0)
     }
+    HubSection {
+        val at = Frequencies.indices.minBy { abs(Frequencies[it] - filter.hz) }
+        SettingRow(stringResource(R.string.hub_frequency), stringResource(R.string.hub_frequency_body)) {
+            ListStepper(filter.hz, Frequencies, hertz(filter.hz)) { filter = filter.copy(hz = it) }
+        }
+        GlassSlider(at.toFloat(), { filter = filter.copy(hz = Frequencies[it.roundToInt()]) }, valueRange = 0f..Frequencies.lastIndex.toFloat())
+        if (filter.type.hasGain) SettingRow(stringResource(R.string.hub_filter_gain), stringResource(R.string.hub_filter_gain_body)) {
+            Stepper(filter.gain, { filter = filter.copy(gain = it) }, Gains, decibels(filter.gain.toFloat()))
+        }
+        if (filter.type.hasQ) SettingRow(
+            stringResource(R.string.hub_filter_q),
+            stringResource(if (filter.type.hasGain) R.string.hub_filter_q_body else R.string.hub_filter_q_cut_body),
+        ) {
+            ListStepper(filter.q, Widths, "Q ${short(filter.q / 100f)}") { filter = filter.copy(q = it) }
+        }
+    }
+    AccentButton(stringResource(R.string.hub_filter_save), {
+        onDone()
+        if (place == null || filter != start) order { hub.setFilter(curve.id, place, filter) }
+    }, Modifier.fillMaxWidth(), enabled = !filter.type.hasGain || filter.gain != 0)
 }
 
 private val GraphPoints = HubFilter.spread(160)

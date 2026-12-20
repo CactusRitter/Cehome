@@ -76,61 +76,72 @@ internal typealias HubOrder = (suspend () -> Boolean) -> Unit
 /** Changing a speaker's place: touching the other one, waiting for the Hub, done. */
 private enum class HubMove { NONE, PICK, WORKING, DONE }
 
-private enum class HubPage { INPUT, SPEAKERS, BASS, EQUALIZER, DEVICE }
+private enum class HubPage(val depth: Int) { INDEX(0), INPUT(1), SPEAKERS(1), BASS(1), EQUALIZER(1), FILTER(2), DEVICE(1) }
 
-/** What is set once and left alone, sorted by what it is about. */
+/** What is set once and left alone, sorted by what it is about. The frame is the one of every Ce app's Settings. */
 @Composable
 fun HubAdvancedScreen(app: CehomeApp, onBack: () -> Unit) {
     val hub = app.hub
     val state by hub.state.collectAsState()
     var failed by remember { mutableStateOf(false) }
     LaunchedEffect(failed) { if (failed) { delay(3_000); failed = false } }
-    var page by rememberSaveable { mutableStateOf<HubPage?>(null) }
+    var page by rememberSaveable { mutableStateOf(HubPage.INDEX) }
     val source = state.source
-    LaunchedEffect(state.ready, source?.index) { if (state.ready) runCatching { hub.readSettings() } }
+    LaunchedEffect(state.ready, source?.index) { if (state.ready) { delay(HUB_READ_DELAY); runCatching { hub.readSettings() } } }
     LaunchedEffect(state.ready) { if (!state.ready) onBack() }
     val order: HubOrder = { block -> app.appScope.launch { if (!block()) failed = true } }
-    val toIndex = { page = null }
     val input = stringResource(R.string.hub_advanced_for, source?.let(state::nameOf).orEmpty())
+    val settings by app.settings.state.collectAsState()
+    val equalizer = rememberEqualizer()
+    // A filter being written does not survive the app being closed: back to the curve then.
+    LaunchedEffect(Unit) { if (page == HubPage.FILTER && equalizer.editing == null) page = HubPage.EQUALIZER }
 
-    com.ce.kit.ui.CePages(page, Modifier.fillMaxSize()) { shown -> when (shown) {
-        null -> HubFrame(stringResource(R.string.hub_advanced), state.name, failed, onBack) {
-            HubNote(R.string.hub_advanced_body)
-            HubIndexRow(0, input, R.string.hub_page_input, LinkIcon) { page = HubPage.INPUT }
-            HubIndexRow(1, stringResource(R.string.hub_speakers), R.string.hub_page_speakers, SpeakerIcon) { page = HubPage.SPEAKERS }
-            HubIndexRow(2, stringResource(R.string.hub_bass), R.string.hub_page_bass, SubwooferIcon) { page = HubPage.BASS }
-            HubIndexRow(3, stringResource(R.string.hub_equalizer), R.string.hub_page_equalizer, EqualizerIcon) { page = HubPage.EQUALIZER }
-            HubIndexRow(4, stringResource(R.string.hub_device), R.string.hub_page_device, DevicesIcon) { page = HubPage.DEVICE }
-        }
-        HubPage.INPUT -> HubFrame(input, state.name, failed, toIndex) { InputPage(hub, state, order) }
-        HubPage.SPEAKERS -> HubFrame(stringResource(R.string.hub_speakers), state.name, failed, toIndex) { SpeakersPage(hub, state, order) }
-        HubPage.BASS -> HubFrame(stringResource(R.string.hub_bass), state.name, failed, toIndex) { BassPage(hub, state, order) }
-        HubPage.EQUALIZER -> HubEqualizer(hub, state, failed, order, toIndex)
-        HubPage.DEVICE -> HubFrame(stringResource(R.string.hub_device), state.name, failed, toIndex) { DevicePage(hub, state, order) }
-    } }
-}
-
-/** A screen of the Hub's settings: its title, the arrow back and its cards. */
-@Composable
-internal fun HubFrame(title: String, subtitle: String, failed: Boolean, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    BackHandler(onBack = onBack)
-    // The pointerInput swallows touches so nothing under this screen receives them.
-    Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }) {
-        GlassBackground {}
-        Column(
-            Modifier.centeredContent().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            com.ce.kit.ui.CeBackHeader(
-                onBack, stringResource(R.string.back), title,
-                subtitle = if (failed) stringResource(R.string.command_failed) else subtitle,
-                subtitleColor = if (failed) colors.error else androidx.compose.ui.graphics.Color.Unspecified,
-            )
-            content()
+    com.ce.kit.ui.settings.SettingsShell(
+        route = page,
+        title = when (page) {
+            HubPage.INDEX -> stringResource(R.string.hub_advanced)
+            HubPage.INPUT -> input
+            HubPage.SPEAKERS -> stringResource(R.string.hub_speakers)
+            HubPage.BASS -> stringResource(R.string.hub_bass)
+            HubPage.EQUALIZER -> stringResource(R.string.hub_equalizer)
+            HubPage.FILTER -> stringResource(R.string.hub_filter)
+            HubPage.DEVICE -> stringResource(R.string.hub_device)
+        },
+        depth = { it.depth },
+        onBack = {
+            when (page) {
+                HubPage.INDEX -> onBack()
+                HubPage.FILTER -> page = HubPage.EQUALIZER
+                else -> page = HubPage.INDEX
+            }
+        },
+        dock = settings.settingsDock,
+        onDock = app.settings::setSettingsDock,
+        background = !LocalInPanel.current,
+        subtitle = if (failed) stringResource(R.string.command_failed) else if (page == HubPage.FILTER) speakerName(equalizer.speaker) else state.name,
+        subtitleColor = if (failed) MaterialTheme.colorScheme.error else androidx.compose.ui.graphics.Color.Unspecified,
+    ) { shown ->
+        when (shown) {
+            HubPage.INDEX -> {
+                HubNote(R.string.hub_advanced_body)
+                HubIndexRow(0, input, R.string.hub_page_input, LinkIcon) { page = HubPage.INPUT }
+                HubIndexRow(1, stringResource(R.string.hub_speakers), R.string.hub_page_speakers, SpeakerIcon) { page = HubPage.SPEAKERS }
+                HubIndexRow(2, stringResource(R.string.hub_bass), R.string.hub_page_bass, SubwooferIcon) { page = HubPage.BASS }
+                HubIndexRow(3, stringResource(R.string.hub_equalizer), R.string.hub_page_equalizer, EqualizerIcon) { page = HubPage.EQUALIZER }
+                HubIndexRow(4, stringResource(R.string.hub_device), R.string.hub_page_device, DevicesIcon) { page = HubPage.DEVICE }
+            }
+            HubPage.INPUT -> InputPage(hub, state, order)
+            HubPage.SPEAKERS -> SpeakersPage(hub, state, order)
+            HubPage.BASS -> BassPage(hub, state, order)
+            HubPage.EQUALIZER -> EqualizerPage(hub, state, equalizer, order) { page = HubPage.FILTER }
+            HubPage.FILTER -> FilterPage(hub, state, equalizer, order) { page = HubPage.EQUALIZER }
+            HubPage.DEVICE -> DevicePage(hub, state, order)
         }
     }
 }
+
+/** The Hub is asked once its screen has settled: every answer changes the screen, and dozens at once made its opening stutter. */
+internal const val HUB_READ_DELAY = 450L
 
 /** A line of explanation over the background. */
 @Composable

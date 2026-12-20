@@ -618,4 +618,7 @@
     <string name="room_order_intro">Drag a room by ≡ to move it. The order applies to Home, Devices and the widgets.</string>
     <string name="room_order_none">No rooms yet. Connect the Hue Bridge or Google Home first.</string>
     <string name="room_order_move">Move %1$s</string>
+    <string name="routine_discard_title">Discard changes?</string>
+    <string name="routine_discard_body">What you changed in this routine will be lost.</string>
+    <string name="routine_discard">Discard</string>
 </resources>

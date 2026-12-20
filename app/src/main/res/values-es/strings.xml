@@ -620,4 +620,7 @@
     <string name="room_order_intro">Arrastra una sala por ≡ para moverla. El orden vale para Inicio, Dispositivos y los widgets.</string>
     <string name="room_order_none">Todavía no hay salas. Conecta antes el puente Hue o Google Home.</string>
     <string name="room_order_move">Mover %1$s</string>
+    <string name="routine_discard_title">¿Descartar los cambios?</string>
+    <string name="routine_discard_body">Se perderá lo que has cambiado en esta rutina.</string>
+    <string name="routine_discard">Descartar</string>
 </resources>

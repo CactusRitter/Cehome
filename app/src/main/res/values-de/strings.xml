@@ -617,4 +617,7 @@
     <string name="room_order_intro">Zieh einen Raum an ≡, um ihn zu verschieben. Die Reihenfolge gilt für Start, Geräte und die Widgets.</string>
     <string name="room_order_none">Noch keine Räume. Verbinde zuerst die Hue Bridge oder Google Home.</string>
     <string name="room_order_move">%1$s verschieben</string>
+    <string name="routine_discard_title">Änderungen verwerfen?</string>
+    <string name="routine_discard_body">Was du an dieser Routine geändert hast, geht verloren.</string>
+    <string name="routine_discard">Verwerfen</string>
 </resources>

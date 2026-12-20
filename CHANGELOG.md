@@ -1,6 +1,10 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- El Hub, los dispositivos y las rutinas se abren con fluidez y sin el tinte azul del principio: las tarjetas mostraban, desenfocada, la pantalla de debajo.
+- Los ajustes avanzados del Hub son como los Ajustes de la app: misma cabecera fija, mismas animaciones y, en la tableta, se pueden mover a los lados.
+- Rutinas: toda la fila de un interruptor responde al toque.
+- Rutinas: los cambios ya no se guardan solos. Aparece un botón «Guardar» y, si sales sin pulsarlo, Cehome pregunta si los descartas. «Probar ahora» vuelve al guardar.
 - Los avisos de abajo ocupan solo lo que su texto y, si no tienen «Deshacer», dejan tocar lo de debajo.
 
 ## 3.3.0 — 2026-12-20
