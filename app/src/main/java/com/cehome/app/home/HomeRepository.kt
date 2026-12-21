@@ -163,6 +163,9 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
     /** Whether the bridge can be reached from here (the phone is on a Wi‑Fi or wired network and a bridge is paired). */
     fun bridgeNearby(): Boolean = bridge.paired && onLocalNetwork()
 
+    /** Whether the bridge really answers now (any Wi‑Fi counts for [bridgeNearby]; only the home one reaches it). */
+    suspend fun bridgeAnswers(): Boolean = bridgeNearby() && withTimeoutOrNull(5_000) { runCatching { hue.load() }.isSuccess } == true
+
     /**
      * Whether to read Google Home: only a clear "not granted" says no. Right after start the SDK first reports
      * "uninitialized" (wait for the real answer) and, on a slow connection, may say "unavailable": then try anyway.

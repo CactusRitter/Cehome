@@ -29,7 +29,8 @@ class MainActivity : ComponentActivity() {
         val app = application as CehomeApp
         // Google's access screens are shown from this activity.
         app.home.google.attach(this)
-        runRoutineFrom(intent)
+        // Only on a fresh start: a recreated activity gets the notification's intent again.
+        if (savedInstanceState == null) runRoutineFrom(intent)
         val repo = app.settings
         setContent {
             val settings by repo.state.collectAsStateWithLifecycle()
@@ -65,6 +66,10 @@ class MainActivity : ComponentActivity() {
     private fun runRoutineFrom(intent: android.content.Intent?) {
         val name = intent?.getStringExtra(com.cehome.app.routines.RoutineRunner.EXTRA_RUN) ?: return
         intent.removeExtra(com.cehome.app.routines.RoutineRunner.EXTRA_RUN)
+        // The log of 21 Dec: the same retry ran twice, 14 s apart. One tap, one run.
+        val now = System.currentTimeMillis()
+        if (lastRetry?.first == name && now - lastRetry!!.second < 60_000) return
+        lastRetry = name to now
         val app = application as CehomeApp
         app.appScope.launch {
             kotlinx.coroutines.delay(1_000) // let the screen come up first: Google Home wants the app in front
@@ -89,5 +94,8 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** True while Cehome is on screen (a routine run behind it leaves the Hub's connection as it found it). */
         @Volatile var onScreen = false
+
+        /** The routine retried last from its notification, and when. */
+        private var lastRetry: Pair<String, Long>? = null
     }
 }

@@ -308,6 +308,41 @@ object RoutineRunner {
         prefs.edit().putStringSet("alarms", set).apply()
     }
 
+    /** Starts every routine that is on and has [starter]. */
+    fun startAll(context: Context, starter: Starter, cause: Cause) {
+        val app = context.applicationContext as CehomeApp
+        app.routines.routines.value.filter { it.enabled && starter in it.starters }.forEach { enqueue(context, it.id, "start", cause = cause) }
+    }
+
+    private const val LEAVE_CHECK = "home:leave-check"
+
+    /** Seconds after "left the circle" to see whether the bridge still answers: by then a phone really leaving has lost the home Wi‑Fi. */
+    private const val LEAVE_CHECK_DELAY = 90L
+
+    fun enqueueLeaveCheck(context: Context) {
+        val request = OneTimeWorkRequestBuilder<RoutineWorker>()
+            .setInputData(workDataOf("id" to "", "mode" to "leave-check"))
+            .setInitialDelay(LEAVE_CHECK_DELAY, TimeUnit.SECONDS)
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(LEAVE_CHECK, ExistingWorkPolicy.KEEP, request)
+    }
+
+    fun cancelLeaveCheck(context: Context) {
+        WorkManager.getInstance(context).cancelUniqueWork(LEAVE_CHECK)
+    }
+
+    /** The phone left the circle a little ago: a departure only if the bridge no longer answers. */
+    suspend fun confirmLeave(context: Context) {
+        val app = context.applicationContext as CehomeApp
+        if (app.home.bridgeAnswers()) {
+            AppLog.i(TAG, "left the circle but the bridge still answers: still at home")
+            return
+        }
+        AppLog.i(TAG, "left home")
+        app.routines.presence = false
+        startAll(context, Starter.Leave, Cause.LEAVE)
+    }
+
     /** Starts a routine in WorkManager: it may wait minutes for the Wi‑Fi or a step, longer than a receiver may run. */
     fun enqueue(context: Context, id: String, mode: String, value: Int = 0, delaySeconds: Long = 0, cause: Cause = Cause.TIME) {
         val request = OneTimeWorkRequestBuilder<RoutineWorker>()
@@ -376,6 +411,7 @@ class RoutineWorker(context: Context, params: WorkerParameters) : CoroutineWorke
     override suspend fun doWork(): Result {
         val id = inputData.getString("id") ?: return Result.success()
         when (inputData.getString("mode")) {
+            "leave-check" -> RoutineRunner.confirmLeave(applicationContext)
             "start" -> RoutineRunner.start(applicationContext, id, runCatching { Cause.valueOf(inputData.getString("cause")!!) }.getOrDefault(Cause.TIME))
             "resume" -> RoutineRunner.run(applicationContext, id, from = inputData.getInt("value", 0))
             "off" -> RoutineRunner.turnOff(applicationContext, id, inputData.getInt("value", 0))
@@ -408,11 +444,18 @@ class HomeFenceReceiver : BroadcastReceiver() {
             else -> return
         }
         val was = app.routines.presence
-        app.routines.presence = cause == Cause.ARRIVE
         AppLog.i("Routines", "crossed home: $cause (was ${was ?: "unknown"})")
+        if (cause == Cause.ARRIVE) RoutineRunner.cancelLeaveCheck(context)
+        // Indoors the location sometimes jumps out of the circle (the log of 22 Dec: "left" at 00:14, the Hub answering
+        // at 00:15): with the bridge paired, a departure counts only once the bridge stops answering.
+        if (cause == Cause.LEAVE && was == true && app.home.bridge.paired) {
+            RoutineRunner.enqueueLeaveCheck(context)
+            return
+        }
+        app.routines.presence = cause == Cause.ARRIVE
         // The first report after watching starts only says where the phone is: nobody arrived.
         if (was == null || was == (cause == Cause.ARRIVE)) return
-        app.routines.routines.value.filter { it.enabled && starter in it.starters }.forEach { RoutineRunner.enqueue(context, it.id, "start", cause = cause) }
+        RoutineRunner.startAll(context, starter, cause)
     }
 }
 
