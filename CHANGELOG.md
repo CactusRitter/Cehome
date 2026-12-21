@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Rutinas: «Salir de casa» ya no se ejecuta estando en casa cuando la ubicación da un salto. Al salir del círculo, Cehome espera 90 s y, si el puente Hue sigue respondiendo, no cuenta como salida (y tampoco se ejecuta después «Llegar a casa»).
+- Rutinas: al reintentar desde el aviso «no se pudo terminar», la rutina ya no se ejecuta dos veces.
 
 ## 3.3.1 — 2026-12-20
 - Ajustes: «Copia de seguridad» pasa al final, justo antes de «Diagnóstico».
