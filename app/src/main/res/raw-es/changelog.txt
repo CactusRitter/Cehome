@@ -1,3 +1,11 @@
+## 3.3.2
+- «Salir de casa» ya no se ejecuta estando en casa porque la ubicación dé un salto: Cehome espera 90 segundos y comprueba si te has ido de verdad. La salida real tampoco se pierde, ni con el móvil apagado.
+- Las esperas largas y «apagar después de» se cumplen a su hora con el móvil en reposo y siguen tras un reinicio.
+- Una rutina que no pudo empezar a su hora (sin conexión) ya no se ejecuta horas después, y el día del cambio de hora todas van a su hora.
+- «Solo si: en casa» ya no toma cualquier wifi por la tuya, y abrir Cehome ya no ejecuta rutinas por luces que cambiaron hace horas.
+- Las rutinas que lanzas a mano siguen aunque salgas de Cehome. Si una falla, su aviso sigue desde el paso que falló, una sola vez.
+- Los pasos del Surround Hub X funcionan con Cehome cerrada, y Spotify ya no cierra la sesión por su cuenta.
+
 ## 3.3.1
 - Rutinas: hay un botón para guardar y, si sales sin guardar, Cehome pregunta si quieres descartar los cambios.
 - El Hub, los dispositivos y las rutinas se abren con fluidez y sin el tinte azul del principio.

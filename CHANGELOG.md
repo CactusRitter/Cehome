@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 3.3.2 — 2026-12-22
 - Rutinas: «Salir de casa» ya no se ejecuta estando en casa cuando la ubicación da un salto. Al salir del círculo, Cehome espera 90 s y, si el puente Hue sigue respondiendo o una lectura nueva de la ubicación dice que sigues en casa, no cuenta como salida (y tampoco se ejecuta después «Llegar a casa»). Mientras tanto vuelve a mirar cada 10 minutos, para que la salida de verdad no se pierda.
 - Rutinas: si el móvil estaba apagado o sin ubicación cuando saliste de casa, Cehome se da cuenta después y «Salir» y «Llegar a casa» funcionan. Si se apaga la ubicación, la vigilancia de casa se recupera sola.
 - Rutinas: «Solo si: en casa / fuera» ya no toma cualquier wifi por la de casa.

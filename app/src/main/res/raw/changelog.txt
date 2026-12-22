@@ -1,3 +1,11 @@
+## 3.3.2
+- “Leaving home” no longer runs while you are at home because the location jumped: Cehome waits 90 seconds and checks whether you are really gone. The real departure is not missed either, even if the phone was off.
+- Long waits and “turn off after” happen on time while the phone sleeps, and go on after a restart.
+- A routine that could not start on time (no connection) no longer runs hours later, and on the day the clocks change they run at the right hour.
+- “Only if: at home” no longer takes any Wi‑Fi for yours, and opening Cehome no longer starts routines for lights that changed hours ago.
+- Routines you start by hand go on when you leave Cehome. If one fails, its notification goes on from the step that failed, only once.
+- Surround Hub X steps work with Cehome closed, and Spotify no longer signs you out by itself.
+
 ## 3.3.1
 - Routines: a Save button, and if you leave without saving, Cehome asks whether to discard your changes.
 - The Hub, devices and routines open smoothly, without the blue tint at the start.

@@ -1,3 +1,11 @@
+## 3.3.2
+- „Zuhause verlassen“ läuft nicht mehr, während du zu Hause bist, nur weil der Standort springt: Cehome wartet 90 Sekunden und prüft, ob du wirklich weg bist. Auch das echte Weggehen geht nicht verloren, selbst wenn das Handy aus war.
+- Lange Wartezeiten und „ausschalten nach“ passieren pünktlich, auch wenn das Handy ruht, und gehen nach einem Neustart weiter.
+- Eine Routine, die nicht pünktlich starten konnte (keine Verbindung), läuft nicht mehr Stunden später, und am Tag der Zeitumstellung stimmt die Uhrzeit.
+- „Nur wenn: zu Hause“ hält nicht mehr jedes WLAN für deins, und beim Öffnen von Cehome starten keine Routinen mehr wegen Lichtern, die sich vor Stunden geändert haben.
+- Routinen, die du von Hand startest, laufen weiter, wenn du Cehome verlässt. Schlägt eine fehl, macht ihre Benachrichtigung beim fehlgeschlagenen Schritt weiter, nur einmal.
+- Schritte mit dem Surround Hub X funktionieren auch, wenn Cehome zu ist, und Spotify meldet dich nicht mehr von selbst ab.
+
 ## 3.3.1
 - Routinen: Es gibt einen Knopf zum Speichern, und wenn du ohne Speichern gehst, fragt Cehome, ob du deine Änderungen verwerfen willst.
 - Der Hub, Geräte und Routinen öffnen sich flüssig und ohne den blauen Schimmer am Anfang.
