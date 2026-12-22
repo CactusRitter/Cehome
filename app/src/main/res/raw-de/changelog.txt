@@ -1,3 +1,9 @@
+## 3.5.0
+- Routinen: Speichern, Testen, Duplizieren und Löschen sind zusammen in einer Leiste unten. Speichern ist immer zu sehen und leuchtet auf, wenn es Änderungen gibt.
+- Musik: Das Tippen auf einen Nest, der länger still war, bewirkte nichts. Spotify lässt dort nur die eigene App starten: Jetzt sagt Cehome das und öffnet Spotify.
+- Tablet: Auf der Startseite beginnt alles auf derselben Höhe. Ohne Routinen zeigt der Tab, wie du die erste erstellst.
+- Design „Brutalist“: Der Schatten der Knöpfe oben ist eckig wie der Knopf. In den anderen Designs wird dieser Schatten nicht mehr rund abgeschnitten.
+
 ## 3.4.0
 - Die Einstellungen lassen den Hintergrund durchscheinen, ihre Knöpfe sind gut zu erkennen, und lange Seiten reichen bis ganz nach unten.
 - Die Abschnittstitel beginnen in jedem Tab im gleichen Abstand vom Rand.

@@ -1,3 +1,9 @@
+## 3.5.0
+- Routines: Save, Try, Duplicate and Delete are together in a bar at the bottom. Save is always in sight and lights up when there are changes.
+- Music: tapping a Nest that has been quiet for a while did nothing. Spotify only lets its own app start on it: now Cehome says so and opens Spotify.
+- Tablet: on Home, everything starts at the same height. With no routines yet, the tab tells how to create the first one.
+- Brutalist look: the shadow of the buttons at the top is square, like the button. In the other looks that shadow is no longer cut into a circle.
+
 ## 3.4.0
 - Settings let the background through, their buttons are easy to tell apart, and long pages reach the bottom of the screen.
 - The section titles start at the same distance from the edge in every tab.

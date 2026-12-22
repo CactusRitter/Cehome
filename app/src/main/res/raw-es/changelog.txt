@@ -1,3 +1,9 @@
+## 3.5.0
+- Rutinas: Guardar, Probar, Duplicar y Eliminar están juntas en una barra abajo. Guardar está siempre a la vista y se ilumina cuando hay cambios.
+- Música: al tocar un Nest que llevaba un rato parado no pasaba nada. Spotify solo deja que empiece desde su app: ahora Cehome lo dice y abre Spotify.
+- Tableta: en Inicio todo empieza a la misma altura. Si aún no tienes rutinas, la pestaña dice cómo crear la primera.
+- Diseño Brutalista: la sombra de los botones de arriba es cuadrada, como el botón. En los demás diseños esa sombra ya no se corta en círculo.
+
 ## 3.4.0
 - Los Ajustes dejan ver el fondo, sus botones se distinguen bien y las páginas largas llegan hasta abajo.
 - Los rótulos de sección empiezan a la misma distancia del borde en todas las pestañas.

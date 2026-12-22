@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+## 3.5.0 — 2026-12-22
 - Rutinas: Guardar, Probar, Duplicar y Eliminar están en una barra abajo, como la de los eventos de Celander. Guardar está siempre a la vista y se ilumina cuando hay cambios.
 - Tableta: en Inicio, las tarjetas empiezan a la misma altura que los paneles de los lados. Sin rutinas, la pestaña dice cómo crear la primera.
 - Diseño Brutalista: la sombra de los botones de arriba es cuadrada, como el botón, y no redonda. En los demás diseños esa sombra ya no se corta en círculo.
