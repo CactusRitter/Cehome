@@ -9,7 +9,7 @@
 - Rutinas: «entre las 8:00 y las 8:00» es todo el día, no nunca. Una rutina con algo que no se puede leer se queda desactivada, en vez de ejecutarse sin su condición. Restaurar una copia sin rutinas no borra las que hay.
 - Música: un momento sin red no borra lo que suena ni los altavoces.
 - Si los servicios de Google no contestan, Cehome deja de esperarlos a los 20 segundos.
-- Pruebas automáticas: de 47 a más de 120, con una casa de prueba (puente por HTTPS, Google Home, Spotify).
+- Pruebas automáticas: de 47 a 132, con una casa de prueba (puente Hue por HTTPS, Google Home, Spotify y Surround Hub), y dos más en Android para el emparejado.
 
 ## 3.5.0 — 2026-12-22
 - Rutinas: Guardar, Probar, Duplicar y Eliminar están en una barra abajo, como la de los eventos de Celander. Guardar está siempre a la vista y se ilumina cuando hay cambios.

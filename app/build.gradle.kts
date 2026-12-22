@@ -14,6 +14,7 @@ android {
         // 29, not the family's 26: the Google Home APIs need Android 10.
         minSdk = 29
         targetSdk = 36
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = 24
         versionName = "3.5.0"
         // Spotify: the app's Client ID (not secret: Spotify uses PKCE). It lives in local.properties like Cemail's ids.
@@ -104,5 +105,9 @@ dependencies {
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.okhttp.tls)
     testImplementation(libs.org.json)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.okhttp.mockwebserver)
+    androidTestImplementation(libs.okhttp.tls)
     debugImplementation(libs.androidx.ui.tooling)
 }

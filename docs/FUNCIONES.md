@@ -57,11 +57,18 @@ Qué es: app de casa (Android, Kotlin + Compose). Luces, enchufes y escenas de H
 | Código sin uso (restos de diseños anteriores): `ControlTile` (`ui/Tiles.kt`: tocar enciende, deslizar de lado ajusta el brillo, pulsación larga abre) y `DeviceCard`/`CardRow`/`PowerButton` (`ui/Devices.kt`, tarjetas de 60 dp con botón a la derecha) | `ui/Tiles.kt`, `ui/Devices.kt` | `GoRow`, `tileShape` y `BackdropTitle` de los mismos archivos sí se usan. Las cadenas `all_devices`, `lights_panel`, `lost_title`, `media_title`, `routines_auto`, `routines_manual(_hint)`, `room_turn_lights_on`, `room_turn_on/off`, `light_on/off`, `device_on/off`, `music_speakers`, `music_play_here` y `hub_silence`/`hub_unsilence` no se usan |
 
 ## Seguridad (2026-12-22)
-- El certificado del puente Hue se fija al emparejar (`hue/HueBridge.kt`); si falta, lo repara la primera respuesta con nuestra clave.
+- El certificado del puente Hue se fija al emparejar (`hue/HueBridge.kt`), tomado de la propia conexión: OkHttp no lo da si no lo firma nadie conocido. Si falta, lo repara la primera respuesta con nuestra clave.
 - Una rutina pedida desde fuera solo se ejecuta con la clave de este móvil (`routines/RunKey.kt`), que lleva el aviso de reintento.
 - Azulejos: un enchufe pide desbloquear el móvil (`shortcuts/Tiles.kt`). Copia de Android sin la clave de Hue ni Spotify (`res/xml/data_extraction_rules.xml`).
 - El Hub solo recibe tramas de las que se vieron en la app oficial (`Ce/docs/SURROUND_HUB.md`) y solo se acepta un aparato que se describa como Platin «Surround Hub».
 - Los widgets y azulejos se dibujan de una copia de la casa guardada; ninguna orden se manda a un enchufe por una sala.
+
+## Pruebas automáticas (2026-12-22)
+`./gradlew :app:testDebugUnitTest` (132, sin emulador, 1-2 min). La casa de prueba está en `TestHouse.kt`: `TestApp` (Cehome sin lo que arranca sola), `FakeBridge` (puente Hue por HTTPS con su certificado; apunta las órdenes, puede fallar o estar ocupado) y `FakeGoogle`.
+- `EngineTest`: rutinas de principio a fin (pasos, condiciones, esperas, cortes de Android, salir de casa, alarmas). `RoutineTimeTest`: 4.000 horas al azar contra buscar día a día. `RoutineStoreTest`, `RoutineTextTest` (tres idiomas), `RoutinesTest`.
+- `HouseTest`, `HueSourceTest`, `PairingTest`, `SpotifyTest`, `HubTest` (un Hub falso que habla como el de verdad), `BackupTest`, `ShortcutsTest` (widget y azulejos).
+- `PairingOnAndroidTest` (androidTest): el emparejado con el TLS de Android. Solo en el emulador e instalado a mano (`adb -s emulator-5554`), nunca en todos los aparatos.
+- Sin pruebas: las pantallas, Google Home de verdad, la geovalla de Android y el dibujo de los widgets.
 
 ## Parece un fallo y no lo es
 - **El menú ☰ no se abre deslizando desde el borde**: es a propósito (igual en todas las apps Ce); deslizar solo lo cierra.

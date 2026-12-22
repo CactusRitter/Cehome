@@ -91,6 +91,9 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
     /** Off by default: it is César's Hub. Without a saved choice, a phone that already knows the Hub keeps it on. */
     val enabled: Boolean get() = if (prefs.contains(KEY_ENABLED)) prefs.getBoolean(KEY_ENABLED, false) else ip != null
 
+    /** Another only in the tests. */
+    internal var port = HubProtocol.PORT
+
     private var job: Job? = null
     @Volatile private var socket: Socket? = null
     private val writing = Mutex()
@@ -224,7 +227,7 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
         val s = Socket()
         socket = s
         try {
-            s.connect(InetSocketAddress(address, HubProtocol.PORT), 3_000)
+            s.connect(InetSocketAddress(address, port), 3_000)
             s.tcpNoDelay = true
             s.keepAlive = true
             val asking = scope.launch { runCatching { readAll() } }
