@@ -4,10 +4,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.AnimatedVisibility
 import com.ce.kit.ui.LinkIcon
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -15,32 +12,17 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import com.ce.kit.ui.GlassDrawerSheet
-import com.ce.kit.ui.glass.GlassKind
 import com.ce.kit.ui.glass.glass
-import com.ce.kit.ui.glass.popIn
-import com.ce.kit.ui.glass.pressScale
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -50,7 +32,6 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -63,14 +44,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ce.kit.ui.glass.GlassBackground
 import com.ce.kit.ui.glass.GlassIconButton
 import com.ce.kit.ui.glass.PillTab
 import com.ce.kit.ui.glass.SlidingPill
 import com.ce.kit.ui.glass.glassSpring
-import com.ce.kit.ui.glass.onBackdrop
 import com.cehome.app.CehomeApp
 import com.cehome.app.R
 import com.cehome.app.home.Source
@@ -187,7 +166,7 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
                     AnimatedContent(tab, Modifier.fillMaxSize().hazeSource(haze, zIndex = com.ce.kit.ui.glass.GlassLayers.CONTENT), transitionSpec = { fadeIn(glassSpring()) togetherWith fadeOut(glassSpring()) }, label = "tab") { shown ->
                         when (shown) {
                             Tab.HOME -> StartTab(app, state, padding, onDevices = { tab = Tab.DEVICES }, onMusic = { tab = Tab.MUSIC }, onSettings = onConnections)
-                            Tab.DEVICES -> DevicesTab(app, state, padding, onMusic = { tab = Tab.MUSIC })
+                            Tab.DEVICES -> DevicesTab(app, state, padding, onMusic = { tab = Tab.MUSIC }, onSettings = onConnections)
                             Tab.MUSIC -> MusicTab(app, padding, onConnections)
                             Tab.ROUTINES -> RoutinesTab(app, padding) { openRoutine = it }
                         }

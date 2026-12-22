@@ -4,30 +4,13 @@ import com.ce.kit.ui.settings.orderedSettingsRows
 import com.ce.kit.ui.DownloadIcon
 import com.ce.kit.ui.PaletteIcon
 import com.ce.kit.ui.LinkIcon
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.collectAsState
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,17 +23,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.ce.kit.ui.glass.GlassBackground
-import com.ce.kit.ui.glass.GlassPill
-import com.ce.kit.ui.glass.PillIcon
-import com.ce.kit.ui.glass.glassSpring
-import com.ce.kit.ui.glass.onBackdrop
-import com.ce.kit.ui.glass.softBounceSpring
 import com.ce.kit.ui.settings.BigRow
 import com.ce.kit.ui.settings.CeAppearanceActions
 import com.ce.kit.ui.settings.IconBubble
@@ -72,7 +46,6 @@ import com.cehome.app.BuildConfig
 import com.cehome.app.R
 import com.cehome.app.data.AppSettings
 import com.cehome.app.data.SettingsRepository
-import com.cehome.app.home.HomeRepository
 import com.ce.kit.ui.settings.AppearancePage as KitAppearancePage
 
 /** The screens of Settings, as in Cenotes: a short tree (main → section) walked with the Back button. */
@@ -160,13 +133,6 @@ private fun MainPage(onRoute: (String) -> Unit) {
             IconBubble { Icon(target.second, null, tint = MaterialTheme.colorScheme.onPrimaryContainer) }
         }
     }
-    Text(
-        stringResource(R.string.version, BuildConfig.VERSION_NAME),
-        Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 16.dp),
-        style = MaterialTheme.typography.bodyMedium,
-        color = onBackdrop(MaterialTheme.colorScheme.onSurfaceVariant),
-        textAlign = TextAlign.Center,
-    )
 }
 
 /**
@@ -178,8 +144,10 @@ private fun PlugsPage(app: com.cehome.app.CehomeApp, settings: AppSettings, onAs
     val house by app.home.state.collectAsState()
     val plugs = house.rooms.flatMap { room -> room.lights.filter { it.plug }.map { com.cehome.app.home.plugKey(room, it) to (room.name to it.name) } }
     val colors = MaterialTheme.colorScheme
-    Text(stringResource(R.string.plugs_intro), Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.bodyMedium, color = onBackdrop(colors.onSurfaceVariant))
-    if (plugs.isEmpty()) Text(stringResource(R.string.plugs_none), Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.bodyMedium, color = onBackdrop(colors.onSurface))
+    com.ce.kit.ui.settings.SettingsCard {
+        Text(stringResource(R.string.plugs_intro), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        if (plugs.isEmpty()) Text(stringResource(R.string.plugs_none), style = MaterialTheme.typography.bodyMedium)
+    }
     plugs.forEach { (key, where) ->
         val on = key in settings.plugsAsLights
         com.ce.kit.ui.settings.SettingsCard {
@@ -246,8 +214,6 @@ private val backupSections = listOf(
 private val backupTexts = BackupTexts(
     title = R.string.backup,
     summary = R.string.backup_summary,
-    create = R.string.backup_create,
-    import = R.string.backup_import,
     working = R.string.backup_working,
     createTitle = R.string.backup_create_title,
     createConfirm = R.string.backup_create_confirm,

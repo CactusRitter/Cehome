@@ -7,7 +7,6 @@
     <string name="retry">Try again</string>
     <string name="connect">Connect</string>
     <string name="loading">Loading the house…</string>
-    <string name="version">Cehome · Version %1$s</string>
     <string name="appearance">Appearance</string>
     <string name="settings_row_appearance_body">Light or dark, colour and glass</string>
     <string name="settings_section_updates">Updates</string>
@@ -504,8 +503,6 @@
     <string name="detail_look_floating">Floating</string>
     <string name="backup">Backup</string>
     <string name="backup_summary">Hub, routines and settings in one .zip file</string>
-    <string name="backup_create">Create backup</string>
-    <string name="backup_import">Import</string>
     <string name="backup_working">One moment…</string>
     <string name="backup_create_title">What do you want to back up?</string>
     <string name="backup_create_confirm">Create</string>

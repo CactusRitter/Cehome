@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -53,12 +52,15 @@ import com.ce.kit.ui.theme.LocalSkin
 @Composable
 fun tileShape() = LocalSkin.current.shape(RoundedCornerShape(CeRadius.panel))
 
-/** A section title drawn straight on the background, readable in every look (white on the teal of Retro 98). */
+/**
+ * A section title drawn straight on the background, readable in every look (white on the teal of Retro 98). In a list with
+ * the 12 dp margin of every screen it starts 20 dp from the edge, as the section titles of the other Ce apps.
+ */
 @Composable
 fun BackdropTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text.uppercase(),
-        modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+        modifier.padding(horizontal = 8.dp, vertical = 8.dp),
         style = MaterialTheme.typography.labelMedium,
         color = onBackdrop(MaterialTheme.colorScheme.onSurfaceVariant),
     )

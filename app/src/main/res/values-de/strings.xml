@@ -6,7 +6,6 @@
     <string name="retry">Erneut versuchen</string>
     <string name="connect">Verbinden</string>
     <string name="loading">Das Zuhause wird geladen …</string>
-    <string name="version">Cehome · Version %1$s</string>
     <string name="appearance">Aussehen</string>
     <string name="settings_row_appearance_body">Hell oder dunkel, Farbe und Glas</string>
     <string name="settings_section_updates">Updates</string>
@@ -501,10 +500,8 @@
     <string name="detail_look_body">Auf breiten Bildschirmen, wie sich ein Gerät öffnet: seitlich oder schwebend neben seiner Karte</string>
     <string name="detail_look_side">Seitlich</string>
     <string name="detail_look_floating">Schwebend</string>
-    <string name="backup">Datensicherung</string>
+    <string name="backup">Sicherung</string>
     <string name="backup_summary">Hub, Routinen und Einstellungen als .zip</string>
-    <string name="backup_create">Sicherung erstellen</string>
-    <string name="backup_import">Importieren</string>
     <string name="backup_working">Einen Moment…</string>
     <string name="backup_create_title">Was möchtest du sichern?</string>
     <string name="backup_create_confirm">Erstellen</string>

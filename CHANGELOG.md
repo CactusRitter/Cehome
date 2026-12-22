@@ -1,6 +1,11 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Ajustes: las tarjetas dejan ver el fondo, como en el resto de la app, y los botones para elegir tienen un borde que se nota. Las páginas largas siguen hasta el borde de abajo en vez de cortarse en seco.
+- Ajustes, igual en todas las apps: los mismos iconos en «Copia de seguridad» y «Diagnóstico», y los botones «Crear copia» y «Restaurar copia».
+- Los rótulos de sección empiezan a la misma distancia del borde en todas las pestañas.
+- «Dispositivos» dice qué hacer cuando aún no hay nada conectado, en vez de quedarse en blanco.
+- «Orden de las salas» y «Enchufes»: la explicación va en su tarjeta y no suelta sobre el fondo.
 
 ## 3.3.3 — 2026-12-22
 - Puente Hue: emparejar otra vez el mismo puente ya no borra la huella de su certificado (sin ella, un aparato que se hiciera pasar por el puente podía recibir la clave de las luces). Si ya había pasado, se repara sola la primera vez que Cehome habla con el puente en casa.

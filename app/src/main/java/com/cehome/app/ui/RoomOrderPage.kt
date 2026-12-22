@@ -27,7 +27,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import com.ce.kit.ui.glass.onBackdrop
 import com.cehome.app.CehomeApp
 import com.cehome.app.R
 import kotlin.math.roundToInt
@@ -38,11 +37,11 @@ fun RoomOrderPage(app: CehomeApp) {
     val house by app.home.state.collectAsState()
     val rooms = house.rooms.map { it.name }
     val colors = MaterialTheme.colorScheme
-    Text(stringResource(R.string.room_order_intro), Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.bodyMedium, color = onBackdrop(colors.onSurfaceVariant))
-    if (rooms.isEmpty()) {
-        Text(stringResource(R.string.room_order_none), Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.bodyMedium, color = onBackdrop(colors.onSurface))
-        return
+    com.ce.kit.ui.settings.SettingsCard {
+        Text(stringResource(R.string.room_order_intro), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        if (rooms.isEmpty()) Text(stringResource(R.string.room_order_none), style = MaterialTheme.typography.bodyMedium)
     }
+    if (rooms.isEmpty()) return
     var list by remember(rooms) { mutableStateOf(rooms) }
     var dragging by remember { mutableIntStateOf(-1) }
     var offset by remember { mutableFloatStateOf(0f) }

@@ -2,7 +2,6 @@ package com.cehome.app.ui
 
 import com.ce.kit.ui.animatedFill
 import com.ce.kit.ui.CeSwap
-import com.ce.kit.ui.CeReveal
 import com.ce.kit.ui.CeItem
 import kotlin.math.roundToInt
 import com.ce.kit.ui.CeRadius
@@ -193,7 +192,7 @@ private fun MusicPhone(
     Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
         // The row that tells where it plays stays in place while the rest scrolls.
         if (targets.isNotEmpty()) {
-            BackdropTitle(stringResource(R.string.mus_play_on))
+            BackdropTitle(stringResource(R.string.mus_play_on), Modifier.padding(side))
             LazyRow(contentPadding = side, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(targets, key = { it.id ?: it.name }) { t ->
                     SelectableChip(

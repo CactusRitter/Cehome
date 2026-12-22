@@ -2,11 +2,8 @@ package com.cehome.app.ui
 
 import com.ce.kit.ui.CeItem
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -35,7 +32,6 @@ import com.cehome.app.CehomeApp
 import com.cehome.app.R
 import com.cehome.app.home.HomeState
 import com.cehome.app.home.Problem
-import com.cehome.app.hub.HubLink
 import com.cehome.app.routines.RoutineRunner
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -163,7 +159,7 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
 }
 
 @Composable
-private fun ProblemCard(problem: Problem, onSettings: () -> Unit, onRetry: () -> Unit) {
+internal fun ProblemCard(problem: Problem, onSettings: () -> Unit, onRetry: () -> Unit) {
     SettingsCard {
         Text(
             stringResource(if (problem == Problem.NOT_SET_UP) R.string.problem_not_set_up_title else R.string.problem_unreachable_title),

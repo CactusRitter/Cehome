@@ -51,7 +51,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -205,7 +204,7 @@ private fun LazyGridScope.sections(place: Place, c: Content, model: StartModel, 
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(text.uppercase(), Modifier.padding(start = 12.dp, top = 8.dp, bottom = 2.dp), style = MaterialTheme.typography.labelMedium, color = onBackdrop(MaterialTheme.colorScheme.onSurfaceVariant))
+    Text(text.uppercase(), Modifier.padding(start = 8.dp, top = 8.dp, bottom = 2.dp), style = MaterialTheme.typography.labelMedium, color = onBackdrop(MaterialTheme.colorScheme.onSurfaceVariant))
 }
 
 /**
@@ -214,13 +213,17 @@ private fun SectionTitle(text: String) {
  * of the chosen device always on the right.
  */
 @Composable
-fun DevicesTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onMusic: () -> Unit) {
+fun DevicesTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onMusic: () -> Unit, onSettings: () -> Unit) {
     val model = rememberStartModel(app, state, onMusic)
     val wide = LocalConfiguration.current.screenWidthDp >= WindowTokens.expandedWidth.value
     var kind by rememberSaveable { mutableStateOf(Kind.ALL) }
     var query by rememberSaveable { mutableStateOf("") }
     val places = model.state.places(stringResource(R.string.dev_no_room))
-    if (places.isEmpty()) return
+    if (places.isEmpty()) {
+        // Nothing connected yet (or nothing answers): the same card as in Home says so, and what to do.
+        state.problem?.let { Box(Modifier.fillMaxSize().padding(padding)) { ProblemCard(it, onSettings, app.home::refresh) } }
+        return
+    }
     if (wide) DevicesWide(app, model, places, padding, kind, { kind = it })
     else DevicesPhone(model, places, padding, kind, { kind = it }, query) { query = it }
 }
