@@ -148,8 +148,8 @@
     <string name="routines_manual_hint">Toca + para crear las tuyas, por ejemplo «Buenas noches», y ejecutarlas con un toque.</string>
     <string name="routine_new">Nueva rutina</string>
     <string name="routine_name_hint">Nombre</string>
-    <string name="routine_delete">Borrar rutina</string>
-    <string name="routine_delete_title">¿Borrar %1$s?</string>
+    <string name="routine_delete">Eliminar</string>
+    <string name="routine_delete_title">¿Eliminar %1$s?</string>
     <string name="routine_delete_body">Se quitan sus pasos.</string>
     <string name="timer_title">Apagar en</string>
     <string name="timer_minutes">%1$d min</string>
@@ -427,8 +427,9 @@
     <string name="routine_notify_note">Y siempre si algo falla al empezar sola</string>
     <string name="routine_plug_note">Un enchufe solo cambia en un paso suyo: nunca por una sala, una escena o «Apagar todas las luces». Si un paso falla, la rutina se para y no sigue.</string>
     <string name="routine_rename">Nombre de la rutina</string>
-    <string name="routine_try">Probar ahora</string>
+    <string name="routine_try">Probar</string>
     <string name="routines_auto_hint">Abre una rutina y añade un «cuándo» para que empiece sola: a una hora, al atardecer, al llegar…</string>
+    <string name="routines_none">Aún no tienes rutinas. Crea la primera con +.</string>
     <string name="save">Guardar</string>
     <string name="starter_arrive">Llego a casa</string>
     <string name="starter_changes_long">Cehome lo nota solo mientras está abierta en la pantalla: lo que cambia con ella cerrada no cuenta.</string>

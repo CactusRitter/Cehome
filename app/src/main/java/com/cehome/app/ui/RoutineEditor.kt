@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -34,6 +35,11 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.outlined.Delete
+import com.ce.kit.ui.CopyIcon
+import com.ce.kit.ui.glass.ActionPill
+import com.ce.kit.ui.glass.PillAction
+import com.ce.kit.ui.glass.PillHiddenBottom
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -160,7 +166,6 @@ fun RoutineEditor(app: CehomeApp, id: String, onBack: () -> Unit, onOpen: (Strin
                 titleModifier = Modifier.springClickable {
                     sheet.value = { RenameDialog(routine.name, ::close) { name -> change(routine.copy(name = name)); close() } }
                 },
-                end = { if (routine.steps.isNotEmpty() && !dirty) RoundButton(PlayIcon, running == true, stringResource(R.string.routine_run_now), ::runNow) },
             )
 
             // --- When ---
@@ -275,37 +280,35 @@ fun RoutineEditor(app: CehomeApp, id: String, onBack: () -> Unit, onOpen: (Strin
                 }
             }
 
-            // --- Try, duplicate, delete ---
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (routine.steps.isNotEmpty() && !dirty) SoftButton(stringResource(R.string.routine_try), ::runNow, icon = PlayIcon)
-                SoftButton(stringResource(R.string.routine_duplicate), {
-                    val copy = routine.copy(id = "r" + System.currentTimeMillis(), name = context.getString(R.string.routine_copy_name, routine.name), enabled = false)
-                    save(copy)
-                    onOpen(copy.id)
-                })
-            }
-            SoftButton(stringResource(R.string.routine_delete), {
+            // Room for the last card to end above the pill.
+            Spacer(Modifier.height(PillHiddenBottom + 12.dp))
+        }
+        // Save is always in sight, and lit once there is something to save. A routine is tried and copied as saved: save it first.
+        ActionPill(
+            Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+            hazeState = null,
+        ) {
+            PillAction(Icons.Filled.Check, stringResource(R.string.save), { draft?.let(::save); draft = null }, selected = dirty, enabled = dirty && found != null)
+            PillAction(PlayIcon, stringResource(R.string.routine_try), ::runNow, selected = running == true, enabled = !dirty && routine.steps.isNotEmpty())
+            PillAction(CopyIcon, stringResource(R.string.routine_duplicate), {
+                val copy = routine.copy(id = "r" + System.currentTimeMillis(), name = context.getString(R.string.routine_copy_name, routine.name), enabled = false)
+                save(copy)
+                onOpen(copy.id)
+            }, enabled = !dirty)
+            PillAction(Icons.Outlined.Delete, stringResource(R.string.routine_delete), {
                 sheet.value = {
                     GlassDialog(
                         visible = true,
                         title = stringResource(R.string.routine_delete_title, routine.name),
                         message = stringResource(R.string.routine_delete_body),
-                        confirmLabel = stringResource(R.string.remove),
+                        confirmLabel = stringResource(R.string.routine_delete),
                         onConfirm = { store.delete(routine.id); app.appScope.launch { RoutineRunner.sync(context) }; close(); onBack() },
                         onDismiss = ::close,
                         destructive = true,
                     )
                 }
-            }, contentColor = colors.error)
-            // Room for the Save button to stay clear of the last one.
-            Spacer(Modifier.height(80.dp))
+            }, danger = true)
         }
-        val motion = com.ce.kit.ui.LocalMotion.current
-        androidx.compose.animation.AnimatedVisibility(
-            dirty && found != null,
-            Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp),
-            enter = motion.riseIn(2), exit = motion.sinkOut(2),
-        ) { com.ce.kit.ui.AccentButton(stringResource(R.string.save), { draft?.let(::save); draft = null }, icon = Icons.Filled.Check) }
     }
 }
 
@@ -377,7 +380,7 @@ private fun Section(title: String, hint: String?, content: @Composable ColumnSco
 @Composable
 private fun Connector() {
     Box(Modifier.fillMaxWidth().height(4.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.width(2.dp).height(14.dp).background(MaterialTheme.colorScheme.outline))
+        Box(Modifier.width(2.dp).requiredHeight(24.dp).background(MaterialTheme.colorScheme.outline))
     }
 }
 

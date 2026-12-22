@@ -148,7 +148,7 @@
     <string name="routines_manual_hint">Tap + to make your own, such as \"Good night\", and run it with one tap.</string>
     <string name="routine_new">New routine</string>
     <string name="routine_name_hint">Name</string>
-    <string name="routine_delete">Delete routine</string>
+    <string name="routine_delete">Delete</string>
     <string name="routine_delete_title">Delete %1$s?</string>
     <string name="routine_delete_body">Its steps are removed.</string>
     <string name="timer_title">Turn off in</string>
@@ -426,8 +426,9 @@
     <string name="routine_notify_note">And always if something fails while it starts by itself</string>
     <string name="routine_plug_note">A plug only changes in a step of its own: never through a room, a scene or “Turn off all lights”. If a step fails, the routine stops and does not go on.</string>
     <string name="routine_rename">Name of the routine</string>
-    <string name="routine_try">Try now</string>
+    <string name="routine_try">Try</string>
     <string name="routines_auto_hint">Open a routine and add a “when” so it starts by itself: at a time, at sunset, when you arrive…</string>
+    <string name="routines_none">No routines yet. Create the first one with +.</string>
     <string name="save">Save</string>
     <string name="starter_arrive">I arrive home</string>
     <string name="starter_changes_long">Cehome notices it only while it is open on the screen: what changes while it is closed does not count.</string>

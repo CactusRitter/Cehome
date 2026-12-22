@@ -147,7 +147,7 @@
     <string name="routines_manual_hint">Tippe auf +, um eigene zu erstellen, zum Beispiel „Gute Nacht“, und sie mit einem Tipp auszuführen.</string>
     <string name="routine_new">Neue Routine</string>
     <string name="routine_name_hint">Name</string>
-    <string name="routine_delete">Routine löschen</string>
+    <string name="routine_delete">Löschen</string>
     <string name="routine_delete_title">%1$s löschen?</string>
     <string name="routine_delete_body">Die Schritte werden entfernt.</string>
     <string name="timer_title">Ausschalten in</string>
@@ -425,8 +425,9 @@
     <string name="routine_notify_note">Und immer, wenn beim Selbststart etwas schiefgeht</string>
     <string name="routine_plug_note">Eine Steckdose ändert sich nur in einem eigenen Schritt: nie über einen Raum, eine Szene oder „Alle Lichter aus“. Schlägt ein Schritt fehl, hält die Routine an.</string>
     <string name="routine_rename">Name der Routine</string>
-    <string name="routine_try">Jetzt testen</string>
+    <string name="routine_try">Testen</string>
     <string name="routines_auto_hint">Öffne eine Routine und füge ein „Wann“ hinzu, damit sie von selbst startet: zu einer Uhrzeit, bei Sonnenuntergang, beim Ankommen…</string>
+    <string name="routines_none">Noch keine Routinen. Erstelle die erste mit +.</string>
     <string name="save">Speichern</string>
     <string name="starter_arrive">Ich komme nach Hause</string>
     <string name="starter_changes_long">Cehome merkt es nur, solange es auf dem Bildschirm offen ist: Was sich ändert, während es zu ist, zählt nicht.</string>

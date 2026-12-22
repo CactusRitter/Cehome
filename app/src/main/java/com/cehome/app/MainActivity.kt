@@ -5,7 +5,6 @@ import kotlinx.coroutines.launch
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -25,7 +24,6 @@ import com.cehome.app.ui.SettingsScreen
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
         val app = application as CehomeApp
         // Google's access screens are shown from this activity.
         app.home.google.attach(this)
@@ -34,14 +32,7 @@ class MainActivity : ComponentActivity() {
         val repo = app.settings
         setContent {
             val settings by repo.state.collectAsStateWithLifecycle()
-            // Light or dark chosen in Settings (not the phone's): the clock and icons of the system bars follow it.
-            val darkBars = settings.skin.darkBars(settings.isDarkNow())
-            LaunchedEffect(darkBars) {
-                val transparent = android.graphics.Color.TRANSPARENT
-                val style = if (darkBars) androidx.activity.SystemBarStyle.dark(transparent)
-                else androidx.activity.SystemBarStyle.light(transparent, transparent)
-                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
-            }
+            com.ce.kit.ui.CeSystemBars(settings)
             // Once or twice a day (Updates skips earlier asks by itself): is there a newer Cehome on GitHub?
             LaunchedEffect(settings.checkUpdates) {
                 if (settings.checkUpdates) runCatching { app.updates.check() }

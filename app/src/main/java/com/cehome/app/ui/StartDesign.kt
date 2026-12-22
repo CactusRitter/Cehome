@@ -338,12 +338,14 @@ fun Centralita(model: StartModel, padding: PaddingValues, onSettings: () -> Unit
         // In a narrow middle (a tablet upright, or with the device window open) the favourites go two to a row.
         val perRow = if (maxWidth < 700.dp) 2 else 4
         val roomy = maxWidth >= 600.dp
+        // Above the grid, not in it: with no new version, an empty row would push the cards below the panels beside them.
+        Column {
+        com.ce.kit.ui.update.UpdateBanner(Modifier.padding(bottom = 10.dp))
         // Staggered: room cards differ a lot in height, a plain grid would leave holes under the short ones.
         LazyVerticalStaggeredGrid(
             StaggeredGridCells.Adaptive(290.dp), Modifier.fillMaxSize(),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalItemSpacing = 10.dp,
         ) {
-            item(key = "update", span = StaggeredGridItemSpan.FullLine) { com.ce.kit.ui.update.UpdateBanner() }
             model.state.problem?.let { p ->
                 item(key = "problem", span = StaggeredGridItemSpan.FullLine) {
                     com.ce.kit.ui.settings.SettingsCard {
@@ -371,6 +373,7 @@ fun Centralita(model: StartModel, padding: PaddingValues, onSettings: () -> Unit
             }
             // A room with nothing to switch (no lights, no scenes) gets no card; it stays in the list on the left.
             rooms.filter { r -> r.lights.any { !it.plug || it.asLight } || r.scenes.isNotEmpty() }.forEach { room -> item(key = "room:" + room.id) { CeItem { RoomBlock(room, model) } } }
+        }
         }
         }
         MusicPanel(model, Modifier.width(RightWidth).fillMaxHeight())

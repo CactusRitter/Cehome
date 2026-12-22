@@ -433,7 +433,7 @@ private fun RoutinesWide(ui: Ui, padding: PaddingValues, onEdit: (String) -> Uni
             routines.forEach { r -> androidx.compose.runtime.key(r.id) { CeReveal(r in shown) { Row(r, sub(r), false) } } }
         }
         // Middle: the chosen routine in three blocks.
-        CeSwap(chosen, Modifier.weight(1f).fillMaxHeight(), contentKey = { it?.id }) { chosen -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        CeSwap(chosen, Modifier.weight(1f).fillMaxHeight(), contentKey = { it?.id }) { chosen -> if (chosen == null) com.ce.kit.ui.PaneHint(RoutineIcon, stringResource(R.string.routines_none)) else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (chosen != null) {
                 val r = chosen
                 val own = nextOf(r, ui.data.place, ui.now)
