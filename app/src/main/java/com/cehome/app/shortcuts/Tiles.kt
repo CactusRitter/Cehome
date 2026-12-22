@@ -17,6 +17,8 @@ abstract class ShortcutTile : TileService() {
     protected abstract fun key(): String?
     protected abstract fun name(): String
     protected abstract fun on(): Boolean
+    /** A plug may have anything on it (a fridge): with the phone locked it asks for the lock first. */
+    protected open fun needsUnlock(): Boolean = false
 
     override fun onStartListening() = render()
 
@@ -50,6 +52,10 @@ abstract class ShortcutTile : TileService() {
             }
             return
         }
+        if (isLocked && needsUnlock()) unlockAndRun { tap(key) } else tap(key)
+    }
+
+    private fun tap(key: String) {
         val app = application as CehomeApp
         app.appScope.launch(kotlinx.coroutines.Dispatchers.Main) {
             val job = launch { Shortcuts.tap(app, key) }
@@ -72,6 +78,7 @@ abstract class FavoriteTile(private val index: Int) : ShortcutTile() {
     override fun key() = item?.key
     override fun name() = item?.name ?: getString(R.string.tile_favorite, index + 1)
     override fun on() = item?.on == true
+    override fun needsUnlock() = item?.plug == true
 }
 
 class Favorite1Tile : FavoriteTile(0)

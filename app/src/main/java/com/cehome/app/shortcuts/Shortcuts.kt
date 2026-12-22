@@ -11,7 +11,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Something the widget or a Quick Settings tile can switch: [key] is a device's stable key. */
-data class Shortcut(val key: String, val name: String, val on: Boolean)
+data class Shortcut(val key: String, val name: String, val on: Boolean, val plug: Boolean = false)
 
 /**
  * What the widget and the tiles show and do. They draw from a small copy of the house saved at every change (they are
@@ -34,7 +34,7 @@ object Shortcuts {
 
     private fun all(context: Context): List<Shortcut> = runCatching {
         val list = JSONArray(prefs(context).getString(KEY, "[]"))
-        (0 until list.length()).map { i -> list.getJSONObject(i).let { Shortcut(it.getString("key"), it.getString("name"), it.getBoolean("on")) } }
+        (0 until list.length()).map { i -> list.getJSONObject(i).let { Shortcut(it.getString("key"), it.getString("name"), it.getBoolean("on"), it.optBoolean("plug")) } }
     }.getOrDefault(emptyList())
 
     /** The favourites in their order; while there are none, the rooms. */
@@ -57,8 +57,8 @@ object Shortcuts {
         if (state.loading || state.rooms.isEmpty()) return
         // Away from home or without Google Home some speakers are missing: keep the ones already known.
         val kept = if (state.media.isEmpty()) all(context).filter { it.key.startsWith("m:") } else emptyList()
-        val list = state.devices().map { Shortcut(it.stable, it.name, it.on) } + kept
-        val json = JSONArray(list.map { JSONObject().put("key", it.key).put("name", it.name).put("on", it.on) }).toString()
+        val list = state.devices().map { Shortcut(it.stable, it.name, it.on, it.plug) } + kept
+        val json = JSONArray(list.map { JSONObject().put("key", it.key).put("name", it.name).put("on", it.on).put("plug", it.plug) }).toString()
         prefs(context).edit().putString(KEY, json).apply()
         redraw(context)
     }

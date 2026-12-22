@@ -623,4 +623,5 @@
     <string name="routine_discard_title">Discard changes?</string>
     <string name="routine_discard_body">What you changed in this routine will be lost.</string>
     <string name="routine_discard">Discard</string>
+    <string name="settings_log_body">A record of what Cehome does on this device (routines, connections, errors). It also says when you arrive home and leave, and the names of your devices: share it only with someone you trust.</string>
 </resources>

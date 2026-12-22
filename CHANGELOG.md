@@ -1,6 +1,13 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Puente Hue: emparejar otra vez el mismo puente ya no borra la huella de su certificado (sin ella, un aparato que se hiciera pasar por el puente podía recibir la clave de las luces). Si ya había pasado, se repara sola la primera vez que Cehome habla con el puente en casa.
+- Rutinas: otra aplicación del móvil ya no puede ejecutarlas.
+- Ajustes rápidos: con el móvil bloqueado, un enchufe pide el desbloqueo. Las luces siguen como estaban.
+- La copia que hace Android ya no lleva la clave del puente Hue ni la sesión de Spotify, y solo se sube si va cifrada con el bloqueo del móvil. En un móvil nuevo hay que emparejar el puente otra vez.
+- Diagnóstico: avisa de que el registro dice cuándo llegas y sales de casa y los nombres de tus aparatos.
+- Actualizaciones: antes de abrir el instalador se comprueba que el archivo es una versión más nueva de esta misma app, con su firma. Si no, se borra.
+- Copias de seguridad: un archivo dañado o manipulado ya no puede dejar la app sin arrancar.
 
 ## 3.3.2 — 2026-12-22
 - Rutinas: «Salir de casa» ya no se ejecuta estando en casa cuando la ubicación da un salto. Al salir del círculo, Cehome espera 90 s y, si el puente Hue sigue respondiendo o una lectura nueva de la ubicación dice que sigues en casa, no cuenta como salida (y tampoco se ejecuta después «Llegar a casa»). Mientras tanto vuelve a mirar cada 10 minutos, para que la salida de verdad no se pierda.

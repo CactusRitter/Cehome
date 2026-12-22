@@ -99,7 +99,7 @@ class SettingsRepository(context: Context) {
 
     /** Puts the settings of a backup over these (keys it lacks stay) and tells whoever is watching. */
     fun importValues(values: org.json.JSONObject) {
-        PrefsBackup.import(prefs, values)
+        PrefsBackup.importChecked(prefs, values) { read() }
         _state.value = read()
     }
 

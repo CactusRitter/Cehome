@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android's own backup keeps the settings and the routines, only encrypted with this phone's screen lock; never the key of the Hue Bridge, the Spotify sign-in nor what belongs to this phone. -->
+<data-extraction-rules>
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <exclude domain="sharedpref" path="hue_bridge.xml" />
+        <exclude domain="sharedpref" path="spotify_tokens.xml" />
+        <exclude domain="sharedpref" path="device_only.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="hue_bridge.xml" />
+        <exclude domain="sharedpref" path="spotify_tokens.xml" />
+        <exclude domain="sharedpref" path="device_only.xml" />
+    </device-transfer>
+</data-extraction-rules>

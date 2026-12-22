@@ -65,6 +65,8 @@ object RoutineRunner {
     private const val TAG = "Routines"
     const val CHANNEL = "routines"
     const val EXTRA_RUN = "run_routine"
+    /** Goes with [EXTRA_RUN]: see [RunKey]. */
+    const val EXTRA_KEY = "run_key"
     const val EXTRA_FROM = "run_from"
 
     /** Seconds one run may spend waiting: Android stops a work that lasts some minutes. */
@@ -289,7 +291,7 @@ object RoutineRunner {
         val open = PendingIntent.getActivity(
             // A number of its own for the one that runs the routine: otherwise the others of this routine would run it too.
             context, routine.id.hashCode() + if (retryFrom != null) 1 else 0,
-            Intent(context, MainActivity::class.java).apply { if (retryFrom != null) putExtra(EXTRA_RUN, routine.id).putExtra(EXTRA_FROM, retryFrom) }
+            Intent(context, MainActivity::class.java).apply { if (retryFrom != null) putExtra(EXTRA_RUN, routine.id).putExtra(EXTRA_FROM, retryFrom).putExtra(EXTRA_KEY, RunKey.of(context)) }
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )

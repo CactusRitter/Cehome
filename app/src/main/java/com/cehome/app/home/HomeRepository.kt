@@ -230,6 +230,7 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
     private suspend fun loadHue(): Boolean {
         if (hueAnswers()) return true
         val known = bridge.ip ?: return false
+        if (!bridge.pinned) return false // without its certificate there is no telling ours from another
         val found = runCatching { bridge.discover() }.getOrDefault(emptyList())
         val other = found.singleOrNull()?.ip?.takeIf { it != known } ?: return false
         bridge.moveTo(other)

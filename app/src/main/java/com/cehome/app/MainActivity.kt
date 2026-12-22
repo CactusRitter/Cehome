@@ -66,6 +66,7 @@ class MainActivity : ComponentActivity() {
     private fun runRoutineFrom(intent: android.content.Intent?) {
         val name = intent?.getStringExtra(com.cehome.app.routines.RoutineRunner.EXTRA_RUN) ?: return
         intent.removeExtra(com.cehome.app.routines.RoutineRunner.EXTRA_RUN)
+        if (intent.getStringExtra(com.cehome.app.routines.RoutineRunner.EXTRA_KEY) != com.cehome.app.routines.RunKey.of(this)) return // another app
         // Opened again from the recent apps, maybe hours later: Android repeats the notification's intent, nobody tapped it.
         if (intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         val from = intent.getIntExtra(com.cehome.app.routines.RoutineRunner.EXTRA_FROM, 0)

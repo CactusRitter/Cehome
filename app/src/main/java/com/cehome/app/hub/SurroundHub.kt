@@ -159,7 +159,7 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
     fun restoreValues(values: org.json.JSONObject) {
         stop()
         prefs.edit().clear().apply()
-        com.ce.kit.backup.PrefsBackup.import(prefs, values)
+        com.ce.kit.backup.PrefsBackup.importChecked(prefs, values) { savedState() }
         _state.value = savedState()
         start()
     }

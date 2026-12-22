@@ -622,4 +622,5 @@
     <string name="routine_discard_title">Änderungen verwerfen?</string>
     <string name="routine_discard_body">Was du an dieser Routine geändert hast, geht verloren.</string>
     <string name="routine_discard">Verwerfen</string>
+    <string name="settings_log_body">Ein Protokoll dessen, was Cehome auf diesem Gerät tut (Routinen, Verbindungen, Fehler). Es zeigt auch, wann du nach Hause kommst und gehst, und die Namen deiner Geräte: Teile es nur mit jemandem, dem du vertraust.</string>
 </resources>

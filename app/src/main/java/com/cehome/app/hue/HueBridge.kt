@@ -45,23 +45,19 @@ class HueBridge(context: Context) {
     private val trust = object : X509TrustManager {
         override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) = throw CertificateException()
         override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String?) {
-            val seen = sha256(chain.first().encoded)
-            val pinned = prefs.getString(KEY_PIN, null)
-            when {
-                pinned == null -> pendingPin = seen
-                pinned != seen -> throw CertificateException("The Hue Bridge certificate changed")
-            }
+            val pinned = prefs.getString(KEY_PIN, null) ?: return // until an answer with our key fixes it (see [get])
+            if (pinned != sha256(chain.first().encoded)) throw CertificateException("The Hue Bridge certificate changed")
         }
         override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
     }
 
-    /** The certificate seen while pairing, saved together with the key once pairing works. */
-    @Volatile private var pendingPin: String? = null
+    /** Pairing with a bridge again (up to 3.3.2) forgot its certificate, and from then on any other would do. */
+    val pinned: Boolean get() = prefs.contains(KEY_PIN)
 
     val http: OkHttpClient = OkHttpClient.Builder()
         .sslSocketFactory(SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) }.socketFactory, trust)
         // The certificate names the bridge's id, not its address: the pin above is what proves it is our bridge.
-        .hostnameVerifier { host, _ -> host == ip || host == pairingIp }
+        .hostnameVerifier { host, _ -> host == ip }
         .connectTimeout(4, TimeUnit.SECONDS)
         .readTimeout(10, TimeUnit.SECONDS)
         .build()
@@ -69,14 +65,13 @@ class HueBridge(context: Context) {
     /** No read timeout: the event stream stays open while the app is open. */
     val streamHttp: OkHttpClient = http.newBuilder().readTimeout(0, TimeUnit.SECONDS).build()
 
-    @Volatile private var pairingIp: String? = null
-
     fun request(path: String): Request.Builder =
         Request.Builder().url("https://$ip$path").header("hue-application-key", appKey.orEmpty())
 
     suspend fun get(path: String): JSONObject = withContext(Dispatchers.IO) {
         http.newCall(request(path).build()).execute().use { r ->
             if (!r.isSuccessful) throw HueException(r.code)
+            if (!pinned && paired) r.handshake?.peerCertificates?.firstOrNull()?.let { prefs.edit().putString(KEY_PIN, sha256(it.encoded)).apply() }
             JSONObject(r.body.string())
         }
     }
@@ -159,23 +154,32 @@ class HueBridge(context: Context) {
      * Returns true once paired.
      */
     suspend fun pair(bridgeIp: String, deviceName: String, seconds: Int = 40): Boolean = withContext(Dispatchers.IO) {
-        pairingIp = bridgeIp
-        pendingPin = null
+        // A connection of its own: here any certificate is good, and the one of the bridge whose button is pressed is the one
+        // remembered (also when it is the bridge we already had).
+        val anyone = object : X509TrustManager {
+            override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) = throw CertificateException()
+            override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String?) = Unit
+            override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+        }
+        val pairing = OkHttpClient.Builder()
+            .sslSocketFactory(SSLContext.getInstance("TLS").apply { init(null, arrayOf(anyone), null) }.socketFactory, anyone)
+            .hostnameVerifier { host, _ -> host == bridgeIp }
+            .connectTimeout(4, TimeUnit.SECONDS)
+            .readTimeout(10, TimeUnit.SECONDS)
+            .build()
         val body = JSONObject().put("devicetype", "cehome#${deviceName.take(19)}").put("generateclientkey", true)
         repeat(seconds / 2) {
             val answer = runCatching {
-                http.newCall(Request.Builder().url("https://$bridgeIp/api").post(body.toString().toRequestBody(JSON)).build())
-                    .execute().use { JSONArray(it.body.string()).getJSONObject(0) }
+                pairing.newCall(Request.Builder().url("https://$bridgeIp/api").post(body.toString().toRequestBody(JSON)).build())
+                    .execute().use { r -> r.handshake!!.peerCertificates.first() to JSONArray(r.body.string()).getJSONObject(0) }
             }.getOrNull()
-            val key = answer?.optJSONObject("success")?.optString("username")
+            val key = answer?.second?.optJSONObject("success")?.optString("username")
             if (!key.isNullOrEmpty()) {
-                prefs.edit().putString(KEY_IP, bridgeIp).putString(KEY_APP_KEY, key).putString(KEY_PIN, pendingPin).apply()
-                pairingIp = null
+                prefs.edit().putString(KEY_IP, bridgeIp).putString(KEY_APP_KEY, key).putString(KEY_PIN, sha256(answer.first.encoded)).apply()
                 return@withContext true
             }
             delay(2_000)
         }
-        pairingIp = null
         false
     }
 

@@ -625,4 +625,5 @@
     <string name="routine_discard_title">¿Descartar los cambios?</string>
     <string name="routine_discard_body">Se perderá lo que has cambiado en esta rutina.</string>
     <string name="routine_discard">Descartar</string>
+    <string name="settings_log_body">Un registro de lo que hace Cehome en este dispositivo (rutinas, conexiones, errores). También dice cuándo llegas y sales de casa y los nombres de tus aparatos: compártelo solo con alguien de confianza.</string>
 </resources>
