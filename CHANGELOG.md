@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 3.3.3 — 2026-12-22
 - Puente Hue: emparejar otra vez el mismo puente ya no borra la huella de su certificado (sin ella, un aparato que se hiciera pasar por el puente podía recibir la clave de las luces). Si ya había pasado, se repara sola la primera vez que Cehome habla con el puente en casa.
 - Rutinas: otra aplicación del móvil ya no puede ejecutarlas.
 - Ajustes rápidos: con el móvil bloqueado, un enchufe pide el desbloqueo. Las luces siguen como estaban.

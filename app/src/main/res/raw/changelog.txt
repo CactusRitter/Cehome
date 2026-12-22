@@ -1,3 +1,10 @@
+## 3.3.3
+- Security: Cehome always checks that it is talking to your own Hue Bridge, also after pairing it again.
+- Other apps on the phone can no longer run your routines.
+- With the phone locked, switching a plug from Quick Settings asks you to unlock it. Lights stay as they were.
+- Android’s backup no longer carries the key of your Hue Bridge: on a new phone you pair it again.
+- Updates are checked before they are installed, and a damaged backup can no longer stop Cehome from starting.
+
 ## 3.3.2
 - “Leaving home” no longer runs while you are at home because the location jumped: Cehome waits 90 seconds and checks whether you are really gone. The real departure is not missed either, even if the phone was off.
 - Long waits and “turn off after” happen on time while the phone sleeps, and go on after a restart.

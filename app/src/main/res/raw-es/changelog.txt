@@ -1,3 +1,10 @@
+## 3.3.3
+- Seguridad: Cehome comprueba siempre que habla con tu propio puente Hue, también después de emparejarlo otra vez.
+- Otras aplicaciones del móvil ya no pueden ejecutar tus rutinas.
+- Con el móvil bloqueado, cambiar un enchufe desde los ajustes rápidos pide desbloquearlo. Las luces siguen igual.
+- La copia de Android ya no lleva la clave de tu puente Hue: en un móvil nuevo se empareja otra vez.
+- Las actualizaciones se comprueban antes de instalarse, y una copia dañada ya no impide que Cehome arranque.
+
 ## 3.3.2
 - «Salir de casa» ya no se ejecuta estando en casa porque la ubicación dé un salto: Cehome espera 90 segundos y comprueba si te has ido de verdad. La salida real tampoco se pierde, ni con el móvil apagado.
 - Las esperas largas y «apagar después de» se cumplen a su hora con el móvil en reposo y siguen tras un reinicio.

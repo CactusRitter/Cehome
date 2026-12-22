@@ -1,3 +1,10 @@
+## 3.3.3
+- Sicherheit: Cehome prüft immer, ob es mit deiner eigenen Hue Bridge spricht, auch nach erneutem Koppeln.
+- Andere Apps auf dem Handy können deine Routinen nicht mehr starten.
+- Bei gesperrtem Handy verlangt das Schalten einer Steckdose über die Schnelleinstellungen das Entsperren. Lampen bleiben wie bisher.
+- Die Android-Sicherung enthält den Schlüssel deiner Hue Bridge nicht mehr: Auf einem neuen Handy koppelst du sie erneut.
+- Updates werden vor der Installation geprüft, und eine beschädigte Sicherung kann Cehome nicht mehr am Starten hindern.
+
 ## 3.3.2
 - „Zuhause verlassen“ läuft nicht mehr, während du zu Hause bist, nur weil der Standort springt: Cehome wartet 90 Sekunden und prüft, ob du wirklich weg bist. Auch das echte Weggehen geht nicht verloren, selbst wenn das Handy aus war.
 - Lange Wartezeiten und „ausschalten nach“ passieren pünktlich, auch wenn das Handy ruht, und gehen nach einem Neustart weiter.
