@@ -1,3 +1,11 @@
+## 3.5.1
+- Pairing a new Hue bridge works again. It had been broken since 3.3.3; bridges you had already paired kept working.
+- “Turn off all lights”: if one light fails, the lights in the other rooms no longer stay on. The widget now tells you when it can't reach your home.
+- Routines: “between 8:00 and 8:00” means all day. If part of a routine can't be read, the routine is switched off instead of running without its condition.
+- Restoring a backup that has no routines no longer deletes the ones you have.
+- Music: a moment without network no longer clears what's playing or the list of speakers.
+- If the Hue bridge is busy, Cehome tries again instead of failing.
+
 ## 3.5.0
 - Routines: Save, Try, Duplicate and Delete are together in a bar at the bottom. Save is always in sight and lights up when there are changes.
 - Music: tapping a Nest that has been quiet for a while did nothing. Spotify only lets its own app start on it: now Cehome says so and opens Spotify.

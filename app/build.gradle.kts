@@ -15,8 +15,8 @@ android {
         minSdk = 29
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 24
-        versionName = "3.5.0"
+        versionCode = 25
+        versionName = "3.5.1"
         // Spotify: the app's Client ID (not secret: Spotify uses PKCE). It lives in local.properties like Cemail's ids.
         val localProps = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
         buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"${localProps.getProperty("cehome.spotify.clientId", "")}\"")

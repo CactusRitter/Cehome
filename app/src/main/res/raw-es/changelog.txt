@@ -1,3 +1,11 @@
+## 3.5.1
+- Emparejar un puente Hue nuevo vuelve a funcionar. Fallaba desde la 3.3.3; los que ya tenías emparejados seguían bien.
+- «Apagar todas las luces»: si falla una luz, las de las demás salas ya no se quedan encendidas. El widget avisa cuando no hay conexión con tu casa.
+- Rutinas: «entre las 8:00 y las 8:00» es todo el día. Si una parte de una rutina no se puede leer, la rutina se desactiva en vez de ejecutarse sin su condición.
+- Restaurar una copia que no tiene rutinas ya no borra las que tienes.
+- Música: un momento sin red ya no borra lo que suena ni la lista de altavoces.
+- Si el puente Hue está ocupado, Cehome lo vuelve a intentar en vez de fallar.
+
 ## 3.5.0
 - Rutinas: Guardar, Probar, Duplicar y Eliminar están juntas en una barra abajo. Guardar está siempre a la vista y se ilumina cuando hay cambios.
 - Música: al tocar un Nest que llevaba un rato parado no pasaba nada. Spotify solo deja que empiece desde su app: ahora Cehome lo dice y abre Spotify.

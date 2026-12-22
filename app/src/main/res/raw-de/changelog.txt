@@ -1,3 +1,11 @@
+## 3.5.1
+- Eine neue Hue Bridge lässt sich wieder koppeln. Das ging seit 3.3.3 nicht; bereits gekoppelte Bridges funktionierten weiter.
+- „Alle Lichter ausschalten“: Wenn eine Lampe nicht reagiert, bleiben die Lampen in den anderen Räumen nicht mehr an. Das Widget sagt dir, wenn dein Zuhause nicht erreichbar ist.
+- Routinen: „Zwischen 8:00 und 8:00“ heißt den ganzen Tag. Wenn sich ein Teil einer Routine nicht lesen lässt, wird sie deaktiviert, statt ohne ihre Bedingung zu laufen.
+- Das Wiederherstellen einer Sicherung ohne Routinen löscht deine vorhandenen Routinen nicht mehr.
+- Musik: Ein kurzer Netzausfall löscht nicht mehr, was gerade läuft, und auch nicht die Liste der Lautsprecher.
+- Wenn die Hue Bridge beschäftigt ist, versucht Cehome es noch einmal, statt abzubrechen.
+
 ## 3.5.0
 - Routinen: Speichern, Testen, Duplizieren und Löschen sind zusammen in einer Leiste unten. Speichern ist immer zu sehen und leuchtet auf, wenn es Änderungen gibt.
 - Musik: Das Tippen auf einen Nest, der länger still war, bewirkte nichts. Spotify lässt dort nur die eigene App starten: Jetzt sagt Cehome das und öffnet Spotify.

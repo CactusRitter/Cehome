@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+## 3.5.1 — 2026-12-23
 - **Puente Hue: emparejar uno nuevo no funcionaba desde la 3.3.3**, y uno emparejado antes no llegaba a guardar su certificado. Arreglado: el certificado se toma de la propia conexión.
 - «Apagar todo» (rutinas y widget) apaga todas las luces a la vez: si una falla, las de las demás salas ya no se quedan encendidas. Y el widget avisa si no hay conexión con la casa, en vez de darlo por hecho.
 - Escenas con un enchufe dentro: se envía al puente solo lo que entiende (antes iba un dato de más con los blancos).
