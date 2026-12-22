@@ -84,6 +84,10 @@ import com.ce.kit.ui.springClickable
 import com.ce.kit.ui.theme.LocalSkin
 import com.ce.kit.ui.theme.Skin
 import com.cehome.app.CehomeApp
+import com.ce.kit.ui.GlassDialog
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
+import android.content.Intent
 import com.cehome.app.R
 import com.cehome.app.spotify.MusicState
 import com.cehome.app.spotify.Playlist
@@ -155,7 +159,19 @@ fun MusicTab(app: CehomeApp, padding: PaddingValues, onConnections: () -> Unit) 
     val houseOnly = house.media.filter { m -> !m.screen && state.devices.none { it.name.equals(m.name, ignoreCase = true) } }
     val targets = state.devices.map { Target(it.id, it.name, it.volume, it.active, phone = it.type.equals("Smartphone", true)) } +
         houseOnly.map { Target(null, it.name, null, false, it.online) }
-    val send: (Target) -> Unit = { t -> run { (t.id ?: spotify.deviceNamed(t.name))?.let { spotify.transfer(it) } } }
+    // A Google speaker that has been quiet for a while is not on Spotify's list, and Spotify refuses to start on it from another
+    // app (404): only Spotify's own app can wake it. Say so instead of doing nothing.
+    val sheet = LocalSheet.current
+    val send: (Target) -> Unit = { t ->
+        run {
+            val id = t.id ?: spotify.deviceNamed(t.name)
+            if (id != null) spotify.transfer(id)
+            else {
+                AppLog.i("Music", "Spotify does not list ${t.name}")
+                sheet.value = { AsleepDialog(t.name, onFailed = { failed = true }) { sheet.value = null } }
+            }
+        }
+    }
     val play: (Playlist) -> Unit = { list -> run { spotify.playContext(list.uri, state.now?.device?.id ?: state.devices.firstOrNull()?.id) } }
     val cover = rememberCover(state.now?.artUrl)
     val tint by animateColorAsState(cover?.color ?: Color.Transparent, glassSpring(), label = "tabTint")
@@ -177,6 +193,26 @@ fun MusicTab(app: CehomeApp, padding: PaddingValues, onConnections: () -> Unit) 
         if (wide) MusicWide(state, cover, failed, actions, targets, send, play, padding)
         else MusicPhone(state, cover, failed, actions, targets, send, play, padding, settings.playlistsAsList, app.settings::setPlaylistsAsList)
     }
+}
+
+/** A speaker only Spotify's own app can wake: says it and opens Spotify. */
+@Composable
+private fun AsleepDialog(speaker: String, onFailed: () -> Unit, onClose: () -> Unit) {
+    var shown by remember { mutableStateOf(true) }
+    val context = LocalContext.current
+    GlassDialog(
+        visible = shown,
+        title = stringResource(R.string.music_asleep_title, speaker),
+        message = stringResource(R.string.music_asleep_body, speaker),
+        confirmLabel = stringResource(R.string.music_open_spotify),
+        onConfirm = {
+            shown = false
+            onClose()
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, "spotify:".toUri()).setPackage("com.spotify.music")) }
+                .onFailure { AppLog.e("Music", "Spotify could not be opened", it); onFailed() }
+        },
+        onDismiss = { shown = false; onClose() },
+    )
 }
 
 /** The playlist or album the music comes from, by name (null when Spotify does not say or it is not one of the user's). */

@@ -74,6 +74,9 @@
     <string name="view_as_list">Show as a list</string>
     <string name="view_as_covers">Show as covers</string>
     <string name="music_play_here">Play here</string>
+    <string name="music_asleep_title">Start %1$s from Spotify</string>
+    <string name="music_asleep_body">Spotify does not let other apps start on %1$s after it has been quiet for a while. Open Spotify, choose %1$s there and come back: from then on you control it here.</string>
+    <string name="music_open_spotify">Open Spotify</string>
     <string name="music_playing_here">Playing here</string>
     <!-- Routines -->
     <string name="home_place_title">Your home</string>

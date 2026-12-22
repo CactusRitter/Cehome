@@ -74,6 +74,9 @@
     <string name="view_as_list">Ver como lista</string>
     <string name="view_as_covers">Ver como portadas</string>
     <string name="music_play_here">Reproducir aquí</string>
+    <string name="music_asleep_title">Empieza en %1$s desde Spotify</string>
+    <string name="music_asleep_body">Spotify no deja que otras apps empiecen a sonar en %1$s si lleva un rato parado. Abre Spotify, elige ahí %1$s y vuelve: desde entonces lo controlas aquí.</string>
+    <string name="music_open_spotify">Abrir Spotify</string>
     <string name="music_playing_here">Suena aquí</string>
     <!-- Routines -->
     <string name="home_place_title">Tu casa</string>

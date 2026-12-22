@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Música: al tocar un Nest que lleva un rato parado no pasaba nada. Spotify no deja que otra app empiece a sonar en él; ahora Cehome lo dice y abre Spotify para elegirlo ahí.
+
 ## 3.4.0 — 2026-12-22
 - Ajustes: las tarjetas dejan ver el fondo, como en el resto de la app, y los botones para elegir tienen un borde que se nota. Las páginas largas siguen hasta el borde de abajo en vez de cortarse en seco.
 - Ajustes, igual en todas las apps: los mismos iconos en «Copia de seguridad» y «Diagnóstico», y los botones «Crear copia» y «Restaurar copia».
