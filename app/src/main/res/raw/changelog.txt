@@ -1,3 +1,8 @@
+## 3.4.0
+- Settings let the background through, their buttons are easy to tell apart, and long pages reach the bottom of the screen.
+- The section titles start at the same distance from the edge in every tab.
+- Devices tells you what to do when nothing is connected yet, instead of staying empty.
+
 ## 3.3.3
 - Security: Cehome always checks that it is talking to your own Hue Bridge, also after pairing it again.
 - Other apps on the phone can no longer run your routines.

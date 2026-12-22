@@ -1,3 +1,8 @@
+## 3.4.0
+- Los Ajustes dejan ver el fondo, sus botones se distinguen bien y las páginas largas llegan hasta abajo.
+- Los rótulos de sección empiezan a la misma distancia del borde en todas las pestañas.
+- Dispositivos te dice qué hacer cuando aún no hay nada conectado, en vez de quedarse en blanco.
+
 ## 3.3.3
 - Seguridad: Cehome comprueba siempre que habla con tu propio puente Hue, también después de emparejarlo otra vez.
 - Otras aplicaciones del móvil ya no pueden ejecutar tus rutinas.

@@ -1,3 +1,8 @@
+## 3.4.0
+- Die Einstellungen lassen den Hintergrund durchscheinen, ihre Knöpfe sind gut zu erkennen, und lange Seiten reichen bis ganz nach unten.
+- Die Abschnittstitel beginnen in jedem Tab im gleichen Abstand vom Rand.
+- Geräte sagt dir, was zu tun ist, wenn noch nichts verbunden ist, statt leer zu bleiben.
+
 ## 3.3.3
 - Sicherheit: Cehome prüft immer, ob es mit deiner eigenen Hue Bridge spricht, auch nach erneutem Koppeln.
 - Andere Apps auf dem Handy können deine Routinen nicht mehr starten.
