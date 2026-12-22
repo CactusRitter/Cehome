@@ -16,6 +16,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -93,6 +94,27 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
     private var job: Job? = null
     @Volatile private var socket: Socket? = null
     private val writing = Mutex()
+
+    /**
+     * Whether the Hub is on the line now. [HubState.link] is for the screen: it still says connected after hanging up, so
+     * coming back to Cehome does not blink. Routines, which run with Cehome closed, must not believe it.
+     */
+    @Volatile var connected = false
+        private set
+
+    /** A routine is giving it orders: leaving the screen then does not hang up, the routine does when it is done. */
+    @Volatile var inUse = false
+
+    /** Connects and waits until the Hub has said how it is (what is known from before may be old); false if it does not answer. */
+    suspend fun connect(): Boolean {
+        start()
+        if (withTimeoutOrNull(20_000) { while (!connected) delay(100) } == null) return false
+        delay(1_000) // the questions of readAll and their answers
+        return connected
+    }
+
+    /** Waits a little for something the Hub is about to say; false if it does not. */
+    suspend fun known(what: (HubState) -> Boolean): Boolean = withTimeoutOrNull(5_000) { state.first(what) } != null
 
     /** The volume to go back to after silence, by input. */
     private val beforeSilence = HashMap<Int, Int>()
@@ -220,14 +242,17 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
             if (!talked) throw e
         } finally {
             runCatching { s.close() }
-            if (socket === s) socket = null
+            if (socket === s) close()
         }
         return talked
     }
 
-    private fun close() {
+    private val line = Any()
+
+    private fun close() = synchronized(line) {
         runCatching { socket?.close() }
         socket = null
+        connected = false
     }
 
     /** The lists that come one frame at a time, until they are whole. */
@@ -260,6 +285,7 @@ class SurroundHub(context: Context, private val scope: CoroutineScope, private v
             }.copy(link = HubLink.CONNECTED)
         }
         if (message is HubMessage.PairedEnd) pairedLists++
+        synchronized(line) { if (socket != null) connected = true }
         val now = _state.value.source?.index
         if (now != null && now != before) scope.launch { runCatching { send(HubProtocol.askVolume(now)) } }
     }

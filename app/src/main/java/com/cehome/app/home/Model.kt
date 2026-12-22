@@ -95,6 +95,8 @@ data class HomeState(
     val loading: Boolean = true,
     /** A short reason when the house cannot be reached (no bridge on this network and no Google Home access…). */
     val problem: Problem? = null,
+    /** The stretch of looking at the house this belongs to: a change only counts within one (see [HouseWatch]). */
+    val session: Int = 0,
 )
 
 enum class Problem { NOT_SET_UP, UNREACHABLE }

@@ -108,6 +108,82 @@ class RoutinesTest {
         assertEquals(ZonedDateTime.of(2026, 12, 24, 10, 0, 0, 0, vienna), RoutineTime.next(Starter.At(TimeOfDay.Clock(600), date = "2026-12-24"), friday, null))
     }
 
+    @Test fun theClockTimeHoldsTheDayTheClocksChange() {
+        // 28 March 2027: at 2:00 it is 3:00. 31 October 2027: at 3:00 it is 2:00 again.
+        for (day in listOf(LocalDate.of(2027, 3, 28), LocalDate.of(2027, 10, 31))) {
+            val eve = day.minusDays(1).atTime(22, 0).atZone(vienna)
+            val seven = RoutineTime.next(Starter.At(TimeOfDay.Clock(7 * 60)), eve, null)!!
+            assertEquals(day.atTime(7, 0).atZone(vienna), seven)
+            // Once it has run, the next one is tomorrow's: never twice the same day.
+            assertEquals(day.plusDays(1).atTime(7, 0).atZone(vienna), RoutineTime.next(Starter.At(TimeOfDay.Clock(7 * 60)), seven.plusSeconds(2), null))
+            // The sun, against the same calculation made for that day's offset.
+            val (rise, _) = RoutineTime.sun(day, graz.latitude, graz.longitude, seven.offset.totalSeconds / 60)!!
+            val sunrise = RoutineTime.next(Starter.At(TimeOfDay.Sun(true)), eve, graz)!!
+            assertEquals(rise, sunrise.hour * 60 + sunrise.minute)
+        }
+        // A time that does not exist that day is the one an hour later.
+        val gap = RoutineTime.next(Starter.At(TimeOfDay.Clock(2 * 60 + 30)), ZonedDateTime.of(2027, 3, 27, 22, 0, 0, 0, vienna), null)!!
+        assertEquals(ZonedDateTime.of(2027, 3, 28, 3, 30, 0, 0, vienna), gap)
+    }
+
+    @Test fun aDepartureIsConfirmedDiscardedOrLookedAtAgain() {
+        // The bridge or the location say that it is still there: a jump, whatever the network and however many times it was looked at.
+        for (attempt in 0..5) for (wifi in listOf(true, false)) assertEquals(RoutineRunner.Leaving.HOME, RoutineRunner.leaving(true, wifi, attempt))
+        // Out of the circle and on mobile data: it left, at the first look.
+        assertEquals(RoutineRunner.Leaving.LEFT, RoutineRunner.leaving(false, onWifi = false, attempt = 0))
+        // On a Wi‑Fi (home's, with the bridge busy, or another one) or without a location: two more looks, and then it left.
+        for ((home, wifi) in listOf(false to true, null to true, null to false)) {
+            assertEquals(RoutineRunner.Leaving.UNCLEAR, RoutineRunner.leaving(home, wifi, 0))
+            assertEquals(RoutineRunner.Leaving.UNCLEAR, RoutineRunner.leaving(home, wifi, 1))
+            assertEquals(RoutineRunner.Leaving.LEFT, RoutineRunner.leaving(home, wifi, 2))
+        }
+    }
+
+    @Test fun aReadingOfTheLocationSaysOnlyWhatItKnows() {
+        assertEquals(true, RoutineRunner.inside(metres = 20f, accuracy = 15f, radius = 150f))
+        assertEquals(false, RoutineRunner.inside(metres = 400f, accuracy = 30f, radius = 150f))
+        // A coarse reading, or one near the edge, could be either.
+        assertNull(RoutineRunner.inside(metres = 100f, accuracy = 900f, radius = 150f))
+        assertNull(RoutineRunner.inside(metres = 170f, accuracy = 40f, radius = 150f))
+    }
+
+    @Test fun aRoutineThatComesTooLateIsLetGo() {
+        val due = 1_000_000_000L
+        assertFalse(RoutineRunner.late(due, due, 30))
+        assertFalse(RoutineRunner.late(due, due + 30 * 60_000L, 30))
+        assertTrue(RoutineRunner.late(due, due + 31 * 60_000L, 30))
+        // Works from before 3.3.2 do not say when they were due: they are done as always.
+        assertFalse(RoutineRunner.late(0, due, 30))
+    }
+
+    @Test fun aStoppedRunGoesOnFromItsStep() {
+        val work = "0b6a2f0e-5f5f-4f39-9f39-3d0f0c7e1a11"
+        assertEquals(3, RoutineRunner.reached("$work:3", work))
+        // Nothing noted, or by another run of the same routine: from the beginning.
+        assertNull(RoutineRunner.reached(null, work))
+        assertNull(RoutineRunner.reached("another:3", work))
+    }
+
+    @Test fun whatWaitsForItsTimeIsKept() {
+        var saved: String? = null
+        val store = LaterStore({ saved }, { saved = it })
+        val rest = Later("resume", "r1", 3, 5_000)
+        val off = Later("off", "r1", 0, 6_000)
+        store.put(rest); store.put(off); store.put(Later("off", "r1", 2, 7_000)); store.put(Later("leave-check", "", 0, 8_000))
+        // Read again from what was saved, as after a restart.
+        assertEquals(4, LaterStore({ saved }, {}).all().size)
+        assertEquals(rest, LaterStore({ saved }, {}).find("resume:r1"))
+        // A new wait of the same routine takes the place of the old one, and the end of the old one does not take it away.
+        val again = rest.copy(at = 9_000)
+        store.put(again)
+        store.remove(rest)
+        assertEquals(again, store.find("resume:r1"))
+        store.remove(again)
+        assertNull(store.find("resume:r1"))
+        assertEquals(off, store.find("off:r1:0"))
+        assertEquals(emptyList<Later>(), LaterStore.read("not json"))
+    }
+
     @Test fun afterSunsetWhenArriving() {
         val example = Routine(
             "a", "Llegar a casa", listOf(Starter.Arrive),

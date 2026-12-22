@@ -17,8 +17,9 @@ import kotlinx.coroutines.flow.map
 class CehomeApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        home.switcher = { media -> hub.state.value.let { if (it.link == com.cehome.app.hub.HubLink.CONNECTED && it.name == media.name) hub::setPower else null } }
+        home.switcher = { media -> if (hub.connected && hub.state.value.name == media.name) hub::setPower else null }
         com.ce.kit.CeKit.init(this, com.ce.kit.CeAppConfig("Cehome", BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, "CactusRitter/Cehome"))
+        com.ce.kit.log.Health.counts = { linkedMapOf("routines" to routines.routines.value.size, "waiting" to routines.laters.all().size) }
         appScope.launch { com.cehome.app.routines.RoutineRunner.sync(this@CehomeApp) }
         // Keeps the widget and the tiles as the house is (once it has settled).
         appScope.launch {
@@ -28,15 +29,13 @@ class CehomeApp : Application() {
                     com.cehome.app.shortcuts.Shortcuts.publish(this@CehomeApp, state)
                 }
         }
-        // Routines started by a light or a plug that goes on or off (seen while Cehome runs and reads the house).
+        // Routines started by a light or a plug that goes on or off (seen while Cehome is open and follows the house).
         appScope.launch {
-            var before: com.cehome.app.home.HomeState? = null
+            val watch = com.cehome.app.home.HouseWatch()
             home.state.collect { now ->
-                val old = before
-                if (!now.loading && now.lightsFrom != null) before = now
-                if (old == null || now.loading || now.lightsFrom != old.lightsFrom) return@collect
-                com.cehome.app.routines.RoutineRunner.changed(old.rooms, now.rooms, routines.routines.value).forEach { id ->
-                    launch { com.cehome.app.routines.RoutineRunner.start(this@CehomeApp, id, com.cehome.app.routines.Cause.DEVICE) }
+                val before = watch.before(now) ?: return@collect
+                com.cehome.app.routines.RoutineRunner.changed(before, now.rooms, routines.routines.value).forEach { id ->
+                    com.cehome.app.routines.RoutineRunner.start(this@CehomeApp, id, com.cehome.app.routines.Cause.DEVICE)
                 }
             }
         }

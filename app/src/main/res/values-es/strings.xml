@@ -99,6 +99,7 @@
     <string name="routine_done">Hecho.</string>
     <string name="routine_incomplete">Algunos pasos no se han podido hacer.</string>
     <string name="routine_failed_tap">No se ha podido terminar. Toca para hacerlo ahora.</string>
+    <string name="routine_off_failed">No se han podido apagar las luces pasado el tiempo (%1$s).</string>
     <string name="routines_channel">Rutinas</string>
     <string name="routines_running">Haciendo una rutina…</string>
     <string name="routines_note">Al llegar, Cehome espera un momento a la wifi de casa para usar el puente de Hue; fuera, va por Google Home. Las rutinas empiezan solas también con Cehome cerrada; si una falla, te avisa para terminarla con un toque.</string>
@@ -428,8 +429,8 @@
     <string name="routines_auto_hint">Abre una rutina y añade un «cuándo» para que empiece sola: a una hora, al atardecer, al llegar…</string>
     <string name="save">Guardar</string>
     <string name="starter_arrive">Llego a casa</string>
-    <string name="starter_changes_long">Cehome lo nota mientras está en marcha (abierta o usada hace poco); con el móvil mucho rato en reposo, puede que no.</string>
-    <string name="starter_changes_note">Con Cehome en marcha</string>
+    <string name="starter_changes_long">Cehome lo nota solo mientras está abierta en la pantalla: lo que cambia con ella cerrada no cuenta.</string>
+    <string name="starter_changes_note">Con Cehome abierta</string>
     <string name="starter_hand">Solo a mano</string>
     <string name="starter_hand_note">Su ▶, Inicio o el widget</string>
     <string name="starter_hand_pick">Sin nada más: se toca y se hace</string>
@@ -482,7 +483,7 @@
     <string name="turns_on">Se enciende</string>
     <string name="volume_at">volumen %1$d %%</string>
     <string name="volume_at_plain">volumen %1$d</string>
-    <string name="wait_long_note">Una espera larga sigue luego aunque Cehome esté cerrada; Android puede retrasarla un poco.</string>
+    <string name="wait_long_note">Una espera larga sigue luego aunque Cehome esté cerrada.</string>
     <string name="what_do">Hacer</string>
     <string name="what_lights">Qué (puedes elegir varias)</string>
     <string name="when_add">Añadir cuándo</string>
@@ -605,6 +606,7 @@
     <string name="rt_act_skip_cond">ignorada (%1$s)</string>
     <string name="rt_act_skip_rest">ignorada (en descanso)</string>
     <string name="rt_act_skip_off">ignorada (desactivada)</string>
+    <string name="rt_act_skip_late">ignorada (llegaba tarde)</string>
     <string name="rt_tag_lights_on">Enciende luces</string>
     <string name="rt_tag_lights_off">Apaga luces</string>
     <string name="rt_tag_music">Música</string>

@@ -119,7 +119,7 @@ fun RoutineEditor(app: CehomeApp, id: String, onBack: () -> Unit, onOpen: (Strin
         if (running == true) return
         running = true
         tried = true
-        app.appScope.launch { running = RoutineRunner.run(context, routine.id); kotlinx.coroutines.delay(4_000); running = null }
+        app.appScope.launch { running = RoutineRunner.byHand(context, routine.id); kotlinx.coroutines.delay(4_000); running = null }
     }
     fun close() { sheet.value = null }
 

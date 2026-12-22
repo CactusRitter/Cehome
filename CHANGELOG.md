@@ -1,7 +1,19 @@
 # Cambios de Cehome
 
 ## Sin publicar
-- Rutinas: «Salir de casa» ya no se ejecuta estando en casa cuando la ubicación da un salto. Al salir del círculo, Cehome espera 90 s y, si el puente Hue sigue respondiendo, no cuenta como salida (y tampoco se ejecuta después «Llegar a casa»).
+- Rutinas: «Salir de casa» ya no se ejecuta estando en casa cuando la ubicación da un salto. Al salir del círculo, Cehome espera 90 s y, si el puente Hue sigue respondiendo o una lectura nueva de la ubicación dice que sigues en casa, no cuenta como salida (y tampoco se ejecuta después «Llegar a casa»). Mientras tanto vuelve a mirar cada 10 minutos, para que la salida de verdad no se pierda.
+- Rutinas: si el móvil estaba apagado o sin ubicación cuando saliste de casa, Cehome se da cuenta después y «Salir» y «Llegar a casa» funcionan. Si se apaga la ubicación, la vigilancia de casa se recupera sola.
+- Rutinas: «Solo si: en casa / fuera» ya no toma cualquier wifi por la de casa.
+- Rutinas: las esperas largas y «apagar después de» se cumplen a su hora aunque el móvil esté en reposo, y siguen tras un reinicio. Si no se pueden terminar, llega un aviso.
+- Rutinas: una rutina con muchas esperas cortas ya no se corta ni vuelve a empezar; si Android la para, sigue por donde iba. El aviso «no se ha podido terminar» sigue desde el paso que falló, no desde el principio.
+- Rutinas: una rutina que no pudo empezar a su hora (sin conexión) ya no se ejecuta horas después: pasada media hora se deja, se apunta en Actividad y, si era de horario, avisa. «Salir de casa» solo se ejecuta si sigues fuera.
+- Rutinas: el día del cambio de hora se ejecutan a su hora (antes, una hora antes o después).
+- Rutinas: «cuando una luz se enciende o se apaga» cuenta solo lo que cambia con Cehome abierta; abrirla ya no ejecuta rutinas por cambios de hace horas.
+- Rutinas: una espera de 1 min 30 s ya no se muestra como «1 min».
+- Rutinas: las que lanzas a mano (también desde el widget) siguen aunque salgas de Cehome.
+- Rutinas: volver a Cehome desde las apps recientes ya no repite una rutina reintentada desde un aviso.
+- Surround Hub X: los pasos del Hub en una rutina funcionan con Cehome cerrada (antes fallaban si la habías abierto antes).
+- Spotify: la sesión ya no se pierde si cambias de pestaña justo cuando se renueva. En las rutinas, si Spotify no está conectado o no encuentra el altavoz, el paso falla y avisa, en vez de darlo por hecho o sonar en otro sitio.
 - Por dentro: CeKit al día (barra de acciones común; Cehome no la usa).
 - Rutinas: al reintentar desde el aviso «no se pudo terminar», la rutina ya no se ejecuta dos veces.
 

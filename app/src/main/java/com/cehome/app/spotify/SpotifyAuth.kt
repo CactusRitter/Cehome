@@ -7,7 +7,10 @@ import android.net.Uri
 import com.ce.kit.auth.TokenFailure
 import com.ce.kit.auth.TokenStore
 import com.ce.kit.auth.Tokens
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -63,14 +66,26 @@ class SpotifyAuth(context: Context, private val clientId: String) {
 
     fun signOut() = store.clear(ACCOUNT)
 
-    /** A valid access token (refreshed when about to expire); null when Spotify must be connected again. */
-    suspend fun accessToken(): String? = mutex.withLock {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /**
+     * A valid access token (refreshed when about to expire); null when Spotify must be connected again. Spotify gives a new
+     * refresh token each time and the old one stops working: once asked for, the answer is always kept, also when whoever
+     * asked has gone (another tab was opened, the widget got tired of waiting). Losing it would sign the user out.
+     */
+    suspend fun accessToken(): String? = scope.async { renewed() }.await()
+
+    private suspend fun renewed(): String? = mutex.withLock {
         val tokens = store.load(ACCOUNT) ?: return null
         if (tokens.accessToken != null && tokens.expiresAtMillis - System.currentTimeMillis() > 60_000) return tokens.accessToken
         val refresh = tokens.refreshToken ?: return null
         val request = TokenRequest.Builder(config, clientId).setGrantType(GrantTypeValues.REFRESH_TOKEN).setRefreshToken(refresh).build()
         val response = exchange(request)
-        if (response == null) { store.clear(ACCOUNT); return null }
+        if (response == null) {
+            AppLog.i("Music", "Spotify no longer accepts the saved sign-in: it must be connected again")
+            store.clear(ACCOUNT)
+            return null
+        }
         val fresh = Tokens(response.refreshToken ?: refresh, response.accessToken, response.accessTokenExpirationTime ?: 0L)
         store.save(ACCOUNT, fresh)
         fresh.accessToken

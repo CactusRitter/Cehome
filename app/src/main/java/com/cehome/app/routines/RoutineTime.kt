@@ -50,7 +50,8 @@ object RoutineTime {
             if (once != null && date != once) { if (date.isAfter(once)) return null else continue }
             if (once == null && date.dayOfWeek.value !in starter.days) continue
             val minute = minuteOf(starter.time, date, place, zone) ?: return null
-            val at = date.atStartOfDay(zone).plusMinutes(minute.toLong())
+            // The time on the clock, not so many minutes after midnight: the day the clocks change those are an hour apart.
+            val at = date.atTime(minute / 60, minute % 60).atZone(zone)
             if (at.isAfter(after)) return at
         }
         return null

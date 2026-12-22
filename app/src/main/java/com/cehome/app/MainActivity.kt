@@ -66,6 +66,9 @@ class MainActivity : ComponentActivity() {
     private fun runRoutineFrom(intent: android.content.Intent?) {
         val name = intent?.getStringExtra(com.cehome.app.routines.RoutineRunner.EXTRA_RUN) ?: return
         intent.removeExtra(com.cehome.app.routines.RoutineRunner.EXTRA_RUN)
+        // Opened again from the recent apps, maybe hours later: Android repeats the notification's intent, nobody tapped it.
+        if (intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        val from = intent.getIntExtra(com.cehome.app.routines.RoutineRunner.EXTRA_FROM, 0)
         // The log of 21 Dec: the same retry ran twice, 14 s apart. One tap, one run.
         val now = System.currentTimeMillis()
         if (lastRetry?.first == name && now - lastRetry!!.second < 60_000) return
@@ -73,21 +76,24 @@ class MainActivity : ComponentActivity() {
         val app = application as CehomeApp
         app.appScope.launch {
             kotlinx.coroutines.delay(1_000) // let the screen come up first: Google Home wants the app in front
-            com.cehome.app.routines.RoutineRunner.run(this@MainActivity, name)
+            com.cehome.app.routines.RoutineRunner.byHand(app, name, from)
         }
     }
 
     override fun onStart() {
         super.onStart()
         onScreen = true
-        (application as CehomeApp).home.start()
-        (application as CehomeApp).hub.start()
+        val app = application as CehomeApp
+        app.home.start()
+        app.hub.start()
+        // The circle around home may have been lost while the location was off.
+        app.appScope.launch { com.cehome.app.routines.RoutineRunner.watchHome(app) }
     }
 
     override fun onStop() {
         onScreen = false
         (application as CehomeApp).home.stop()
-        (application as CehomeApp).hub.stop()
+        (application as CehomeApp).hub.let { if (!it.inUse) it.stop() }
         super.onStop()
     }
 

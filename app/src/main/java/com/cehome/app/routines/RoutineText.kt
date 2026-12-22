@@ -19,6 +19,7 @@ object RoutineText {
 
     fun duration(seconds: Int): String = when {
         seconds < 60 -> "$seconds s"
+        seconds < 3600 && seconds % 60 != 0 -> "${seconds / 60} min ${seconds % 60} s"
         seconds < 3600 || seconds % 3600 != 0 -> "${seconds / 60} min"
         else -> "${seconds / 3600} h"
     }

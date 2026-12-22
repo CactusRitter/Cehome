@@ -42,6 +42,7 @@ import androidx.glance.text.TextStyle
 import com.cehome.app.CehomeApp
 import com.cehome.app.MainActivity
 import com.cehome.app.R
+import kotlinx.coroutines.launch
 
 // As in Cemail's widgets: they cannot blur what is behind them, so a translucent panel in the accent's soft colours.
 private val Panel = ColorProvider(day = Color(0xEBF3EEF8), night = Color(0xEB1F2133))
@@ -136,7 +137,11 @@ class HomeWidget : GlanceAppWidget() {
 
 class TapShortcut : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        Shortcuts.tap(context, parameters[ShortcutKey] ?: return)
+        val key = parameters[ShortcutKey] ?: return
+        // A routine may last minutes, and Android gives a tap on a widget only some seconds: it runs in WorkManager, and
+        // this only waits for its end to show it.
+        val app = context.applicationContext as CehomeApp
+        if (key.startsWith(Shortcuts.ROUTINE)) app.appScope.launch { Shortcuts.tap(app, key) } else Shortcuts.tap(context, key)
     }
 }
 

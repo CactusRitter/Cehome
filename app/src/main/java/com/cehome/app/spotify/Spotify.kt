@@ -63,7 +63,12 @@ class Spotify(context: Context) {
     val state: StateFlow<MusicState> = _state.asStateFlow()
 
     private suspend fun call(method: String, path: String, body: JSONObject? = null): JSONObject? = withContext(Dispatchers.IO) {
-        val token = auth.accessToken() ?: run { _state.value = _state.value.copy(signedIn = false); return@withContext null }
+        val token = auth.accessToken() ?: run {
+            _state.value = _state.value.copy(signedIn = false)
+            // An order that nobody can take has failed: a routine must not count it as done.
+            if (method != "GET") throw SpotifyException(401)
+            return@withContext null
+        }
         val request = Request.Builder().url("https://api.spotify.com/v1$path").header("Authorization", "Bearer $token")
             .method(method, if (method == "GET") null else (body?.toString() ?: "").toRequestBody(JSON))
             .build()

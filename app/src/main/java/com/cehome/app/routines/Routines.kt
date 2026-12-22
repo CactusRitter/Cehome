@@ -108,6 +108,7 @@ data class SkipRecord(val id: String, val at: Long, val reason: String, val deta
 const val SKIP_CONDITION = "cond"
 const val SKIP_RESTING = "rest"
 const val SKIP_OFF = "off"
+const val SKIP_LATE = "late"
 
 /** Where home is (the centre of the circle the phone enters and leaves) and how big the circle is, in metres. */
 data class HomePlace(val latitude: Double, val longitude: Double, val radius: Float = 150f, val address: String = "")
@@ -194,6 +195,9 @@ class RoutineStore(context: Context) {
     }.getOrDefault(emptyMap())
 
     fun setPlace(place: HomePlace?) {
+        // Another home: whether the phone is there is not known until the circle around it says so.
+        val old = _place.value
+        if (old?.latitude != place?.latitude || old?.longitude != place?.longitude) forgetPresence()
         prefs.edit().apply {
             if (place == null) remove(KEY_PLACE)
             else putString(KEY_PLACE, JSONObject().put("lat", place.latitude).put("lng", place.longitude).put("r", place.radius.toDouble()).put("addr", place.address).toString())
@@ -205,6 +209,31 @@ class RoutineStore(context: Context) {
     var presence: Boolean?
         get() = if (prefs.contains(KEY_PRESENCE)) prefs.getBoolean(KEY_PRESENCE, false) else null
         set(value) { prefs.edit().apply { if (value == null) remove(KEY_PRESENCE) else putBoolean(KEY_PRESENCE, value) }.apply() }
+
+    /** The phone was reported out of the circle, but it is not sure yet that it left home. */
+    var leaving: Boolean
+        get() = prefs.getBoolean(KEY_LEAVING, false)
+        set(value) { prefs.edit().apply { if (value) putBoolean(KEY_LEAVING, true) else remove(KEY_LEAVING) }.apply() }
+
+    /** The phone is inside the circle: a departure being checked was none. Returns where it was before. */
+    @Synchronized
+    fun arrived(): Boolean? = presence.also { leaving = false; presence = true }
+
+    /** The departure is sure; false if the phone came back in the meantime. */
+    @Synchronized
+    fun left(): Boolean = leaving.also { if (it) presence = false }
+
+    @Synchronized
+    fun forgetPresence() { leaving = false; presence = null }
+
+    /** What waits for its time. Written at once (commit): its alarm must never find it missing. */
+    val laters = LaterStore({ prefs.getString(KEY_LATER, null) }, { prefs.edit().putString(KEY_LATER, it).commit() })
+
+    /** How far the work called [name] has got ("work id:step", see [RoutineRunner.reached]); null once it ends. */
+    fun progress(name: String): String? = prefs.getString("$KEY_PROGRESS$name", null)
+
+    fun setProgress(name: String, value: String?) =
+        prefs.edit().apply { if (value == null) remove("$KEY_PROGRESS$name") else putString("$KEY_PROGRESS$name", value) }.apply()
 
     /** For a backup: the routines and the place of home (not the history nor where the phone was last seen). */
     fun exportJson(): JSONObject = JSONObject()
@@ -253,6 +282,9 @@ class RoutineStore(context: Context) {
         const val SKIP_REPEAT = 30
         private const val KEY_PLACE = "home_place"
         private const val KEY_PRESENCE = "presence"
+        private const val KEY_LEAVING = "leaving"
+        private const val KEY_LATER = "later"
+        private const val KEY_PROGRESS = "progress:"
         const val HISTORY = 10
     }
 }

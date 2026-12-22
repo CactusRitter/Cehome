@@ -89,7 +89,7 @@ fun rememberStartModel(app: CehomeApp, state: HomeState, onMusic: () -> Unit): S
             if (ran == null) {
                 ran = id to null
                 // Fuera de la pantalla: una rutina con esperas sigue aunque se salga de Inicio.
-                app.appScope.launch { ran = id to RoutineRunner.run(context, id); delay(3_000); ran = null }
+                app.appScope.launch { ran = id to RoutineRunner.byHand(context, id); delay(3_000); ran = null }
             }
         },
         play = { on -> scope.launch { runCatching { if (on) app.spotify.play(music.now?.device?.id) else app.spotify.pause() } } },

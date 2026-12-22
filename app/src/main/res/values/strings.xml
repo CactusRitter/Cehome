@@ -99,6 +99,7 @@
     <string name="routine_done">Done.</string>
     <string name="routine_incomplete">Some steps could not be done.</string>
     <string name="routine_failed_tap">Could not finish it. Tap to do it now.</string>
+    <string name="routine_off_failed">The lights could not be turned off after %1$s.</string>
     <string name="routines_channel">Routines</string>
     <string name="routines_running">Running a routine…</string>
     <string name="routines_note">Arriving home, Cehome waits a moment for your Wi‑Fi to use the Hue Bridge; away, it goes through Google Home. Routines start by themselves even with Cehome closed; if one fails you get a notification to finish it with one tap.</string>
@@ -427,8 +428,8 @@
     <string name="routines_auto_hint">Open a routine and add a “when” so it starts by itself: at a time, at sunset, when you arrive…</string>
     <string name="save">Save</string>
     <string name="starter_arrive">I arrive home</string>
-    <string name="starter_changes_long">Cehome notices it while it runs (open or recently used); with the phone asleep for long, it may not.</string>
-    <string name="starter_changes_note">While Cehome runs</string>
+    <string name="starter_changes_long">Cehome notices it only while it is open on the screen: what changes while it is closed does not count.</string>
+    <string name="starter_changes_note">While Cehome is open</string>
     <string name="starter_hand">Only by hand</string>
     <string name="starter_hand_note">Its ▶, Home or the widget</string>
     <string name="starter_hand_pick">Nothing else: tap it and it runs</string>
@@ -481,7 +482,7 @@
     <string name="turns_on">Turns on</string>
     <string name="volume_at">volume %1$d %%</string>
     <string name="volume_at_plain">volume %1$d</string>
-    <string name="wait_long_note">A long wait goes on later even with Cehome closed; Android may delay it a little.</string>
+    <string name="wait_long_note">A long wait goes on later even with Cehome closed.</string>
     <string name="what_do">Do</string>
     <string name="what_lights">What (you can pick several)</string>
     <string name="when_add">Add when</string>
@@ -603,6 +604,7 @@
     <string name="rt_act_skip_cond">skipped (%1$s)</string>
     <string name="rt_act_skip_rest">skipped (resting)</string>
     <string name="rt_act_skip_off">skipped (switched off)</string>
+    <string name="rt_act_skip_late">skipped (too late)</string>
     <string name="rt_tag_lights_on">Lights on</string>
     <string name="rt_tag_lights_off">Lights off</string>
     <string name="rt_tag_music">Music</string>

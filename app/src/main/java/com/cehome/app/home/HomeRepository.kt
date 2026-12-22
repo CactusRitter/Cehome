@@ -53,9 +53,13 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
     private var refreshJob: Job? = null
     private var started = false
 
+    /** Which stretch of looking at the house this is ([HomeState.session]): each time on screen, and each reading while it is not. */
+    private val session = java.util.concurrent.atomic.AtomicInteger()
+
     /** Cehome came on screen: read the house and follow the bridge's changes. */
     fun start() {
         started = true
+        session.incrementAndGet()
         refresh()
         mediaJob?.cancel()
         mediaJob = scope.launch { followMedia() }
@@ -128,6 +132,7 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
 
     /** Reads the house now and waits for it (routines, which may run while Cehome is closed). */
     suspend fun loadNow(): HomeState {
+        if (!started) session.incrementAndGet()
         refreshJob?.cancel()
         load()
         return _state.value
@@ -156,15 +161,21 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
      */
     suspend fun loadLights(): HomeState {
         if (!bridgeNearby() || !loadHue()) return loadNow()
-        _state.update { it.copy(rooms = marked(hue.rooms()), lightsFrom = Source.HUE, loading = false, problem = null) }
+        val reading = if (started) session.get() else session.incrementAndGet()
+        _state.update { it.copy(rooms = marked(hue.rooms()), lightsFrom = Source.HUE, loading = false, problem = null, session = reading) }
         return _state.value
     }
 
     /** Whether the bridge can be reached from here (the phone is on a Wi‑Fi or wired network and a bridge is paired). */
     fun bridgeNearby(): Boolean = bridge.paired && onLocalNetwork()
 
-    /** Whether the bridge really answers now (any Wi‑Fi counts for [bridgeNearby]; only the home one reaches it). */
-    suspend fun bridgeAnswers(): Boolean = bridgeNearby() && withTimeoutOrNull(5_000) { runCatching { hue.load() }.isSuccess } == true
+    /**
+     * Whether the bridge really answers now (any Wi‑Fi counts for [bridgeNearby]; only the home one reaches it). [search]
+     * also looks for it at another address, which takes some seconds.
+     */
+    suspend fun bridgeAnswers(search: Boolean = false): Boolean = bridgeNearby() && if (search) loadHue() else hueAnswers()
+
+    private suspend fun hueAnswers(): Boolean = withTimeoutOrNull(5_000) { runCatching { hue.load() }.isSuccess } == true
 
     /**
      * Whether to read Google Home: only a clear "not granted" says no. Right after start the SDK first reports
@@ -179,7 +190,8 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
     }
 
     private suspend fun load() {
-        _state.update { it.copy(loading = true) }
+        val reading = session.get()
+        _state.update { it.copy(loading = true, session = reading) }
         // Both at once: away from home the bridge can take seconds to fail, and Google Home is needed anyway for the speakers.
         val googleJob = scope.async {
             val granted = googleGranted()
@@ -200,6 +212,7 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
                 !hueOk && fromGoogle == null -> Problem.UNREACHABLE
                 else -> null
             },
+            session = reading,
         )
         HouseLog.shared.note("Home", "", _state.value.run { "lights from ${lightsFrom ?: "nowhere"}, ${rooms.size} rooms, ${rooms.sumOf { it.lights.size }} lights, ${media.size} speakers and screens, Google Home ${if (granted) "allowed" else "not allowed"}${problem?.let { ", $it" }.orEmpty()}" })
         if (hueOk && started) listen()
@@ -215,11 +228,15 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
 
     /** Reads the bridge; if it no longer answers at its address, looks for it again (the router may have moved it). */
     private suspend fun loadHue(): Boolean {
-        if (withTimeoutOrNull(5_000) { runCatching { hue.load() }.isSuccess } == true) return true
+        if (hueAnswers()) return true
+        val known = bridge.ip ?: return false
         val found = runCatching { bridge.discover() }.getOrDefault(emptyList())
-        val other = found.singleOrNull()?.ip?.takeIf { it != bridge.ip } ?: return false
+        val other = found.singleOrNull()?.ip?.takeIf { it != known } ?: return false
         bridge.moveTo(other)
-        return withTimeoutOrNull(5_000) { runCatching { hue.load() }.isSuccess } == true
+        if (hueAnswers()) return true
+        // Somebody else's bridge, on their Wi‑Fi (its certificate is not ours): ours is still where it was.
+        if (bridge.paired) bridge.moveTo(known)
+        return false
     }
 
     private fun listen() {

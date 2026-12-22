@@ -78,7 +78,7 @@ object Shortcuts {
         val ok = runCatching {
             when {
                 key == ALL_OFF -> app.home.loadLights().rooms.filter { it.anyOn }.forEach { app.home.switchRoomNow(it, false) }
-                key.startsWith(ROUTINE) -> check(RoutineRunner.run(context, key.removePrefix(ROUTINE)))
+                key.startsWith(ROUTINE) -> check(RoutineRunner.byHand(context, key.removePrefix(ROUTINE)))
                 else -> {
                     val state = if (key.startsWith("m:")) app.home.loadNow() else app.home.loadLights()
                     val device = state.devices().firstOrNull { it.stable == key } ?: error("not found: $key")

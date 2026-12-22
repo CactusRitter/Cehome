@@ -76,6 +76,7 @@ import com.cehome.app.routines.RoutineText
 import com.cehome.app.routines.RoutineTime
 import com.cehome.app.routines.RunRecord
 import com.cehome.app.routines.SKIP_CONDITION
+import com.cehome.app.routines.SKIP_LATE
 import com.cehome.app.routines.SKIP_OFF
 import com.cehome.app.routines.SKIP_RESTING
 import com.cehome.app.routines.SkipRecord
@@ -179,6 +180,7 @@ private fun entries(context: android.content.Context, data: RoutineData): List<E
                 SKIP_CONDITION -> context.getString(R.string.rt_act_skip_cond, s.detail.orEmpty())
                 SKIP_RESTING -> context.getString(R.string.rt_act_skip_rest)
                 SKIP_OFF -> context.getString(R.string.rt_act_skip_off)
+                SKIP_LATE -> context.getString(R.string.rt_act_skip_late)
                 else -> context.getString(R.string.rt_act_skip_cond, s.detail.orEmpty())
             },
         )
@@ -323,7 +325,7 @@ fun RoutinesTab(app: CehomeApp, padding: PaddingValues, onOpen: (String) -> Unit
         if (result?.first == r.id && result?.second == null) return
         result = r.id to null
         app.appScope.launch {
-            val ok = RoutineRunner.run(context, r.id)
+            val ok = RoutineRunner.byHand(context, r.id)
             result = r.id to ok
             delay(4_000)
             if (result == r.id to ok) result = null

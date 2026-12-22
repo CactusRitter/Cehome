@@ -98,6 +98,7 @@
     <string name="routine_done">Erledigt.</string>
     <string name="routine_incomplete">Manche Schritte haben nicht geklappt.</string>
     <string name="routine_failed_tap">Konnte nicht fertig werden. Tippe, um es jetzt zu tun.</string>
+    <string name="routine_off_failed">Die Lichter konnten nach %1$s nicht ausgeschaltet werden.</string>
     <string name="routines_channel">Routinen</string>
     <string name="routines_running">Routine läuft…</string>
     <string name="routines_note">Beim Ankommen wartet Cehome kurz auf dein WLAN, um die Hue Bridge zu nutzen; unterwegs geht es über Google Home. Routinen starten von selbst, auch wenn Cehome zu ist; schlägt eine fehl, bekommst du eine Mitteilung, um sie mit einem Tipp zu beenden.</string>
@@ -426,8 +427,8 @@
     <string name="routines_auto_hint">Öffne eine Routine und füge ein „Wann“ hinzu, damit sie von selbst startet: zu einer Uhrzeit, bei Sonnenuntergang, beim Ankommen…</string>
     <string name="save">Speichern</string>
     <string name="starter_arrive">Ich komme nach Hause</string>
-    <string name="starter_changes_long">Cehome merkt es, solange es läuft (offen oder kürzlich benutzt); ruht das Handy lange, vielleicht nicht.</string>
-    <string name="starter_changes_note">Solange Cehome läuft</string>
+    <string name="starter_changes_long">Cehome merkt es nur, solange es auf dem Bildschirm offen ist: Was sich ändert, während es zu ist, zählt nicht.</string>
+    <string name="starter_changes_note">Solange Cehome offen ist</string>
     <string name="starter_hand">Nur von Hand</string>
     <string name="starter_hand_note">Sein ▶, Start oder das Widget</string>
     <string name="starter_hand_pick">Sonst nichts: antippen und fertig</string>
@@ -480,7 +481,7 @@
     <string name="turns_on">Geht an</string>
     <string name="volume_at">Lautstärke %1$d %%</string>
     <string name="volume_at_plain">Lautstärke %1$d</string>
-    <string name="wait_long_note">Eine lange Wartezeit läuft später weiter, auch wenn Cehome zu ist; Android kann sie etwas verzögern.</string>
+    <string name="wait_long_note">Eine lange Wartezeit läuft später weiter, auch wenn Cehome zu ist.</string>
     <string name="what_do">Tun</string>
     <string name="what_lights">Was (du kannst mehrere wählen)</string>
     <string name="when_add">Wann hinzufügen</string>
@@ -602,6 +603,7 @@
     <string name="rt_act_skip_cond">übersprungen (%1$s)</string>
     <string name="rt_act_skip_rest">übersprungen (Ruhezeit)</string>
     <string name="rt_act_skip_off">übersprungen (ausgeschaltet)</string>
+    <string name="rt_act_skip_late">übersprungen (zu spät)</string>
     <string name="rt_tag_lights_on">Lichter an</string>
     <string name="rt_tag_lights_off">Lichter aus</string>
     <string name="rt_tag_music">Musik</string>
