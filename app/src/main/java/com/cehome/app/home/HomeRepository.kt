@@ -3,7 +3,7 @@ package com.cehome.app.home
 import kotlin.math.roundToInt
 import android.content.Context
 import com.ce.kit.log.AppLog
-import com.cehome.app.google.GoogleHome
+import com.cehome.app.google.GoogleHouse
 import com.cehome.app.hue.HueBridge
 import com.cehome.app.hue.HueSource
 import com.cehome.app.hue.HueTimer
@@ -29,7 +29,7 @@ import okhttp3.sse.EventSource
  * The house as Cehome shows it. Lights come from the Hue Bridge when it answers on this network (fast, with scenes and
  * live updates) and otherwise from Google Home (away from home); speakers, TVs and projectors always come from Google Home.
  */
-class HomeRepository(private val context: Context, private val scope: CoroutineScope) {
+class HomeRepository(private val context: Context, private val scope: CoroutineScope, val google: GoogleHouse) {
     private companion object {
         /** Marks the id of a scene replayed through Google Home. */
         const val CACHED = "cached:"
@@ -37,7 +37,6 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
 
     val bridge = HueBridge(context)
     private val hue = HueSource(bridge)
-    val google = GoogleHome(context)
     private val sceneCache = SceneCache(context)
 
     private val mediaMemory = MediaMemory(context)
@@ -362,6 +361,9 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
     /** Every light of the room at once, never its plugs (and never the bridge's group, which holds the plugs too). */
     suspend fun switchRoom(room: Room, on: Boolean) = eachOf(room.lamps.filter { it.reachable }) { switchLight(it, on) }
 
+    /** Every light of the house at once, never a plug: one that fails does not leave the ones of the other rooms on. */
+    suspend fun allOff(rooms: List<Room>) = eachOf(rooms.flatMap { it.lamps }.filter { it.reachable }.distinctBy { it.id }) { switchLight(it, false) }
+
     suspend fun switchLight(light: Light, on: Boolean) =
         if (light.source == Source.HUE) hue.setLight(light.id, on) else google.setOn(light.id, on)
 
@@ -391,6 +393,11 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
     suspend fun switchRoomNow(room: Room, on: Boolean) {
         switchRoom(room, on)
         room.lamps.forEach { l -> patchLight(l.id) { it.copy(on = on) } }
+    }
+
+    suspend fun allOffNow(rooms: List<Room>) {
+        allOff(rooms)
+        rooms.flatMap { it.lamps }.forEach { l -> patchLight(l.id) { it.copy(on = false) } }
     }
 
     suspend fun switchLightNow(light: Light, on: Boolean) {

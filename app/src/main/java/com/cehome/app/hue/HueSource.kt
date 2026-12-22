@@ -85,7 +85,8 @@ class HueSource(private val bridge: HueBridge) {
             val room = rooms[scene.optJSONObject("group")?.optString("rid")] ?: return@mapNotNull null
             val steps = scene.optJSONArray("actions").objects().mapNotNull step@{ entry ->
                 val light = names[entry.optJSONObject("target")?.optString("rid")] ?: return@step null
-                val action = entry.optJSONObject("action") ?: return@step null
+                // A copy: what is added below to read its colour must not go to the bridge when the scene is recalled.
+                val action = JSONObject((entry.optJSONObject("action") ?: return@step null).toString())
                 SceneStep(
                     light,
                     on = action.optJSONObject("on")?.optBoolean("on") != false,

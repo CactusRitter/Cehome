@@ -16,7 +16,7 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 
 class RoutinesTest {
-    private val graz = HomePlace(47.07, 15.44)
+    private val home = HomePlace(48.21, 16.37)
     private val vienna = ZoneId.of("Europe/Vienna")
 
     private fun light(name: String, on: Boolean = false, plug: Boolean = false, level: Float? = if (plug) null else 0.5f) =
@@ -83,14 +83,14 @@ class RoutinesTest {
         assertNull(RoutineRunner.plugOf(DeviceRef("Sala de juegos", "Techo"), rooms))
     }
 
-    @Test fun sunInGraz() {
-        // Mid-December in Graz the sun rises about 7:40 and sets about 16:15.
-        val (rise, set) = RoutineTime.sun(LocalDate.of(2026, 12, 18), graz.latitude, graz.longitude, 60)!!
+    @Test fun sunInVienna() {
+        // Mid-December in Vienna the sun rises about 7:40 and sets about 16:00.
+        val (rise, set) = RoutineTime.sun(LocalDate.of(2026, 12, 18), home.latitude, home.longitude, 60)!!
         assertTrue("rise $rise", rise in 7 * 60 + 30..7 * 60 + 50)
-        assertTrue("set $set", set in 16 * 60 + 5..16 * 60 + 25)
-        // Midsummer, with summer time: about 5:05 and 21:00.
-        val (r2, s2) = RoutineTime.sun(LocalDate.of(2026, 6, 21), graz.latitude, graz.longitude, 120)!!
-        assertTrue("rise $r2", r2 in 4 * 60 + 55..5 * 60 + 20)
+        assertTrue("set $set", set in 15 * 60 + 50..16 * 60 + 15)
+        // Midsummer, with summer time: about 4:55 and 21:00.
+        val (r2, s2) = RoutineTime.sun(LocalDate.of(2026, 6, 21), home.latitude, home.longitude, 120)!!
+        assertTrue("rise $r2", r2 in 4 * 60 + 45..5 * 60 + 5)
         assertTrue("set $s2", s2 in 20 * 60 + 50..21 * 60 + 10)
     }
 
@@ -99,7 +99,7 @@ class RoutinesTest {
         // Weekdays at 7:15: Friday's has passed, so Monday.
         assertEquals(ZonedDateTime.of(2026, 12, 21, 7, 15, 0, 0, vienna), RoutineTime.next(Starter.At(TimeOfDay.Clock(435), (1..5).toSet()), friday, null))
         // Sunset today, 30 minutes early.
-        val sunset = RoutineTime.next(Starter.At(TimeOfDay.Sun(false, -30)), friday, graz)!!
+        val sunset = RoutineTime.next(Starter.At(TimeOfDay.Sun(false, -30)), friday, home)!!
         assertEquals(friday.toLocalDate(), sunset.toLocalDate())
         assertTrue(sunset.hour == 15)
         // The sun without a place never starts; a day that is over never again.
@@ -117,8 +117,8 @@ class RoutinesTest {
             // Once it has run, the next one is tomorrow's: never twice the same day.
             assertEquals(day.plusDays(1).atTime(7, 0).atZone(vienna), RoutineTime.next(Starter.At(TimeOfDay.Clock(7 * 60)), seven.plusSeconds(2), null))
             // The sun, against the same calculation made for that day's offset.
-            val (rise, _) = RoutineTime.sun(day, graz.latitude, graz.longitude, seven.offset.totalSeconds / 60)!!
-            val sunrise = RoutineTime.next(Starter.At(TimeOfDay.Sun(true)), eve, graz)!!
+            val (rise, _) = RoutineTime.sun(day, home.latitude, home.longitude, seven.offset.totalSeconds / 60)!!
+            val sunrise = RoutineTime.next(Starter.At(TimeOfDay.Sun(true)), eve, home)!!
             assertEquals(rise, sunrise.hour * 60 + sunrise.minute)
         }
         // A time that does not exist that day is the one an hour later.
@@ -191,10 +191,10 @@ class RoutinesTest {
             steps = listOf(Step.Lights(listOf(DeviceRef("Dormitorio", "Mesa de noche")))),
         )
         fun at(h: Int, m: Int) = ZonedDateTime.of(2026, 12, 18, h, m, 0, 0, vienna)
-        assertFalse(RoutineRunner.conditionsHold(example, at(15, 0), graz, true, rooms))
-        assertTrue(RoutineRunner.conditionsHold(example, at(18, 0), graz, true, rooms))
-        assertTrue(RoutineRunner.conditionsHold(example, at(2, 0), graz, true, rooms))
-        assertFalse(RoutineRunner.conditionsHold(example, at(9, 0), graz, true, rooms))
+        assertFalse(RoutineRunner.conditionsHold(example, at(15, 0), home, true, rooms))
+        assertTrue(RoutineRunner.conditionsHold(example, at(18, 0), home, true, rooms))
+        assertTrue(RoutineRunner.conditionsHold(example, at(2, 0), home, true, rooms))
+        assertFalse(RoutineRunner.conditionsHold(example, at(9, 0), home, true, rooms))
         // Without knowing where home is, a sun condition never holds.
         assertFalse(RoutineRunner.conditionsHold(example, at(18, 0), null, true, rooms))
     }
@@ -202,7 +202,7 @@ class RoutinesTest {
     @Test fun otherConditions() {
         val now = ZonedDateTime.of(2026, 12, 26, 12, 0, 0, 0, vienna) // a Saturday
         fun holds(vararg c: Condition, any: Boolean = false, presence: Boolean? = true) =
-            RoutineRunner.conditionsHold(Routine("x", "x", conditions = c.toList(), anyCondition = any), now, graz, presence, rooms)
+            RoutineRunner.conditionsHold(Routine("x", "x", conditions = c.toList(), anyCondition = any), now, home, presence, rooms)
         assertTrue(holds(Condition.Days(setOf(6, 7))))
         assertFalse(holds(Condition.Days((1..5).toSet())))
         assertTrue(holds(Condition.Dates(1224, 106)))

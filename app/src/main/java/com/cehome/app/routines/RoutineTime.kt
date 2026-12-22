@@ -65,7 +65,8 @@ object RoutineTime {
             is Condition.Between -> {
                 val from = minuteOf(condition.from, date, place, now.zone) ?: return null
                 val to = minuteOf(condition.to, date, place, now.zone) ?: return null
-                if (from <= to) minute in from until to else minute >= from || minute < to
+                // From a time to the same time is the whole day.
+                if (from < to) minute in from until to else minute >= from || minute < to
             }
             is Condition.Daylight -> {
                 val p = place ?: return null

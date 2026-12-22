@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-class CehomeApp : Application() {
+open class CehomeApp : Application() {
     override fun onCreate() {
         super.onCreate()
         home.switcher = { media -> if (hub.connected && hub.state.value.name == media.name) hub::setPower else null }
@@ -61,7 +61,9 @@ class CehomeApp : Application() {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default + kotlinx.coroutines.CoroutineExceptionHandler { _, error -> com.ce.kit.log.CrashLog.write(this, error) })
 
     /** The house: Hue at home, Google Home away and for the speakers. */
-    val home: HomeRepository by lazy { HomeRepository(this, appScope) }
+    val home: HomeRepository by lazy { HomeRepository(this, appScope, googleHouse()) }
+
+    protected open fun googleHouse(): com.cehome.app.google.GoogleHouse = com.cehome.app.google.GoogleHome(this)
 
     /** The Surround Hub X at home: input, volume and sound mode. */
     val hub: com.cehome.app.hub.SurroundHub by lazy { com.cehome.app.hub.SurroundHub(this, appScope) { home.onLocalNetwork() } }
@@ -70,7 +72,7 @@ class CehomeApp : Application() {
     val routines: com.cehome.app.routines.RoutineStore by lazy { com.cehome.app.routines.RoutineStore(this) }
 
     /** The music (Spotify Connect: any speaker, the Nest Audio included). */
-    val spotify: com.cehome.app.spotify.Spotify by lazy { com.cehome.app.spotify.Spotify(this) }
+    open val spotify: com.cehome.app.spotify.Spotify by lazy { com.cehome.app.spotify.Spotify(this) }
 
     /** New versions published on GitHub (Settings → Updates and the notice at the top of the house). */
     val updates: com.ce.kit.update.Updates get() = com.ce.kit.CeKit.updates

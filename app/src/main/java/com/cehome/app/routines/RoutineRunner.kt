@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
@@ -219,7 +220,7 @@ object RoutineRunner {
                 val scene = room.scenes.firstOrNull { it.name.equals(step.scene, true) } ?: error("no scene ${step.scene}")
                 home.recallScene(scene)
             }
-            Step.AllOff -> { reachable(); house.rooms.forEach { home.switchRoom(it, false) } }
+            Step.AllOff -> { reachable(); home.allOff(house.rooms) }
             is Step.Plug -> {
                 reachable()
                 home.switchLight(plugOf(step.device, house.rooms) ?: error("no plug ${step.device}"), step.on)
@@ -343,6 +344,8 @@ object RoutineRunner {
     /** The circle already being watched by this process: asking again for the same one would only report "arrived" again. */
     @Volatile private var watched: List<Double>? = null
     private val watching = Mutex()
+    /** How long Google Play services may take to answer, in milliseconds (less in the tests, where there are none). */
+    internal var playPatience = 20_000L
 
     /** Watches the circle around home, if it is not watched already and a routine needs it. False if Android did not take it (the location is off). */
     suspend fun watchHome(context: Context): Boolean = watching.withLock { askForCircle(context) }
@@ -356,7 +359,8 @@ object RoutineRunner {
         val circle = place?.let { listOf(it.latitude, it.longitude, it.radius.toDouble()) }
         if (circle != null && wanted.isNotEmpty() && circle == watched) return true
         watched = null
-        runCatching { client.removeGeofences(fencePending(context)).await() }
+        // Never for ever: whoever waits here (a restart, a restored backup) would wait too.
+        withTimeoutOrNull(playPatience) { runCatching { client.removeGeofences(fencePending(context)).await() } }
         if (place == null || wanted.isEmpty() || !locationAllowed(context, background = true)) {
             // From here on nobody sees the phone come and go: what is known now will be old when the circle is watched again.
             cancelLeaveCheck(context)
@@ -373,7 +377,7 @@ object RoutineRunner {
         // The first report says where the phone is now, so "at home" is known from the start. Outside too: a phone that was
         // off, or being updated, when it left home would otherwise count as at home until the next time it leaves.
         val first = GeofencingRequest.INITIAL_TRIGGER_ENTER or GeofencingRequest.INITIAL_TRIGGER_EXIT
-        return runCatching { client.addGeofences(GeofencingRequest.Builder().setInitialTrigger(first).addGeofence(fence).build(), fencePending(context)).await() }
+        return runCatching { withTimeout(playPatience) { client.addGeofences(GeofencingRequest.Builder().setInitialTrigger(first).addGeofence(fence).build(), fencePending(context)).await() } }
             .onSuccess { watched = circle; AppLog.i(TAG, "watching home") }
             .onFailure { AppLog.e(TAG, "could not watch home", it) }.isSuccess
     }

@@ -54,7 +54,7 @@ import kotlinx.coroutines.withTimeout
  * Quick Settings; checked on a phone with the SDK 17.12), and Google sometimes answers one with a passing error: every
  * command is retried.
  */
-class GoogleHome(context: Context) {
+class GoogleHome(context: Context) : GoogleHouse {
     private val client: HomeClient = Home.getClient(
         context,
         HomeConfig(
@@ -64,13 +64,11 @@ class GoogleHome(context: Context) {
         ),
     )
 
-    /** Must be called in every onCreate of the activity that may ask for access. */
-    fun attach(activity: ComponentActivity) = client.registerActivityResultCallerForPermissions(activity)
+    override fun attach(activity: ComponentActivity) = client.registerActivityResultCallerForPermissions(activity)
 
-    val permission: Flow<PermissionsState> get() = client.hasPermissions()
+    override val permission: Flow<PermissionsState> get() = client.hasPermissions()
 
-    /** Shows Google's own screens (account, house, devices). Returns true once access is granted. */
-    suspend fun requestAccess(): Boolean {
+    override suspend fun requestAccess(): Boolean {
         client.requestPermissions(forceLaunch = true)
         return client.hasPermissions().first() == PermissionsState.GRANTED
     }
@@ -79,7 +77,7 @@ class GoogleHome(context: Context) {
     private val devices = HashMap<String, HomeDevice>()
 
     /** Reads the house once. Right after start the SDK may first report an empty house: wait for the real one. */
-    suspend fun load(): Pair<List<Room>, List<Media>> = withTimeout(20_000) {
+    override suspend fun load(): Pair<List<Room>, List<Media>> = withTimeout(20_000) {
         val structure = house()
         val roomNames = structure.rooms().first().associate { it.id to it.name }
         val all = structure.devices().first { it.isNotEmpty() }
@@ -167,7 +165,7 @@ class GoogleHome(context: Context) {
     private fun loudest(control: LevelControl): Float = control.maxLevel?.toFloat()?.takeIf { it > 0f } ?: 100f
 
     /** The speakers and screens as they are now, from what the SDK keeps up to date by itself. */
-    suspend fun media(): List<Media> = withTimeout(10_000) {
+    override suspend fun media(): List<Media> = withTimeout(10_000) {
         val structure = house()
         val roomNames = structure.rooms().first().associate { it.id to it.name }
         structure.devices().first { it.isNotEmpty() }.mapNotNull { device ->
@@ -187,7 +185,7 @@ class GoogleHome(context: Context) {
     }.getOrNull()
 
     /** A white or a colour, as the bridge takes them (mireds, or a CIE xy point as Matter counts it). The light must be on. */
-    suspend fun setColor(id: String, color: LightColor) = retry {
+    override suspend fun setColor(id: String, color: LightColor) = retry {
         val control = trait(id).filterIsInstance<ColorControl>().first()
         val none = ColorControlTrait.OptionsBitmap()
         when (color) {
@@ -217,20 +215,20 @@ class GoogleHome(context: Context) {
         return device.types().first().flatMap { it.traits() }
     }
 
-    suspend fun setOn(id: String, on: Boolean) = retry {
+    override suspend fun setOn(id: String, on: Boolean) = retry {
         val device = synchronized(devices) { devices[id] } ?: error("Unknown Google Home device")
         val onOff = power(device.types().first()) ?: error("It cannot be switched")
         if (on) onOff.on() else onOff.off()
     }
 
     /** Brightness of a light (0..1; 0 turns it off). */
-    suspend fun setLevel(id: String, level: Float) = retry {
+    override suspend fun setLevel(id: String, level: Float) = retry {
         val control = trait(id).filterIsInstance<LevelControl>().first()
         control.moveToLevelWithOnOff((level * 254).toInt().coerceIn(0, 254).toUByte(), null, LevelControlTrait.OptionsBitmap(), LevelControlTrait.OptionsBitmap())
     }
 
     /** Volume of a speaker (0..1). */
-    suspend fun setVolume(id: String, volume: Float) = retry {
+    override suspend fun setVolume(id: String, volume: Float) = retry {
         val control = trait(id).filterIsInstance<LevelControl>().first()
         val top = loudest(control)
         control.moveToLevel((volume * top).roundToInt().coerceIn(0, top.toInt()).toUByte(), null, LevelControlTrait.OptionsBitmap(), LevelControlTrait.OptionsBitmap())

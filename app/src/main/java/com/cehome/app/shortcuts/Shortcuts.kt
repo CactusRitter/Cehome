@@ -77,7 +77,11 @@ object Shortcuts {
         redraw(context)
         val ok = runCatching {
             when {
-                key == ALL_OFF -> app.home.loadLights().rooms.filter { it.anyOn }.forEach { app.home.switchRoomNow(it, false) }
+                key == ALL_OFF -> {
+                    val house = app.home.loadLights()
+                    check(house.lightsFrom != null) { "house unreachable" }
+                    app.home.allOffNow(house.rooms.filter { it.anyOn })
+                }
                 key.startsWith(ROUTINE) -> check(RoutineRunner.byHand(context, key.removePrefix(ROUTINE)))
                 else -> {
                     val state = if (key.startsWith("m:")) app.home.loadNow() else app.home.loadLights()

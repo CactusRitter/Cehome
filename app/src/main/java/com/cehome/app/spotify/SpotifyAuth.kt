@@ -31,7 +31,7 @@ import kotlin.coroutines.resumeWithException
  * Signing in to Spotify the same way Cemail and Celander sign in to Google (AppAuth: the system browser, code + PKCE,
  * no client secret in the app); the tokens are kept encrypted with the kit's [TokenStore].
  */
-class SpotifyAuth(context: Context, private val clientId: String) {
+open class SpotifyAuth(context: Context, private val clientId: String) {
     private val service = AuthorizationService(context.applicationContext)
     private val config = AuthorizationServiceConfiguration(
         Uri.parse("https://accounts.spotify.com/authorize"),
@@ -41,7 +41,7 @@ class SpotifyAuth(context: Context, private val clientId: String) {
     private val mutex = Mutex()
 
     val isConfigured: Boolean get() = clientId.isNotBlank()
-    val signedIn: Boolean get() = store.load(ACCOUNT) != null
+    open val signedIn: Boolean get() = store.load(ACCOUNT) != null
 
     fun signInIntent(): Intent? {
         if (!isConfigured) return null
@@ -73,7 +73,7 @@ class SpotifyAuth(context: Context, private val clientId: String) {
      * refresh token each time and the old one stops working: once asked for, the answer is always kept, also when whoever
      * asked has gone (another tab was opened, the widget got tired of waiting). Losing it would sign the user out.
      */
-    suspend fun accessToken(): String? = scope.async { renewed() }.await()
+    open suspend fun accessToken(): String? = scope.async { renewed() }.await()
 
     private suspend fun renewed(): String? = mutex.withLock {
         val tokens = store.load(ACCOUNT) ?: return null

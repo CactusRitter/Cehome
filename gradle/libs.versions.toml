@@ -55,7 +55,11 @@ play-services-location = { group = "com.google.android.gms", name = "play-servic
 play-services-home = { group = "com.google.android.gms", name = "play-services-home", version.ref = "playServicesHome" }
 play-services-home-types = { group = "com.google.android.gms", name = "play-services-home-types", version.ref = "playServicesHome" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
 kotlinx-coroutines-play-services = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-play-services", version.ref = "coroutines" }
+okhttp-mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver", version.ref = "okhttp" }
+okhttp-tls = { group = "com.squareup.okhttp3", name = "okhttp-tls", version.ref = "okhttp" }
+androidx-work-testing = { group = "androidx.work", name = "work-testing", version.ref = "work" }
 okhttp-sse = { group = "com.squareup.okhttp3", name = "okhttp-sse", version.ref = "okhttp" }
 
 [plugins]

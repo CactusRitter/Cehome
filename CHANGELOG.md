@@ -2,6 +2,15 @@
 
 ## Sin publicar
 
+- **Puente Hue: emparejar uno nuevo no funcionaba desde la 3.3.3**, y uno emparejado antes no llegaba a guardar su certificado. Arreglado: el certificado se toma de la propia conexión.
+- «Apagar todo» (rutinas y widget) apaga todas las luces a la vez: si una falla, las de las demás salas ya no se quedan encendidas. Y el widget avisa si no hay conexión con la casa, en vez de darlo por hecho.
+- Escenas con un enchufe dentro: se envía al puente solo lo que entiende (antes iba un dato de más con los blancos).
+- Si el puente está ocupado (admite unas diez órdenes por segundo), se le vuelve a pedir en vez de fallar.
+- Rutinas: «entre las 8:00 y las 8:00» es todo el día, no nunca. Una rutina con algo que no se puede leer se queda desactivada, en vez de ejecutarse sin su condición. Restaurar una copia sin rutinas no borra las que hay.
+- Música: un momento sin red no borra lo que suena ni los altavoces.
+- Si los servicios de Google no contestan, Cehome deja de esperarlos a los 20 segundos.
+- Pruebas automáticas: de 47 a más de 120, con una casa de prueba (puente por HTTPS, Google Home, Spotify).
+
 ## 3.5.0 — 2026-12-22
 - Rutinas: Guardar, Probar, Duplicar y Eliminar están en una barra abajo, como la de los eventos de Celander. Guardar está siempre a la vista y se ilumina cuando hay cambios.
 - Tableta: en Inicio, las tarjetas empiezan a la misma altura que los paneles de los lados. Sin rutinas, la pestaña dice cómo crear la primera.

@@ -242,11 +242,12 @@ class RoutineStore(context: Context) {
 
     /**
      * Brings back the routines (and home) of a backup, replacing the ones here. Routines that cannot be read are left
-     * out; returns how many came back. The caller then runs RoutineRunner.sync so alarms and the fence follow.
+     * out; returns how many came back. Without a list of routines it is not a backup of them, and nothing changes. The caller then
+     * runs RoutineRunner.sync so alarms and the fence follow.
      */
     @Synchronized
     fun restore(json: JSONObject): Int {
-        val list = json.optJSONArray("routines").objects().mapNotNull { o -> runCatching { RoutineJson.fromJson(o, arriveName, leaveName) }.getOrNull() }
+        val list = json.getJSONArray("routines").objects().mapNotNull { o -> runCatching { RoutineJson.fromJson(o, arriveName, leaveName) }.getOrNull() }
         write(list)
         // The history of routines that are no longer here goes too.
         writeHistory(_history.value.filterKeys { id -> list.any { it.id == id } })

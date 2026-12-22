@@ -20,14 +20,21 @@ internal object RoutineJson {
 
     fun fromJson(o: JSONObject, arriveName: String, leaveName: String): Routine {
         if (o.has("trigger")) return old(o, arriveName, leaveName)
+        // Without a condition or a step that cannot be read the routine would do something else: it stays, switched off.
+        var whole = true
+        fun <T> list(key: String, read: (JSONObject) -> T): List<T> =
+            o.optJSONArray(key).objects().mapNotNull { runCatching { read(it) }.onFailure { whole = false }.getOrNull() }
+        val starters = list("starters", ::starter)
+        val conditions = list("conditions", ::condition)
+        val steps = list("steps", ::step)
         return Routine(
             id = o.getString("id"),
             name = o.optString("name"),
-            starters = o.optJSONArray("starters").objects().mapNotNull { runCatching { starter(it) }.getOrNull() },
-            conditions = o.optJSONArray("conditions").objects().mapNotNull { runCatching { condition(it) }.getOrNull() },
+            starters = starters,
+            conditions = conditions,
             anyCondition = o.optBoolean("any"),
-            steps = o.optJSONArray("steps").objects().mapNotNull { runCatching { step(it) }.getOrNull() },
-            enabled = o.optBoolean("enabled", true),
+            steps = steps,
+            enabled = whole && o.optBoolean("enabled", true),
             notify = o.optBoolean("notify"),
             quiet = o.optInt("quiet"),
         )

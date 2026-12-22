@@ -38,14 +38,24 @@ class HueBridge(context: Context) {
     private val appKey: String? get() = prefs.getString(KEY_APP_KEY, null)
     val paired: Boolean get() = ip != null && appKey != null
 
+    /** Another only in the tests. */
+    internal var port = 443
+
     fun forget() = prefs.edit().clear().apply()
 
     // --- HTTPS with the remembered certificate ---
 
+    /**
+     * The certificate of the last connection made without knowing ours. Taken here because OkHttp's own answer (handshake.peerCertificates)
+     * comes empty for a certificate that no known authority signed: from 3.3.3 to 3.5.0 no bridge could be paired because of that.
+     */
+    @Volatile private var shown: X509Certificate? = null
+
     private val trust = object : X509TrustManager {
         override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) = throw CertificateException()
         override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String?) {
-            val pinned = prefs.getString(KEY_PIN, null) ?: return // until an answer with our key fixes it (see [get])
+            val pinned = prefs.getString(KEY_PIN, null)
+            if (pinned == null) { shown = chain.first(); return } // until an answer with our key fixes it (see [get])
             if (pinned != sha256(chain.first().encoded)) throw CertificateException("The Hue Bridge certificate changed")
         }
         override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
@@ -66,19 +76,23 @@ class HueBridge(context: Context) {
     val streamHttp: OkHttpClient = http.newBuilder().readTimeout(0, TimeUnit.SECONDS).build()
 
     fun request(path: String): Request.Builder =
-        Request.Builder().url("https://$ip$path").header("hue-application-key", appKey.orEmpty())
+        Request.Builder().url("https://$ip:$port$path").header("hue-application-key", appKey.orEmpty())
 
     suspend fun get(path: String): JSONObject = withContext(Dispatchers.IO) {
         http.newCall(request(path).build()).execute().use { r ->
             if (!r.isSuccessful) throw HueException(r.code)
-            if (!pinned && paired) r.handshake?.peerCertificates?.firstOrNull()?.let { prefs.edit().putString(KEY_PIN, sha256(it.encoded)).apply() }
+            if (!pinned && paired) shown?.let { prefs.edit().putString(KEY_PIN, sha256(it.encoded)).apply() }
             JSONObject(r.body.string())
         }
     }
 
+    /** The bridge takes some ten orders a second and refuses the rest (429, 503): those are asked again a little later. */
     suspend fun put(path: String, body: JSONObject) = withContext(Dispatchers.IO) {
-        http.newCall(request(path).put(body.toString().toRequestBody(JSON)).build()).execute().use { r ->
-            if (!r.isSuccessful) throw HueException(r.code)
+        for (attempt in 0..BUSY_RETRIES) {
+            val code = http.newCall(request(path).put(body.toString().toRequestBody(JSON)).build()).execute().use { if (it.isSuccessful) 0 else it.code }
+            if (code == 0) break
+            if (attempt == BUSY_RETRIES || (code != 429 && code != 503)) throw HueException(code)
+            delay(300L * (attempt + 1))
         }
     }
 
@@ -86,7 +100,7 @@ class HueBridge(context: Context) {
      * The older API (v1), for what v2 does not offer (timers). It answers 200 also when it refuses, with an "error" inside.
      */
     suspend fun v1(method: String, path: String, body: JSONObject? = null): String = withContext(Dispatchers.IO) {
-        val request = Request.Builder().url("https://$ip/api/${appKey.orEmpty()}$path").method(method, body?.toString()?.toRequestBody(JSON)).build()
+        val request = Request.Builder().url("https://$ip:$port/api/${appKey.orEmpty()}$path").method(method, body?.toString()?.toRequestBody(JSON)).build()
         http.newCall(request).execute().use { r ->
             val answer = r.body.string()
             if (!r.isSuccessful || answer.startsWith("[{\"error\"")) throw HueException(r.code)
@@ -156,9 +170,10 @@ class HueBridge(context: Context) {
     suspend fun pair(bridgeIp: String, deviceName: String, seconds: Int = 40): Boolean = withContext(Dispatchers.IO) {
         // A connection of its own: here any certificate is good, and the one of the bridge whose button is pressed is the one
         // remembered (also when it is the bridge we already had).
+        var button: X509Certificate? = null
         val anyone = object : X509TrustManager {
             override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) = throw CertificateException()
-            override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String?) = Unit
+            override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String?) { button = chain.first() }
             override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
         }
         val pairing = OkHttpClient.Builder()
@@ -170,12 +185,13 @@ class HueBridge(context: Context) {
         val body = JSONObject().put("devicetype", "cehome#${deviceName.take(19)}").put("generateclientkey", true)
         repeat(seconds / 2) {
             val answer = runCatching {
-                pairing.newCall(Request.Builder().url("https://$bridgeIp/api").post(body.toString().toRequestBody(JSON)).build())
-                    .execute().use { r -> r.handshake!!.peerCertificates.first() to JSONArray(r.body.string()).getJSONObject(0) }
+                pairing.newCall(Request.Builder().url("https://$bridgeIp:$port/api").post(body.toString().toRequestBody(JSON)).build())
+                    .execute().use { r -> JSONArray(r.body.string()).getJSONObject(0) }
             }.getOrNull()
-            val key = answer?.second?.optJSONObject("success")?.optString("username")
-            if (!key.isNullOrEmpty()) {
-                prefs.edit().putString(KEY_IP, bridgeIp).putString(KEY_APP_KEY, key).putString(KEY_PIN, sha256(answer.first.encoded)).apply()
+            val key = answer?.optJSONObject("success")?.optString("username")
+            val certificate = button
+            if (!key.isNullOrEmpty() && certificate != null) {
+                prefs.edit().putString(KEY_IP, bridgeIp).putString(KEY_APP_KEY, key).putString(KEY_PIN, sha256(certificate.encoded)).apply()
                 return@withContext true
             }
             delay(2_000)
@@ -189,6 +205,7 @@ class HueBridge(context: Context) {
     private fun sha256(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     companion object {
+        private const val BUSY_RETRIES = 3
         private const val KEY_IP = "ip"
         private const val KEY_APP_KEY = "app_key"
         private const val KEY_PIN = "cert_sha256"

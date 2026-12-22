@@ -53,8 +53,7 @@ data class MusicState(
  * Spotify's Web API: what is playing and where, the speakers Spotify can play on (Spotify Connect, the Nest Audio
  * included), and the playlists. Playing needs Spotify Premium (César has it).
  */
-class Spotify(context: Context) {
-    val auth = SpotifyAuth(context, BuildConfig.SPOTIFY_CLIENT_ID)
+class Spotify(context: Context, val auth: SpotifyAuth = SpotifyAuth(context, BuildConfig.SPOTIFY_CLIENT_ID), private val api: String = "https://api.spotify.com/v1") {
     private val http = OkHttpClient()
     /** Recent songs and saved albums are read once (and again with the playlists), not at every reading. */
     private var extrasRead = false
@@ -69,7 +68,7 @@ class Spotify(context: Context) {
             if (method != "GET") throw SpotifyException(401)
             return@withContext null
         }
-        val request = Request.Builder().url("https://api.spotify.com/v1$path").header("Authorization", "Bearer $token")
+        val request = Request.Builder().url(api + path).header("Authorization", "Bearer $token")
             .method(method, if (method == "GET") null else (body?.toString() ?: "").toRequestBody(JSON))
             .build()
         http.newCall(request).execute().use { r ->
@@ -80,16 +79,25 @@ class Spotify(context: Context) {
         }
     }
 
+    /** When Spotify last said what plays. A reading that fails keeps what was known for [MEMORY]: a moment without network is not silence. */
+    private var heardAt = 0L
+
     /** Reads what is playing, the speakers and (the first time) the playlists. */
     suspend fun refresh(withPlaylists: Boolean = _state.value.playlists.isEmpty()) {
         if (!auth.signedIn) { _state.value = MusicState(configured = auth.isConfigured, signedIn = false); return }
         _state.value = _state.value.copy(loading = true, signedIn = true)
-        val player = runCatching { call("GET", "/me/player") }.getOrNull()
-        val devices = runCatching { call("GET", "/me/player/devices") }.getOrNull()?.optJSONArray("devices").objects().map(::device)
-        val playlists = if (withPlaylists) runCatching { call("GET", "/me/playlists?limit=50") }.getOrNull()?.optJSONArray("items").objects().map {
-            Playlist(it.getString("uri"), it.optString("name"), it.optJSONArray("images").objects().firstOrNull()?.optString("url"))
-        } else _state.value.playlists
-        val queue = if (player != null) runCatching { call("GET", "/me/player/queue") }.getOrNull()?.optJSONArray("queue").objects().take(30).map { t ->
+        val known = _state.value
+        val answer = runCatching { call("GET", "/me/player") }
+        val player = answer.getOrNull()
+        val clock = System.currentTimeMillis()
+        if (answer.isSuccess) heardAt = clock
+        val remember = clock - heardAt < MEMORY
+        val devices = runCatching { call("GET", "/me/player/devices") }.map { it?.optJSONArray("devices").objects().map(::device) }
+            .getOrElse { if (remember) known.devices else emptyList() }
+        val playlists = if (withPlaylists) runCatching { call("GET", "/me/playlists?limit=50") }.map { answer ->
+            answer?.optJSONArray("items").objects().map { Playlist(it.getString("uri"), it.optString("name"), it.optJSONArray("images").objects().firstOrNull()?.optString("url")) }
+        }.getOrElse { known.playlists } else known.playlists
+        val queue = if (answer.isFailure && remember) known.queue else if (player != null) runCatching { call("GET", "/me/player/queue") }.getOrNull()?.optJSONArray("queue").objects().take(30).map { t ->
             QueueTrack(t.optString("name"), t.optJSONArray("artists").objects().joinToString(", ") { it.optString("name") }, t.optJSONObject("album")?.optJSONArray("images").objects().lastOrNull()?.optString("url"))
         } else emptyList()
         // Needs a permission older sign-ins do not have: then Spotify answers 403 and the section is left out.
@@ -107,7 +115,7 @@ class Spotify(context: Context) {
             Playlist(it.optString("uri"), it.optString("name"), it.optJSONArray("images").objects().firstOrNull()?.optString("url"))
         } else _state.value.albums
         _state.value = _state.value.copy(
-            now = player?.let { p ->
+            now = if (answer.isFailure && remember) known.now else player?.let { p ->
                 val item = p.optJSONObject("item")
                 NowPlaying(
                     playing = p.optBoolean("is_playing"),
@@ -169,7 +177,10 @@ class Spotify(context: Context) {
     fun signedOut() { auth.signOut(); _state.value = MusicState(configured = auth.isConfigured, signedIn = false) }
     fun signedIn() { _state.value = _state.value.copy(signedIn = true) }
 
-    companion object { private val JSON = "application/json".toMediaType() }
+    companion object {
+        private val JSON = "application/json".toMediaType()
+        private const val MEMORY = 60_000L
+    }
 }
 
 class SpotifyException(val code: Int) : Exception("Spotify answered $code")
