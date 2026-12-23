@@ -1,3 +1,8 @@
+## 3.10.0
+- Escanear conoce muchas más cajas, también trilogías, con su edición exacta y sus discos, y añade la película con un toque.
+- Si un código se lee sin su primer número, Cehome te pide escanearlo otra vez, y ya no salen películas que no tienen nada que ver.
+- Lo que pasa por debajo de la cabecera al deslizar se desenfoca en vez de cortarse.
+
 ## 3.9.0
 - Escanear una caja ahora reconoce la película: Cehome busca su código, te propone cuál es y lo guarda con un toque. Después, «Escanear otra» sigue con la siguiente.
 - Si nadie conoce el código, haz una foto de la carátula o del lomo y Cehome lee el título.

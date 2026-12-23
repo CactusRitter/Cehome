@@ -1,3 +1,8 @@
+## 3.10.0
+- Beim Scannen kennt Cehome jetzt viel mehr Hüllen, auch Trilogien, mit genauer Edition und Discs, und fügt den Film mit einem Tippen hinzu.
+- Wird ein Barcode ohne seine erste Ziffer gelesen, bittet dich Cehome, noch einmal zu scannen, und Filme, die nichts damit zu tun haben, erscheinen nicht mehr.
+- Was beim Scrollen unter der Kopfzeile verschwindet, wird jetzt weichgezeichnet statt abgeschnitten.
+
 ## 3.9.0
 - Beim Scannen einer Hülle erkennt Cehome jetzt den Film: Es schlägt den Barcode nach, macht dir einen Vorschlag und speichert ihn mit einem Tippen. Danach geht es mit „Nächsten scannen“ weiter.
 - Kennt niemand den Barcode, fotografier die Vorderseite oder den Rücken, und Cehome liest den Titel.

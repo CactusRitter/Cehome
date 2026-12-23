@@ -1,3 +1,8 @@
+## 3.10.0
+- Scanning knows many more boxes, box sets too, with their exact edition and discs, and adds the film with one tap.
+- If a barcode was read without its first digit, Cehome asks you to scan it again, and films that have nothing to do with the box no longer show up.
+- What scrolls under the header is now blurred instead of being cut off.
+
 ## 3.9.0
 - Scanning a box now recognises the film: Cehome looks its barcode up, suggests which one it is and saves it with a tap. Then “Scan another” goes on with the next box.
 - If nobody knows the barcode, take a picture of the front or the spine and Cehome reads the title.

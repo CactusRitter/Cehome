@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 3.10.0 — 2026-12-24
 - **Escanear conoce muchas más cajas:** pregunta primero a bluray-disc.de, que da la edición exacta y sus discos (11 de las 12 primeras cajas de César; antes 5), luego al catálogo de las bibliotecas alemanas y por último a las tiendas.
 - Reconoce trilogías (se guardan con sus tres películas), temporadas y discos importados que lista esa web; si nadie conoce el código, «Buscar en internet».
 - La película que propone sale en grande, con «Añadirla» y «La quiero»: un toque la guarda con su código, su edición y sus discos.
