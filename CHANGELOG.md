@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Brutalista: ya no sale un hilo blanco en la esquina de abajo a la derecha de tarjetas y botones.
+
 ## 3.6.0 — 2026-12-23
 - **Salas:** la pantalla de una sala enseña sus luces, cada una con su interruptor; tocar el nombre abre la luz y volver regresa a la sala.
 - **Editor de rutinas:** la cabecera ya no se va al bajar; los «Añadir…» están en línea con las filas; «No repetir durante» es ahora «Repetir», con su flecha; los siete días caben en una línea; y ya no se dice dos veces si tienen que cumplirse todas las condiciones.

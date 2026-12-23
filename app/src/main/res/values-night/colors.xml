@@ -1,6 +1,3 @@
 <resources>
     <color name="window_background">#FF141B33</color>
-    <color name="widget_panel">#DB121318</color>
-    <color name="widget_chip">#1AF2F1F7</color>
-    <color name="widget_ink">#FFF2F1F7</color>
 </resources>
