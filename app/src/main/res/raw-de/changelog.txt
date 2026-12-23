@@ -1,3 +1,9 @@
+## 3.9.0
+- Beim Scannen einer Hülle erkennt Cehome jetzt den Film: Es schlägt den Barcode nach, macht dir einen Vorschlag und speichert ihn mit einem Tippen. Danach geht es mit „Nächsten scannen“ weiter.
+- Kennt niemand den Barcode, fotografier die Vorderseite oder den Rücken, und Cehome liest den Titel.
+- Wenn du in den Einstellungen etwas eintippst, rutscht die Seite nicht mehr unter die Uhr und wird über der Tastatur nicht mehr abgeschnitten.
+- Die Taste zum Trennen von TMDB hieß „Spotify trennen“.
+
 ## 3.8.0
 - Filme, ein neuer Platz im Menü ☰: das Regal mit deinen Discs, mit Covern, deiner Bewertung in Sternen und dem Barcode jeder Hülle. Such darin, filtere nach 4K oder 3D oder lass Cehome einen Film für dich aussuchen.
 - Scanne eine Hülle mit der Kamera, um ihren Barcode zu speichern oder um im Laden zu sehen, ob du diese Edition schon hast.

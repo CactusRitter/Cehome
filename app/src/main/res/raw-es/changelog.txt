@@ -1,3 +1,9 @@
+## 3.9.0
+- Escanear una caja ahora reconoce la película: Cehome busca su código, te propone cuál es y lo guarda con un toque. Después, «Escanear otra» sigue con la siguiente.
+- Si nadie conoce el código, haz una foto de la carátula o del lomo y Cehome lee el título.
+- Al escribir en Ajustes, la página ya no se mete debajo de la hora ni se corta antes del teclado.
+- El botón para desconectar TMDB decía «Desconectar Spotify».
+
 ## 3.8.0
 - Películas, un sitio nuevo en el menú ☰: la estantería de los discos que tienes, con carátulas, tu nota en estrellas y el código de barras de cada caja. Busca, filtra por 4K o 3D, o deja que Cehome elija una por ti.
 - Escanea una caja con la cámara para guardar su código o, en una tienda, para saber si ya tienes esa edición.

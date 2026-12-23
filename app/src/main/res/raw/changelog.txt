@@ -1,3 +1,9 @@
+## 3.9.0
+- Scanning a box now recognises the film: Cehome looks its barcode up, suggests which one it is and saves it with a tap. Then “Scan another” goes on with the next box.
+- If nobody knows the barcode, take a picture of the front or the spine and Cehome reads the title.
+- When you write in Settings, the page no longer slides under the clock nor is cut off above the keyboard.
+- The button that disconnects TMDB said “Disconnect Spotify”.
+
 ## 3.8.0
 - Films, a new place in the ☰ menu: the shelf of the discs you have, with covers, your rating in stars and the barcode of each box. Search it, filter by 4K or 3D, or let Cehome pick one for you.
 - Scan a box with the camera to save its barcode or, in a shop, to find out whether you already have that edition.

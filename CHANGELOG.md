@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 3.9.0 — 2026-12-24
 - **Escanear reconoce la película:** busca el código en una base de datos de tiendas (UPCitemdb), entiende los títulos en alemán o español y propone cuál es, primero las de tu estantería; se guarda con un toque y sigues con «Escanear otra». Si es nueva, la añade con su carátula y sus discos.
 - Si nadie conoce el código, se hace una foto de la carátula o del lomo y Cehome lee el título.
 - Al escribir en Ajustes, la página ya no se sube por debajo de la hora ni se corta antes del teclado.
