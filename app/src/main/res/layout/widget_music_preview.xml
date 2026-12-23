@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_preview_panel"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="16dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -29,7 +29,7 @@
             android:layout_weight="1"
             android:text="@string/tile_music"
             android:textColor="@color/widget_ink"
-            android:textSize="15sp"
+            android:textSize="17sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -39,8 +39,8 @@
         android:layout_marginTop="8dp"
         android:orientation="horizontal">
 
-        <ImageView android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/widget_preview_chip" android:padding="11dp" android:src="@drawable/ic_music_previous" android:tint="@color/widget_ink" />
-        <ImageView android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/widget_preview_chip" android:padding="11dp" android:src="@drawable/ic_music_play" android:tint="@color/widget_ink" />
-        <ImageView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/widget_preview_chip" android:padding="11dp" android:src="@drawable/ic_music_next" android:tint="@color/widget_ink" />
+        <ImageView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:padding="11dp" android:src="@drawable/ic_music_previous" android:tint="@color/widget_ink" />
+        <ImageView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:padding="11dp" android:src="@drawable/ic_music_play" android:tint="@color/widget_ink" />
+        <ImageView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:padding="11dp" android:src="@drawable/ic_music_next" android:tint="@color/widget_ink" />
     </LinearLayout>
 </LinearLayout>

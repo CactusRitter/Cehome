@@ -53,6 +53,8 @@ object RoutineText {
         else -> days.sorted().joinToString(", ") { DayOfWeek.of(it).getDisplayName(TextStyle.SHORT, locale(context)) }
     }
 
+    fun dayLetter(context: Context, day: Int): String = DayOfWeek.of(day).getDisplayName(TextStyle.NARROW, locale(context))
+
     fun dayName(context: Context, day: Int): String = DayOfWeek.of(day).getDisplayName(TextStyle.SHORT, locale(context))
 
     /** A day of the year written as MMdd, as "24 Dec". */

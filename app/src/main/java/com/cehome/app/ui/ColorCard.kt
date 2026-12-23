@@ -31,8 +31,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntOffset
 import com.ce.kit.ui.SelectableChip
 import kotlin.math.max
 import kotlin.math.min
@@ -193,18 +191,18 @@ private fun paint(current: LightColor?): Color? = when (current) {
 @Composable
 fun ColorButton(current: LightColor?, hasWhites: Boolean, hasColors: Boolean, onClick: () -> Unit) {
     val title = colorTitle(hasWhites, hasColors)
-    val shape = LocalSkin.current.shape(RoundedCornerShape(CeRadius.sheet))
+    val shape = LocalSkin.current.shape(RoundedCornerShape(CeRadius.panel))
     val color = paint(current)
     val shown = com.ce.kit.ui.animatedFill(color)
     Row(
-        Modifier.fillMaxWidth().glass(shape, GlassKind.Card).clip(shape).springClickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 14.dp),
+        Modifier.fillMaxWidth().glass(shape, GlassKind.Card).clip(shape).springClickable(onClick = onClick).padding(start = 18.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
         Box(
-            Modifier.size(40.dp).border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).padding(5.dp).clip(CircleShape)
-                .background(Brush.sweepGradient(rainbow)).background(shown),
+            Modifier.size(36.dp).border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).padding(5.dp).clip(CircleShape)
+                .background(if (hasColors) Brush.sweepGradient(rainbow) else Brush.horizontalGradient(whites.map { it.swatch })).background(shown),
         )
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }

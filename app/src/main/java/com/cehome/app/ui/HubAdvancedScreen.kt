@@ -1,28 +1,15 @@
 package com.cehome.app.ui
 
 import com.ce.kit.ui.LinkIcon
-import com.ce.kit.ui.centeredContent
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,17 +26,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ce.kit.ui.SegmentedControl
 import com.ce.kit.ui.SelectableChip
 import com.ce.kit.ui.SoftButton
 import com.ce.kit.ui.Stepper
-import com.ce.kit.ui.glass.GlassBackground
-import com.ce.kit.ui.glass.GlassIconButton
 import com.ce.kit.ui.glass.GlassSwitch
 import com.ce.kit.ui.glass.onBackdrop
 import com.ce.kit.ui.settings.BigRow
@@ -163,12 +146,12 @@ private fun InputPage(hub: SurroundHub, state: HubState, order: HubOrder) {
     HubSection {
         state.setting(HubSetting.DELAY, source.index)?.let { delayed ->
             SettingRow(stringResource(R.string.hub_delay), stringResource(R.string.hub_delay_body)) {
-                Stepper(delayed, { v -> order { hub.set(HubSetting.DELAY, source.index, v) } }, HubSetting.DELAY.range, stringResource(R.string.hub_delay_value, delayed * 10))
+                HubStepper(delayed, { v -> order { hub.set(HubSetting.DELAY, source.index, v) } }, HubSetting.DELAY.range, stringResource(R.string.hub_delay_value, delayed * 10))
             }
         }
         state.setting(HubSetting.GAIN, source.index)?.let { gain ->
             SettingRow(stringResource(R.string.hub_gain), stringResource(R.string.hub_gain_body)) {
-                Stepper(gain, { v -> order { hub.set(HubSetting.GAIN, source.index, v) } }, HubSetting.GAIN.range, decibels(gain - 15f))
+                HubStepper(gain, { v -> order { hub.set(HubSetting.GAIN, source.index, v) } }, HubSetting.GAIN.range, decibels(gain - 15f))
             }
         }
     }
@@ -225,10 +208,10 @@ private fun SpeakersPage(hub: SurroundHub, state: HubState, order: HubOrder) {
             }
         }
         SettingRow(stringResource(R.string.hub_distance), stringResource(R.string.hub_distance_body)) {
-            Stepper(distance(speaker), { v -> order { hub.set(HubSetting.DISTANCE, speaker.code, v) } }, HubSetting.DISTANCE.range, meters(distance(speaker)))
+            HubStepper(distance(speaker), { v -> order { hub.set(HubSetting.DISTANCE, speaker.code, v) } }, HubSetting.DISTANCE.range, meters(distance(speaker)))
         }
         SettingRow(stringResource(R.string.hub_level), stringResource(R.string.hub_level_body)) {
-            Stepper(level(speaker), { v -> order { hub.set(HubSetting.LEVEL, speaker.code, v) } }, HubSetting.LEVEL.range, decibels((level(speaker) - 30) / 2f))
+            HubStepper(level(speaker), { v -> order { hub.set(HubSetting.LEVEL, speaker.code, v) } }, HubSetting.LEVEL.range, decibels((level(speaker) - 30) / 2f))
         }
     }
 }
@@ -237,11 +220,15 @@ private fun SpeakersPage(hub: SurroundHub, state: HubState, order: HubOrder) {
 private val SpeakerCrossovers = listOf(0) + (40..200 step 10)
 private val SubwooferCrossovers = listOf(1) + (40..200 step 10) + 0
 
+/** The kit's stepper, as wide whatever its number says, so the buttons of all the settings stand in line. */
+@Composable
+internal fun HubStepper(value: Int, onValue: (Int) -> Unit, range: IntRange, label: String) = Stepper(value, onValue, range, label, labelWidth = 60.dp)
+
 /** Steps through [values]; a value from elsewhere that is not among them counts as the nearest. */
 @Composable
 internal fun ListStepper(value: Int, values: List<Int>, label: String, onValue: (Int) -> Unit) {
     val at = values.indexOf(value).takeIf { it >= 0 } ?: values.indices.minBy { abs(values[it] - value) }
-    Stepper(at, { onValue(values[it]) }, values.indices, label)
+    HubStepper(at, { onValue(values[it]) }, values.indices, label)
 }
 
 @Composable
@@ -284,7 +271,7 @@ private fun BassPage(hub: SurroundHub, state: HubState, order: HubOrder) {
 private fun BassLevel(hub: SurroundHub, state: HubState, group: HubGroup, title: Int, body: Int, order: HubOrder) {
     val bass = state.setting(HubSetting.BASS, group.code) ?: return
     SettingRow(stringResource(title), stringResource(body)) {
-        Stepper(bass, { v -> order { hub.set(HubSetting.BASS, group.code, v) } }, HubSetting.BASS.range, decibels((bass - 30) / 2f))
+        HubStepper(bass, { v -> order { hub.set(HubSetting.BASS, group.code, v) } }, HubSetting.BASS.range, decibels((bass - 30) / 2f))
     }
 }
 
@@ -294,7 +281,7 @@ private fun DevicePage(hub: SurroundHub, state: HubState, order: HubOrder) {
     state.setting(HubSetting.MAX_VOLUME)?.let { max ->
         HubSection {
             SettingRow(stringResource(R.string.hub_max), stringResource(R.string.hub_max_body)) {
-                Stepper(max / 5, { v -> order { hub.set(HubSetting.MAX_VOLUME, 0, v * 5) } }, 10..20, "$max")
+                HubStepper(max / 5, { v -> order { hub.set(HubSetting.MAX_VOLUME, 0, v * 5) } }, 10..20, "$max")
             }
         }
     }
@@ -330,8 +317,9 @@ private fun InfoRow(name: String, value: String) {
 /** A setting with what it is for and its control at the end. */
 @Composable
 internal fun SettingRow(title: String, body: String? = null, control: @Composable () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(Modifier.weight(1f)) {
+    // Air above and below: the explanation of one setting must not touch the title of the next.
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             if (body != null) Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

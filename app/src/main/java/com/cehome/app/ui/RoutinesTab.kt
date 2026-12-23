@@ -33,7 +33,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,7 +54,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.ce.kit.ui.AccentButton
 import com.ce.kit.ui.GlassDialog
 import com.ce.kit.ui.GlassTextField
 import com.ce.kit.ui.SelectableChip
@@ -362,7 +360,8 @@ private fun RoutinesPhone(ui: Ui, padding: PaddingValues) {
             item(key = "nextTitle") { CeItem { BackdropTitle(stringResource(R.string.rt_next)) } }
             item(key = "next:" + next.first.id) { CeItem { RoutineCard(ui, next.first, routines.indexOf(next.first), true, next.second) } }
         }
-        item(key = "allTitle") { CeItem { BackdropTitle(stringResource(R.string.rt_all_count, count)) } }
+        // The one above is not counted again among the rest.
+        if (shown.isNotEmpty() || next == null) item(key = "allTitle") { CeItem { BackdropTitle(if (next == null) stringResource(R.string.rt_all_count, shown.size) else stringResource(R.string.rt_rest_count, shown.size)) } }
         if (routines.isEmpty()) item { Text(stringResource(R.string.routines_auto_hint), Modifier.padding(horizontal = 8.dp), style = hint, color = onBackdrop(colors.onSurfaceVariant)) }
         shown.forEach { r -> item(r.id) { CeItem { RoutineCard(ui, r, routines.indexOf(r), false, nextOf(r, ui.data.place, ui.now)) } } }
         if (ui.data.place == null && routines.any(RoutineRunner::needsPlace)) item {
@@ -428,7 +427,7 @@ private fun RoutinesWide(ui: Ui, padding: PaddingValues, onEdit: (String) -> Uni
                 Text(stringResource(R.string.rt_next).uppercase(), Modifier.padding(start = 8.dp, top = 14.dp, bottom = 4.dp), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                 Row(next.first, sub(next.first), true)
             } }
-            Text(stringResource(R.string.rt_all_count, routines.count { it.matches(filter) }).uppercase(), Modifier.padding(start = 8.dp, top = 14.dp, bottom = 4.dp), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+            if (shown.isNotEmpty() || next == null) Text((if (next == null) stringResource(R.string.rt_all_count, shown.size) else stringResource(R.string.rt_rest_count, shown.size)).uppercase(), Modifier.padding(start = 8.dp, top = 14.dp, bottom = 4.dp), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
             // All of them are here, the filter opens and closes their rows.
             routines.forEach { r -> androidx.compose.runtime.key(r.id) { CeReveal(r in shown) { Row(r, sub(r), false) } } }
         }

@@ -12,6 +12,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 
 open class CehomeApp : Application() {
@@ -40,6 +41,13 @@ open class CehomeApp : Application() {
             }
         }
         // Plugs chosen to go with the lights (Settings → Plugs).
+        // The widgets wear the theme and the colour of the app.
+        appScope.launch {
+            settings.state.map { it.themeMode to it.accentPalette }.distinctUntilChanged().drop(1).collect {
+                com.cehome.app.shortcuts.Shortcuts.redraw(this@CehomeApp)
+                com.cehome.app.shortcuts.updateMusicWidgets(this@CehomeApp)
+            }
+        }
         appScope.launch { settings.state.map { it.plugsAsLights }.distinctUntilChanged().collect { home.plugsAsLights = it } }
         appScope.launch { settings.state.map { it.roomOrder }.distinctUntilChanged().collect { home.roomOrder = it } }
         // For Settings → Diagnostics: what the Hub says, once it has settled.

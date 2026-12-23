@@ -1,5 +1,6 @@
 package com.cehome.app.ui
 
+import androidx.compose.foundation.layout.size
 import com.ce.kit.ui.animatedFill
 import com.ce.kit.ui.CeSwap
 import com.ce.kit.ui.CeReveal
@@ -188,7 +189,7 @@ private fun LazyGridScope.sections(place: Place, c: Content, model: StartModel, 
         items(c.media, key = { "m:" + it.id }) { m ->
             val d = device(m)
             val isHub = model.hubShown && m.name == model.hub.name
-            CeItem { FavoriteTile(d, model, selected == d.key) { onPick(if (isHub) HUB_KEY else d.key) } }
+            CeItem { FavoriteTile(d, model, selected == d.key || (isHub && selected == HUB_KEY), showRoom = false) { onPick(if (isHub) HUB_KEY else d.key) } }
         }
     }
     if (room != null && c.plugs.isNotEmpty()) {
@@ -290,7 +291,6 @@ private fun DevicesWide(app: CehomeApp, model: StartModel, places: List<Place>, 
             Text(stringResource(R.string.start_rooms).uppercase(), Modifier.padding(start = 8.dp, top = 6.dp, bottom = 4.dp), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
             places.forEachIndexed { i, p ->
                 val on = p.room?.lamps?.count { it.on && it.reachable }
-                val count = if (p.room != null) "$on/${p.room.lamps.size} · ${p.media.size}" else p.media.size.toString()
                 val sel = p === place
                 Row(
                     Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(CeRadius.tile)).background(animatedFill(if (sel) colors.primaryContainer.copy(alpha = 0.9f) else null))
@@ -298,7 +298,12 @@ private fun DevicesWide(app: CehomeApp, model: StartModel, places: List<Place>, 
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(p.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(count, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                    if (p.room != null && p.room.lamps.isNotEmpty()) Text("$on/${p.room.lamps.size}", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                    // The speakers and screens with their icon: a bare number beside the lights said nothing.
+                    if (p.media.isNotEmpty()) {
+                        androidx.compose.material3.Icon(SpeakerIcon, null, Modifier.padding(start = 8.dp, end = 3.dp).size(14.dp), tint = colors.onSurfaceVariant)
+                        Text(p.media.size.toString(), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                    }
                 }
             }
         }

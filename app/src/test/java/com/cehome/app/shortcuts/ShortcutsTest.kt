@@ -51,6 +51,19 @@ class ShortcutsTest {
         assertEquals(null, Shortcuts.favorite(app, 3))
     }
 
+    @Test fun favouritesNoneOfWhichIsHereGiveWayToTheRooms() {
+        app.settings.toggleFavorite("l:Salón/Lámpara vieja")
+        assertEquals(listOf("Despacho", "Dormitorio", "Salón"), Shortcuts.items(app).map { it.name })
+    }
+
+    @Test fun theWidgetCountsTheLightsAndNoPlug() {
+        val (on, total) = Shortcuts.lights(app)
+        assertTrue(on > 0)
+        assertEquals(app.home.state.value.rooms.flatMap { it.lights }.count { !it.plug }, total)
+        tap(Shortcuts.ALL_OFF)
+        assertEquals(0 to total, Shortcuts.lights(app))
+    }
+
     @Test fun aTapSwitchesARoomWithoutItsPlug() {
         tap("r:Despacho")
         assertEquals(listOf("light/l4"), bridge.orders.map { it.path })

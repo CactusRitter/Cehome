@@ -3,11 +3,9 @@ package com.cehome.app.ui
 import androidx.compose.animation.togetherWith
 import com.ce.kit.ui.glass.glassSpring
 import com.ce.kit.ui.CeRadius
-import com.ce.kit.ui.centeredContent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,17 +13,11 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,7 +39,6 @@ import com.ce.kit.ui.GlassDialog
 import com.ce.kit.ui.GlassTextField
 import com.ce.kit.ui.SelectableChip
 import com.ce.kit.ui.SoftButton
-import com.ce.kit.ui.TextAction
 import com.ce.kit.ui.glass.GlassBackground
 import com.ce.kit.ui.glass.GlassIconButton
 import com.ce.kit.ui.glass.GlassKind
@@ -101,7 +92,7 @@ fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
     val house by app.home.state.collectAsState()
     val settings by app.settings.state.collectAsState()
     // The Hub's entry in the house: what its star marks as a favourite, as for any other device.
-    val device = house.devices().firstOrNull { it.key.startsWith("m:") && it.name == state.name }
+    val device = house.withHub(state).devices().firstOrNull { it.key.startsWith("m:") && it.name == state.name }
     val colors = MaterialTheme.colorScheme
     var failed by remember { mutableStateOf(false) }
     var advanced by remember { mutableStateOf(false) }
@@ -131,10 +122,7 @@ fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
     val inPanel = LocalInPanel.current
     Box((if (inPanel) Modifier else Modifier.fillMaxSize()).pointerInput(Unit) { detectTapGestures { } }) {
         if (!inPanel) GlassBackground {}
-        Column(
-            (if (inPanel) Modifier.fillMaxWidth() else Modifier.centeredContent().windowInsetsPadding(WindowInsets.safeDrawing)).verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        DetailPage(header = {
             // The same header and on/off row as every other device; what is the Hub's own comes below.
             com.ce.kit.ui.CeBackHeader(
                 onBack.takeUnless { LocalFixedPanel.current }, stringResource(R.string.back), state.name,
@@ -146,6 +134,7 @@ fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
                     }
                 },
             )
+        }) {
             com.ce.kit.ui.CeReveal(state.link == HubLink.CONNECTED) { SettingsCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -162,7 +151,7 @@ fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
                 }
             } }
             // Connecting, off or everything: each state takes the place of the last one.
-            com.ce.kit.ui.CeSwap(if (state.link != HubLink.CONNECTED) state.link else state.on != false, Modifier.fillMaxWidth()) { now -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            com.ce.kit.ui.CeSwap(if (state.link != HubLink.CONNECTED) state.link else state.on != false, Modifier.fillMaxWidth()) { now -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (now is HubLink) {
                 HubSection { Text(stringResource(if (now == HubLink.UNREACHABLE) R.string.hub_unreachable else R.string.hub_connecting), style = MaterialTheme.typography.bodyMedium) }
                 return@Column
@@ -220,7 +209,9 @@ fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
                 }
             }
             // Touched once and left alone: out of the way, at the end.
-            TextAction(stringResource(R.string.hub_advanced), { advanced = true }, Modifier.align(Alignment.CenterHorizontally), onBackdrop(colors.onSurfaceVariant))
+            com.ce.kit.ui.settings.BigRow(stringResource(R.string.hub_advanced), stringResource(R.string.hub_advanced_what), 0, { advanced = true }) {
+                com.ce.kit.ui.settings.IconBubble { androidx.compose.material3.Icon(EqualizerIcon, null, tint = colors.onPrimaryContainer) }
+            }
             } }
         }
         var name by remember(renaming?.index) { mutableStateOf(renaming?.let { state.names[it.index] }.orEmpty()) }

@@ -37,11 +37,11 @@ object Shortcuts {
         (0 until list.length()).map { i -> list.getJSONObject(i).let { Shortcut(it.getString("key"), it.getString("name"), it.getBoolean("on"), it.optBoolean("plug")) } }
     }.getOrDefault(emptyList())
 
-    /** The favourites in their order; while there are none, the rooms. */
+    /** The favourites in their order; while there are none (or none answers), the rooms. */
     fun items(context: Context): List<Shortcut> {
         val saved = all(context)
         val favorites = (context.applicationContext as CehomeApp).settings.state.value.favorites
-        return if (favorites.isEmpty()) saved.filter { it.key.startsWith("r:") } else favorites.mapNotNull { key -> saved.firstOrNull { it.key == key } }
+        return favorites.mapNotNull { key -> saved.firstOrNull { it.key == key } }.ifEmpty { saved.filter { it.key.startsWith("r:") } }
     }
 
     fun favorite(context: Context, index: Int): Shortcut? {
@@ -49,6 +49,9 @@ object Shortcuts {
         val favorites = (context.applicationContext as CehomeApp).settings.state.value.favorites
         return favorites.mapNotNull { key -> saved.firstOrNull { it.key == key } }.getOrNull(index)
     }
+
+    /** How many lights are on, and how many there are (plugs apart). */
+    fun lights(context: Context): Pair<Int, Int> = all(context).filter { it.key.startsWith("l:") && !it.plug }.let { list -> list.count { it.on } to list.size }
 
     fun anyLightOn(context: Context): Boolean = all(context).any { it.key.startsWith("r:") && it.on }
 

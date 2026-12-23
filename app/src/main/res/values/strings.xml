@@ -28,6 +28,8 @@
     <string name="unreachable">Not reachable</string>
     <string name="media_title">Speakers and screens</string>
     <string name="volume">Volume</string>
+    <string name="volume_down">Volume down</string>
+    <string name="volume_up">Volume up</string>
     <string name="connections">Connections</string>
     <string name="connections_body">Hue Bridge and Google Home</string>
     <string name="hue_title">Hue Bridge</string>
@@ -243,7 +245,7 @@
     <string name="hub_page_speakers">Distance, level and a test of each one</string>
     <string name="hub_page_bass">What the subwoofer plays and what the others play</string>
     <string name="hub_page_equalizer">A curve for each speaker</string>
-    <string name="hub_page_device">Maximum volume, bar over the picture and versions</string>
+    <string name="hub_page_device">Maximum volume, on-screen bar, versions</string>
     <string name="hub_device">The Hub</string>
     <string name="hub_input_note">Only for this input. To adjust another one, choose it first.</string>
     <string name="hub_paired">Paired · %1$s</string>
@@ -400,13 +402,16 @@
     <string name="off_after_short">off after %1$s</string>
     <string name="offset">Moved by</string>
     <string name="on_the_dot">On time</string>
-    <string name="only_if_all">all must hold</string>
-    <string name="only_if_any">one is enough</string>
     <string name="only_if_title">Only if</string>
     <string name="only_on">Only on %1$s</string>
     <string name="point_clock">%1$s</string>
     <string name="point_sunrise">sunrise</string>
     <string name="point_sunset">sunset</string>
+    <string name="repeat_title">Repeat</string>
+    <string name="repeat_always">Every time it is due</string>
+    <string name="repeat_at_most">At most once every %1$s</string>
+    <string name="rt_rest_count">The rest · %1$d</string>
+    <string name="hub_advanced_what">Input, speakers, bass and equalizer</string>
     <string name="quiet_none">Off</string>
     <string name="quiet_note">After it runs, it does not start by itself again for this long.</string>
     <string name="quiet_title">Do not repeat for</string>
@@ -420,8 +425,8 @@
     <string name="routine_duplicate">Duplicate</string>
     <string name="routine_enabled">On</string>
     <string name="routine_failed_at">Stopped at: %1$s</string>
-    <string name="routine_needs_location">To start by itself on arriving or leaving, Android must let Cehome know your location all the time (Routines tab).</string>
-    <string name="routine_needs_place">Set where your home is (Routines tab, below) so Cehome knows the sun and when you arrive or leave.</string>
+    <string name="routine_needs_location">To start by itself on arriving or leaving, Android must let Cehome know your location all the time (Settings → Home).</string>
+    <string name="routine_needs_place">Set where your home is (Settings → Home) so Cehome knows the sun and when you arrive or leave.</string>
     <string name="routine_notify">Notify me when it runs</string>
     <string name="routine_notify_note">And always if something fails while it starts by itself</string>
     <string name="routine_plug_note">A plug only changes in a step of its own: never through a room, a scene or “Turn off all lights”. If a step fails, the routine stops and does not go on.</string>

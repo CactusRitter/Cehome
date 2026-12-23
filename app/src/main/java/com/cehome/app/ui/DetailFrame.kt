@@ -1,5 +1,6 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.CeHeaderHeight
 import com.ce.kit.ui.CeSwap
 import com.ce.kit.ui.CeOverlay
 import com.ce.kit.ui.CeRadius
@@ -16,7 +17,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -107,7 +107,7 @@ fun DetailFrame(wide: Boolean, onLeft: Boolean, look: DetailLook, key: String?, 
         when (look) {
             DetailLook.SIDE -> AnimatedVisibility(key != null, Modifier.align(if (onLeft) Alignment.TopStart else Alignment.TopEnd), slideIn, slideOut) {
                 Box(
-                    Modifier.padding(start = 12.dp, end = 12.dp, top = 76.dp, bottom = 12.dp).width(DetailPanelWidth - 24.dp)
+                    Modifier.padding(start = 12.dp, end = 12.dp, top = CeHeaderHeight + 8.dp, bottom = 12.dp).width(DetailPanelWidth - 24.dp)
                         .glass(shape, GlassKind.Card, elevation = 12.dp).clip(shape),
                 ) { inside() }
             }

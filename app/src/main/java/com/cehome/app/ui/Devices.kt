@@ -37,7 +37,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ce.kit.ui.glass.GlassKind
 import com.ce.kit.ui.glass.glass
-import com.ce.kit.ui.theme.LocalSkin
 import com.cehome.app.R
 import com.cehome.app.home.HomeRepository
 import com.cehome.app.home.HomeState
@@ -87,9 +86,16 @@ fun HomeState.devices(): List<Device> =
     rooms.flatMap { room -> listOf(device(room)) + room.lights.map { device(it, room) } } + media.map { device(it) }
 
 /** Google Home always says the Hub is on and gives a volume of its own: at home the Hub itself knows. */
-fun HomeState.withHub(hub: HubState): HomeState =
-    if (hub.link != HubLink.CONNECTED || hub.on == null) this
-    else copy(media = media.map { if (it.name == hub.name) it.copy(online = true, on = hub.on, volume = hub.volume?.let { v -> v.value / 100f }) else it })
+fun HomeState.withHub(hub: HubState): HomeState {
+    if (hub.link != HubLink.CONNECTED || hub.on == null) return this
+    // Cehome talks to the Hub by itself: it is there also when Google Home does not know it or does not answer.
+    val all = if (hub.name.isEmpty() || media.any { it.name == hub.name }) media
+    else media + Media(HUB_MEDIA, hub.name, room = null, online = true, on = hub.on, volume = null, playing = null)
+    return copy(media = all.map { if (it.name == hub.name) it.copy(online = true, on = hub.on, volume = hub.volume?.let { v -> v.value / 100f }) else it })
+}
+
+/** The Hub among the speakers when Google Home does not give it. */
+const val HUB_MEDIA = "hub"
 
 /** What needs a look: the lights, plugs, speakers and screens the house lists but cannot reach. A screen does not count: it is so whenever it is off. */
 fun HomeState.lost(): List<Device> =

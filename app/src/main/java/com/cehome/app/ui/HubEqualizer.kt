@@ -39,7 +39,6 @@ import com.ce.kit.ui.AccentButton
 import com.ce.kit.ui.PlainIconButton
 import com.ce.kit.ui.SelectableChip
 import com.ce.kit.ui.SoftButton
-import com.ce.kit.ui.Stepper
 import com.ce.kit.ui.glass.GlassSlider
 import com.cehome.app.R
 import com.cehome.app.hub.FilterType
@@ -189,7 +188,7 @@ internal fun FilterPage(hub: SurroundHub, state: HubState, equalizer: EqualizerS
         }
         GlassSlider(at.toFloat(), { filter = filter.copy(hz = Frequencies[it.roundToInt()]) }, valueRange = 0f..Frequencies.lastIndex.toFloat())
         if (filter.type.hasGain) SettingRow(stringResource(R.string.hub_filter_gain), stringResource(R.string.hub_filter_gain_body)) {
-            Stepper(filter.gain, { filter = filter.copy(gain = it) }, Gains, decibels(filter.gain.toFloat()))
+            HubStepper(filter.gain, { filter = filter.copy(gain = it) }, Gains, decibels(filter.gain.toFloat()))
         }
         if (filter.type.hasQ) SettingRow(
             stringResource(R.string.hub_filter_q),

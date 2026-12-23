@@ -27,6 +27,8 @@
     <string name="unreachable">Nicht erreichbar</string>
     <string name="media_title">Lautsprecher und Bildschirme</string>
     <string name="volume">Lautstärke</string>
+    <string name="volume_down">Leiser</string>
+    <string name="volume_up">Lauter</string>
     <string name="connections">Verbindungen</string>
     <string name="connections_body">Hue Bridge und Google Home</string>
     <string name="hue_title">Hue Bridge</string>
@@ -242,7 +244,7 @@
     <string name="hub_page_speakers">Abstand, Pegel und Test für jeden</string>
     <string name="hub_page_bass">Was der Subwoofer spielt und was die anderen</string>
     <string name="hub_page_equalizer">Eine Kurve für jeden Lautsprecher</string>
-    <string name="hub_page_device">Maximale Lautstärke, Leiste im Bild und Versionen</string>
+    <string name="hub_page_device">Maximale Lautstärke, Leiste, Versionen</string>
     <string name="hub_device">Der Hub</string>
     <string name="hub_input_note">Nur für diesen Eingang. Für einen anderen wähle ihn zuerst aus.</string>
     <string name="hub_paired">Gekoppelt · %1$s</string>
@@ -399,13 +401,16 @@
     <string name="off_after_short">aus nach %1$s</string>
     <string name="offset">Verschoben</string>
     <string name="on_the_dot">Genau dann</string>
-    <string name="only_if_all">alles muss gelten</string>
-    <string name="only_if_any">eine reicht</string>
     <string name="only_if_title">Nur wenn</string>
     <string name="only_on">Nur am %1$s</string>
     <string name="point_clock">%1$s</string>
     <string name="point_sunrise">Sonnenaufgang</string>
     <string name="point_sunset">Sonnenuntergang</string>
+    <string name="repeat_title">Wiederholen</string>
+    <string name="repeat_always">Jedes Mal</string>
+    <string name="repeat_at_most">Höchstens einmal alle %1$s</string>
+    <string name="rt_rest_count">Weitere · %1$d</string>
+    <string name="hub_advanced_what">Eingang, Lautsprecher, Bass, Equalizer</string>
     <string name="quiet_none">Aus</string>
     <string name="quiet_note">Nach dem Ausführen startet sie so lange nicht von selbst.</string>
     <string name="quiet_title">Nicht wiederholen für</string>
@@ -419,8 +424,8 @@
     <string name="routine_duplicate">Duplizieren</string>
     <string name="routine_enabled">Aktiv</string>
     <string name="routine_failed_at">Angehalten bei: %1$s</string>
-    <string name="routine_needs_location">Damit sie beim Ankommen oder Gehen von selbst startet, muss Android Cehome deinen Standort immer kennen lassen (Tab Routinen).</string>
-    <string name="routine_needs_place">Lege fest, wo du wohnst (Tab Routinen, unten), damit Cehome die Sonne kennt und weiß, wann du kommst oder gehst.</string>
+    <string name="routine_needs_location">Damit sie beim Ankommen oder Gehen von selbst startet, muss Android Cehome deinen Standort immer kennen lassen (Einstellungen → Zuhause).</string>
+    <string name="routine_needs_place">Lege fest, wo du wohnst (Einstellungen → Zuhause), damit Cehome die Sonne kennt und weiß, wann du kommst oder gehst.</string>
     <string name="routine_notify">Benachrichtigen, wenn sie läuft</string>
     <string name="routine_notify_note">Und immer, wenn beim Selbststart etwas schiefgeht</string>
     <string name="routine_plug_note">Eine Steckdose ändert sich nur in einem eigenen Schritt: nie über einen Raum, eine Szene oder „Alle Lichter aus“. Schlägt ein Schritt fehl, hält die Routine an.</string>

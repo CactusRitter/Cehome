@@ -4,12 +4,10 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.ce.kit.ui.PlaceIcon
 import com.ce.kit.ui.PaletteIcon
-import com.ce.kit.ui.centeredContent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -25,10 +23,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
@@ -60,16 +55,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.ce.kit.ui.GlassDialog
 import com.ce.kit.ui.GlassTextField
 import com.ce.kit.ui.SegmentedControl
-import com.ce.kit.ui.SoftButton
 import com.ce.kit.ui.glass.GlassBackground
-import com.ce.kit.ui.glass.GlassIconButton
 import com.ce.kit.ui.glass.GlassKind
 import com.ce.kit.ui.glass.GlassSwitch
 import com.ce.kit.ui.glass.glass
@@ -147,10 +139,7 @@ fun RoutineEditor(app: CehomeApp, id: String, onBack: () -> Unit, onOpen: (Strin
     BackHandler(onBack = ::leave)
     Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }) {
         GlassBackground {}
-        Column(
-            Modifier.centeredContent().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
+        DetailPage(header = {
             com.ce.kit.ui.CeBackHeader(
                 ::leave, stringResource(R.string.back), routine.name,
                 subtitle = when (running) {
@@ -167,6 +156,7 @@ fun RoutineEditor(app: CehomeApp, id: String, onBack: () -> Unit, onOpen: (Strin
                     sheet.value = { RenameDialog(routine.name, ::close) { name -> change(routine.copy(name = name)); close() } }
                 },
             )
+        }) {
 
             // --- When ---
             Section(stringResource(R.string.when_title), stringResource(R.string.when_hint).takeIf { routine.starters.size > 1 }) {
@@ -187,7 +177,7 @@ fun RoutineEditor(app: CehomeApp, id: String, onBack: () -> Unit, onOpen: (Strin
                     }
                 }
                 if (!routine.manual) {
-                    ItemRow(null, stringResource(R.string.quiet_title), if (routine.quiet == 0) stringResource(R.string.quiet_none) else RoutineText.duration(routine.quiet * 60), null) {
+                    ItemRow(RepeatIcon, stringResource(R.string.repeat_title), if (routine.quiet == 0) stringResource(R.string.repeat_always) else stringResource(R.string.repeat_at_most, RoutineText.duration(routine.quiet * 60))) {
                         sheet.value = { QuietSheet(routine.quiet, ::close) { q -> change(routine.copy(quiet = q)); close() } }
                     }
                 }
@@ -196,10 +186,8 @@ fun RoutineEditor(app: CehomeApp, id: String, onBack: () -> Unit, onOpen: (Strin
             // --- Only if (what starts by itself) ---
             if (!routine.manual) {
                 Connector()
-                Section(
-                    stringResource(R.string.only_if_title),
-                    if (routine.conditions.size > 1) stringResource(if (routine.anyCondition) R.string.only_if_any else R.string.only_if_all) else null,
-                ) {
+                // Whether all must hold or one is enough is said, and chosen, on its last line.
+                Section(stringResource(R.string.only_if_title), null) {
                     routine.conditions.forEachIndexed { i, c ->
                         val (title, sub) = RoutineText.condition(context, c)
                         ItemRow(conditionIcon(c), title, sub) {
@@ -267,10 +255,12 @@ fun RoutineEditor(app: CehomeApp, id: String, onBack: () -> Unit, onOpen: (Strin
                     Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(if (run.ok) Icons.Filled.Check else Icons.Filled.Close, null, Modifier.size(18.dp), tint = if (run.ok) colors.primary else colors.error)
                         Spacer(Modifier.width(10.dp))
-                        Text(whenText(run.at), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        Text(whenText(run.at), style = MaterialTheme.typography.bodyMedium)
+                        Spacer(Modifier.width(10.dp))
                         Text(
                             if (run.ok) stringResource(R.string.history_ok) else run.failed ?: stringResource(R.string.routine_incomplete),
-                            Modifier.weight(1f, fill = false),
+                            Modifier.weight(1f),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.End,
                             style = MaterialTheme.typography.bodySmall,
                             color = if (run.ok) colors.onSurfaceVariant else colors.error,
                             maxLines = 1,
@@ -410,10 +400,11 @@ fun ItemRow(icon: ImageVector?, title: String, subtitle: String, trailing: (@Com
 private fun AddRow(text: String, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().clip(tileShape()).springClickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().clip(tileShape()).springClickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Filled.Add, null, Modifier.size(20.dp), tint = colors.primary)
+        // As wide as the icons of the rows above, so the texts start on the same line.
+        Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) { Icon(Icons.Filled.Add, null, Modifier.size(22.dp), tint = colors.primary) }
         Spacer(Modifier.width(12.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, color = colors.primary)
     }

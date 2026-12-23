@@ -138,7 +138,8 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
                 { lost.singleOrNull()?.let { open.value = it.key } ?: onDevices() },
             )
         }
-        item(key = "favTitle", span = { GridItemSpan(maxLineSpan) }) { CeItem { BackdropTitle(stringResource(R.string.favorites)) } }
+        // Chosen but none of them here (away from home): no title over nothing.
+        if (shown.isNotEmpty() || (!model.favoritesChosen && visible.rooms.isNotEmpty())) item(key = "favTitle", span = { GridItemSpan(maxLineSpan) }) { CeItem { BackdropTitle(stringResource(R.string.favorites)) } }
         shown.forEach { d ->
             item(key = "f:" + d.key) { CeItem { FavoriteTile(d, model) } }
         }

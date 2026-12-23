@@ -1,5 +1,11 @@
 package com.cehome.app.ui
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import com.ce.kit.ui.CeLeaving
 import kotlin.math.roundToInt
 import com.ce.kit.ui.PlaceIcon
@@ -151,12 +157,25 @@ private fun TimePoint(time: TimeOfDay, onChange: (TimeOfDay) -> Unit) {
 @Composable
 private fun DaysChips(days: Set<Int>, onChange: (Set<Int>) -> Unit) {
     val context = LocalContext.current
-    Chips {
-        (1..7).forEach { d ->
-            SelectableChip(RoutineText.dayName(context, d), d in days, { onChange(if (d in days) (days - d).ifEmpty { days } else days + d) }, role = Role.Checkbox)
-        }
+    // One letter each, so the seven days fit on one line on any phone; TalkBack says the whole name.
+    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        (1..7).forEach { d -> DayDot(RoutineText.dayLetter(context, d), RoutineText.dayName(context, d), d in days, Modifier.weight(1f)) { onChange(if (d in days) (days - d).ifEmpty { days } else days + d) } }
     }
     Choice(listOf(ALL_DAYS to stringResource(R.string.days_all), (1..5).toSet() to stringResource(R.string.days_weekdays), setOf(6, 7) to stringResource(R.string.days_weekend)), days, onChange)
+}
+
+@Composable
+private fun DayDot(letter: String, name: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val shape = com.ce.kit.ui.theme.LocalSkin.current.shape(androidx.compose.foundation.shape.CircleShape)
+    androidx.compose.foundation.layout.Box(
+        modifier.height(40.dp).clip(shape)
+            .background(com.ce.kit.ui.animatedFill(if (selected) colors.primary else colors.surface.copy(alpha = 0.5f)))
+            .border(1.dp, if (selected) colors.primary else colors.outline, shape)
+            .selectable(selected = selected, role = Role.Checkbox, onClick = onClick)
+            .semantics { contentDescription = name },
+        contentAlignment = Alignment.Center,
+    ) { Text(letter, style = MaterialTheme.typography.labelLarge, color = if (selected) colors.onPrimary else colors.onSurfaceVariant) }
 }
 
 /** A day of the year (MMdd) with two wheels. */

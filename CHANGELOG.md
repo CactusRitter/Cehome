@@ -2,6 +2,14 @@
 
 ## Sin publicar
 
+- **Salas:** la pantalla de una sala enseña sus luces, cada una con su interruptor; tocar el nombre abre la luz y volver regresa a la sala.
+- **Editor de rutinas:** la cabecera ya no se va al bajar; los «Añadir…» están en línea con las filas; «No repetir durante» es ahora «Repetir», con su flecha; los siete días caben en una línea; y ya no se dice dos veces si tienen que cumplirse todas las condiciones.
+- El aviso de una rutina que necesita tu casa mandaba a un sitio equivocado: se marca en Ajustes → Casa.
+- **Surround Hub:** en casa está siempre en Dispositivos, aunque Google Home no conteste, y tocar «Hub activado» en Inicio lo abre. «Ajustes avanzados» es una fila con su flecha, y dentro hay más aire y los botones − y + están en línea.
+- Los altavoces se encienden con el mismo interruptor que las luces; lo que está apagado no enseña barra, y no se repite la sala dentro de su pestaña.
+- **Widgets con el aspecto de los de Celander.** «Música»: bajar y subir el volumen ya no llevan el mismo dibujo, y pequeño quita lo que no cabe en vez de cortarlo. «Mi hogar»: dice cuántas luces hay encendidas, y si no encuentra ningún favorito enseña las salas.
+- Retoques: el número de rutinas es el de las que hay debajo; sin favoritos a mano no queda su rótulo suelto; en la tableta, la ventana de un aparato empieza a la altura de las columnas y el número de altavoces lleva su icono; mismos rótulos, letra y márgenes en las pantallas de una luz, una sala y el Hub.
+
 ## 3.5.1 — 2026-12-23
 - **Puente Hue: emparejar uno nuevo no funcionaba desde la 3.3.3**, y uno emparejado antes no llegaba a guardar su certificado. Arreglado: el certificado se toma de la propia conexión.
 - «Apagar todo» (rutinas y widget) apaga todas las luces a la vez: si una falla, las de las demás salas ya no se quedan encendidas. Y el widget avisa si no hay conexión con la casa, en vez de darlo por hecho.

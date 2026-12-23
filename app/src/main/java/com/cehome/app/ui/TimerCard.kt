@@ -48,7 +48,7 @@ fun TimerCard(app: CehomeApp, target: String, on: Boolean) {
         timer = app.home.timer(target)
     }
     com.ce.kit.ui.CeReveal(on || timer != null) { SettingsCard {
-        Text(stringResource(R.string.timer_title), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.timer_title), style = MaterialTheme.typography.titleSmall)
         com.ce.kit.ui.CeReveal(on) { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Minutes.forEach { m ->
                 SelectableChip(

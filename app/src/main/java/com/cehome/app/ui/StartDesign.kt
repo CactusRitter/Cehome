@@ -1,5 +1,7 @@
 package com.cehome.app.ui
 
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.getValue
 import com.ce.kit.ui.CeItem
 import com.ce.kit.ui.CeReveal
@@ -28,9 +30,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -183,10 +182,14 @@ fun LightsSummary(model: StartModel, onClick: (() -> Unit)?, extra: @Composable 
                 if (on == 0) stringResource(R.string.room_all_off) else pluralStringResource(R.plurals.room_lights_on, on, on),
                 style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                listOfNotNull(stringResource(R.string.start_lights_total, lamps.size), hubLine).joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.start_lights_total, lamps.size) + if (hubLine != null) " · " else "", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1)
+                // It opens the Hub, not the lights the card is about.
+                if (hubLine != null) Row(Modifier.clip(shape).springClickable(onClick = model.openHub).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(hubLine, style = MaterialTheme.typography.bodySmall, color = colors.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = colors.primary)
+                }
+            }
         }
         Spacer(Modifier.width(8.dp))
         extra()
@@ -196,10 +199,11 @@ fun LightsSummary(model: StartModel, onClick: (() -> Unit)?, extra: @Composable 
 
 /**
  * A favourite: tinted with its light's colour, with its room (and since when it is on), a bar with its brightness or volume
- * and, below, the figure. The round dot switches it; the rest opens it.
+ * and, below, the figure. The switch turns it on or off; the rest opens it. What is off shows no bar. [showRoom] false in
+ * the room's own list.
  */
 @Composable
-fun FavoriteTile(d: Device, model: StartModel, selected: Boolean = false, onClick: (() -> Unit)? = null) {
+fun FavoriteTile(d: Device, model: StartModel, selected: Boolean = false, showRoom: Boolean = true, onClick: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val state = model.state
     val light = if (d.key.startsWith("l:")) state.rooms.flatMap { it.lights }.firstOrNull { "l:" + it.id == d.key } else null
@@ -216,33 +220,31 @@ fun FavoriteTile(d: Device, model: StartModel, selected: Boolean = false, onClic
     }
     val level = if (isHub) model.hub.volume?.let { it.value / 100f } else d.level
     val since = light?.let { LightSince.since[it.id] }
+    val place = d.room.takeIf { showRoom }
     val second = when {
         isHub -> hubStatus(model.hub)
         media != null && model.music.now?.let { it.playing && it.device?.name == media.name } == true -> "♪ " + model.music.now!!.title
         room != null -> stringResource(R.string.start_room_count, room.lamps.count { it.on && it.reachable }, room.lamps.size)
-        light != null && lit -> listOfNotNull(d.room, since?.let { stringResource(R.string.start_since, it) }).joinToString(" · ")
-        else -> listOfNotNull(d.room, deviceStatus(d)).joinToString(" · ")
+        light != null && lit -> listOfNotNull(place, since?.let { stringResource(R.string.start_since, it) }).joinToString(" · ")
+        else -> listOfNotNull(place, deviceStatus(d)).joinToString(" · ")
     }
+    // A speaker Google Home does not say whether it is on: its volume is in the line above.
     val footer = when {
-        isHub -> level?.let { stringResource(R.string.start_volume, (it * 100).roundToInt()) }
-        media != null -> level?.let { stringResource(R.string.start_volume, (it * 100).roundToInt()) }
+        media != null -> level?.takeIf { lit }?.let { stringResource(R.string.start_volume, (it * 100).roundToInt()) }
         level != null && lit -> "${(level * 100).roundToInt()} %"
         else -> null
     }
-    TintTile(Modifier.height(104.dp), tint, onClick ?: { if (isHub) model.openHub() else model.openDevice(d.key) }, PaddingValues(start = 14.dp, end = 10.dp, top = 12.dp, bottom = 12.dp), selected) {
+    TintTile(Modifier.height(112.dp), tint, onClick ?: { if (isHub) model.openHub() else model.openDevice(d.key) }, PaddingValues(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 12.dp), selected) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(d.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (d.canSwitch && d.enabled) {
                 val onToggle = rememberPlugConfirm(d) { model.toggle(d.key) }
-                Box(
-                    Modifier.size(26.dp).clip(CircleShape).background(animatedFill(if (lit) colors.primary else colors.onSurface.copy(alpha = 0.14f))).springClickable(onClick = onToggle),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(PowerIcon, d.name, Modifier.size(15.dp), tint = if (lit) colors.onPrimary else colors.onSurfaceVariant) }
+                GlassSwitch(d.on, { onToggle() })
             }
         }
         Text(second, style = MaterialTheme.typography.bodySmall, color = if (!d.enabled && !d.screen) colors.error else colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.weight(1f))
-        CeReveal(level.takeIf { lit || media != null }) { GlassProgressBar(it) }
+        CeReveal(level.takeIf { lit || (media != null && media.on == null && d.enabled) }) { GlassProgressBar(it) }
         CeReveal(footer) { Text(it, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelMedium, maxLines = 1) }
     }
 }
@@ -438,13 +440,7 @@ private fun RoomBlock(room: Room, model: StartModel) {
         )
         Spacer(Modifier.height(6.dp))
         lamps.take(6).forEach { l ->
-            Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(l.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                androidx.compose.animation.AnimatedVisibility(l.on && l.level != null, enter = androidx.compose.animation.fadeIn(com.ce.kit.ui.LocalMotion.current.enter()), exit = androidx.compose.animation.fadeOut(com.ce.kit.ui.LocalMotion.current.exit())) {
-                    GlassProgressBar(l.level ?: 0f, Modifier.width(72.dp).padding(end = 10.dp))
-                }
-                GlassSwitch(l.on, { model.toggleLight(l) })
-            }
+            LightRow(l, { model.toggleLight(l) })
         }
         if (room.scenes.isNotEmpty()) FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             room.scenes.take(3).forEach { s -> SelectableChip(s.name, s.active, { model.recall(s) }) }

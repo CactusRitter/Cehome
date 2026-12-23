@@ -1,7 +1,7 @@
 <resources>
     <color name="window_background">#FFECE6F6</color>
     <color name="ic_launcher_background">#FFEEE9F7</color>
-    <color name="widget_panel">#EBF3EEF8</color>
-    <color name="widget_chip">#CCFFFFFF</color>
-    <color name="widget_ink">#FF1B1B1F</color>
+    <color name="widget_panel">#DEFFFFFF</color>
+    <color name="widget_chip">#121B1B21</color>
+    <color name="widget_ink">#FF1B1B21</color>
 </resources>
