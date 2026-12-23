@@ -1,3 +1,10 @@
+## 3.8.0
+- Filme, ein neuer Platz im Menü ☰: das Regal mit deinen Discs, mit Covern, deiner Bewertung in Sternen und dem Barcode jeder Hülle. Such darin, filtere nach 4K oder 3D oder lass Cehome einen Film für dich aussuchen.
+- Scanne eine Hülle mit der Kamera, um ihren Barcode zu speichern oder um im Laden zu sehen, ob du diese Edition schon hast.
+- Die „Wunschliste“ merkt sich Filme, die du kaufen möchtest.
+- Cover und Beschreibungen kommen von TMDB, mit einem eigenen, kostenlosen Schlüssel (Einstellungen → Verbindungen).
+- Die Sicherung enthält jetzt auch deine Filme.
+
 ## 3.7.0
 - Zuhause verlassen: Wenn Google Home langsam antwortet, fragt Cehome noch einmal nach, bevor es aufgibt. Manchmal blieben die Lampen an, bis du auf die Benachrichtigung getippt hast.
 - In allen Designs außer Glas haben die Karten jetzt gleich runde Ecken, und im Design „Brutalist“ ist unten rechts keine dünne weiße Linie mehr zu sehen.

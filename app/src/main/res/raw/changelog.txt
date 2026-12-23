@@ -1,3 +1,10 @@
+## 3.8.0
+- Films, a new place in the ☰ menu: the shelf of the discs you have, with covers, your rating in stars and the barcode of each box. Search it, filter by 4K or 3D, or let Cehome pick one for you.
+- Scan a box with the camera to save its barcode or, in a shop, to find out whether you already have that edition.
+- “Wanted” keeps the films you would like to buy.
+- Covers and descriptions come from TMDB with a free key of your own (Settings → Connections).
+- The backup now includes your films.
+
 ## 3.7.0
 - Leaving home: if Google Home is slow to answer, Cehome asks again before giving up. Sometimes the lights stayed on until you tapped the notification.
 - In looks other than Glass, all cards now have the same rounded corners, and Brutalist no longer shows a thin white line in the bottom right corner.

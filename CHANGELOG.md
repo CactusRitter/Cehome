@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 3.8.0 — 2026-12-23
 - **Películas** (menú ☰): la estantería de los discos que tienes y los que quieres comprar, con carátulas, nota en estrellas (de 1 a 10), el código de barras de cada caja y su edición. Busca por título, edición o código; filtra por 4K, 3D y «Quiero»; ordena por título, nota, año o últimas añadidas; y «Elige por mí» saca una cualquiera.
 - El código se lee con la cámara (sin que Cehome pida permiso) o se escribe; avisa si los números no cuadran. Escanear en una tienda dice si ya tienes esa caja.
 - Las carátulas y los datos salen de TMDB con una clave propia, gratis (Ajustes → Conexiones). También hay series por temporadas y cajas con varias películas, cada una con su nota.

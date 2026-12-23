@@ -1,3 +1,10 @@
+## 3.8.0
+- Películas, un sitio nuevo en el menú ☰: la estantería de los discos que tienes, con carátulas, tu nota en estrellas y el código de barras de cada caja. Busca, filtra por 4K o 3D, o deja que Cehome elija una por ti.
+- Escanea una caja con la cámara para guardar su código o, en una tienda, para saber si ya tienes esa edición.
+- «Quiero» guarda las que te gustaría comprar.
+- Las carátulas y los argumentos salen de TMDB con una clave tuya, gratis (Ajustes → Conexiones).
+- La copia de seguridad lleva también tus películas.
+
 ## 3.7.0
 - Salir de casa: si Google Home tarda en contestar, Cehome le vuelve a preguntar antes de rendirse. A veces las luces seguían encendidas hasta que tocabas el aviso.
 - En los diseños que no son Cristal, todas las tarjetas tienen las esquinas igual de redondas, y en Brutalista ya no sale un hilo blanco en la esquina de abajo a la derecha.
