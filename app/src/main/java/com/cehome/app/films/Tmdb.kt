@@ -19,8 +19,8 @@ import java.util.concurrent.TimeUnit
 /** What is looked for: a film, a series (or one season of it) or a box with several films (TMDB calls it a collection). */
 enum class Kind(val path: String) { FILM("movie"), SERIES("tv"), BOX("collection") }
 
-/** One answer of a search, or one season of a series. */
-data class Found(val source: String, val title: String, val year: Int? = null, val poster: String? = null, val about: String? = null)
+/** One answer of a search, or one season of a series. [names] are the titles it goes by: the one in the language asked for and the original. */
+data class Found(val source: String, val title: String, val year: Int? = null, val poster: String? = null, val about: String? = null, val names: List<String> = listOf(title))
 
 /** TMDB did not take the key. */
 class BadKeyException : IOException("TMDB does not accept the key")
@@ -70,11 +70,11 @@ class Tmdb(private val keys: KeyBox, private val base: HttpUrl = "https://api.th
     }
 
     /** What is called [text], best answers first; in English, as the boxes of César's shelf, whatever language it was typed in. */
-    suspend fun search(kind: Kind, text: String, year: Int? = null): List<Found> = withContext(Dispatchers.IO) {
-        val json = get("search/${kind.path}", query = listOfNotNull("query" to text, "language" to ENGLISH, year?.let { (if (kind == Kind.SERIES) "first_air_date_year" else "primary_release_year") to "$it" }))
+    suspend fun search(kind: Kind, text: String, year: Int? = null, language: String = ENGLISH): List<Found> = withContext(Dispatchers.IO) {
+        val json = get("search/${kind.path}", query = listOfNotNull("query" to text, "language" to language, year?.let { (if (kind == Kind.SERIES) "first_air_date_year" else "primary_release_year") to "$it" }))
         json.optJSONArray("results").objects().mapNotNull { r ->
             val title = titleOf(r) ?: return@mapNotNull null
-            Found("${kind.path}/${r.optInt("id")}", title, yearOf(r), r.text("poster_path"), r.text("overview"))
+            Found("${kind.path}/${r.optInt("id")}", title, yearOf(r), r.text("poster_path"), r.text("overview"), listOfNotNull(r.text("title") ?: r.text("name"), r.text("original_title") ?: r.text("original_name")).distinct())
         }
     }
 

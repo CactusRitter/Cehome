@@ -1,6 +1,11 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- **Escanear conoce muchas más cajas:** pregunta primero a bluray-disc.de, que da la edición exacta y sus discos (11 de las 12 primeras cajas de César; antes 5), luego al catálogo de las bibliotecas alemanas y por último a las tiendas.
+- La película que propone sale en grande, con «Añadirla» y «La quiero»: un toque la guarda con su código, su edición y sus discos.
+- Un código leído sin su primer número ya no se busca en vano: se pide escanear otra vez.
+- Ya no salen películas que no tienen nada que ver (con «2001» salían las de Kirk Douglas).
+- **Cabecera:** lo que pasa por debajo al deslizar se desenfoca en vez de cortarse en seco, en todas las pantallas.
 
 ## 3.9.0 — 2026-12-24
 - **Escanear reconoce la película:** busca el código en una base de datos de tiendas (UPCitemdb), entiende los títulos en alemán o español y propone cuál es, primero las de tu estantería; se guarda con un toque y sigues con «Escanear otra». Si es nueva, la añade con su carátula y sus discos.

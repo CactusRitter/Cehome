@@ -336,7 +336,7 @@ fun RoutinesTab(app: CehomeApp, padding: PaddingValues, onOpen: (String) -> Unit
     }
     val ui = Ui(data, now, null, result, ::setEnabled, ::run) { id -> onOpen(id) }
     val wide = LocalConfiguration.current.screenWidthDp >= WindowTokens.expandedWidth.value
-    if (wide) RoutinesWide(ui, padding, onEdit = onOpen) else RoutinesPhone(ui, padding)
+    if (wide) { TellScrolled(null); RoutinesWide(ui, padding, onEdit = onOpen) } else RoutinesPhone(ui, padding)
 }
 
 @Composable
@@ -350,7 +350,9 @@ private fun RoutinesPhone(ui: Ui, padding: PaddingValues) {
     val count = routines.count { it.matches(filter) }
     val today = remember(ui.data, ui.now.toLocalDate()) { entries(context, ui.data).filter { daysAgo(it.at, ui.now) == 0L } }
     val colors = MaterialTheme.colorScheme
-    LazyColumn(Modifier.centeredContent(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    TellScrolled(list)
+    LazyColumn(Modifier.centeredContent(), list, contentPadding = padding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item(key = "filters") {
             LazyRow(contentPadding = PaddingValues(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(Filter.entries.size) { i -> SelectableChip(stringResource(Filter.entries[i].label), filter == Filter.entries[i], { filter = Filter.entries[i] }) }

@@ -61,7 +61,6 @@ import androidx.compose.ui.zIndex
 import com.ce.kit.ui.GlassDialog
 import com.ce.kit.ui.GlassTextField
 import com.ce.kit.ui.SegmentedControl
-import com.ce.kit.ui.glass.GlassBackground
 import com.ce.kit.ui.glass.GlassKind
 import com.ce.kit.ui.glass.GlassSwitch
 import com.ce.kit.ui.glass.glass
@@ -138,7 +137,6 @@ fun RoutineEditor(app: CehomeApp, id: String, onBack: () -> Unit, onOpen: (Strin
 
     BackHandler(onBack = ::leave)
     Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }) {
-        GlassBackground {}
         DetailPage(header = {
             com.ce.kit.ui.CeBackHeader(
                 ::leave, stringResource(R.string.back), routine.name,

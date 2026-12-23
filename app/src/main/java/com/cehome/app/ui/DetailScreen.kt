@@ -39,7 +39,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ce.kit.ui.SelectableChip
-import com.ce.kit.ui.glass.GlassBackground
 import com.ce.kit.ui.glass.GlassIconButton
 import com.ce.kit.ui.glass.glass
 import com.ce.kit.ui.glass.glassSpring
@@ -81,7 +80,6 @@ private fun DevicePage(app: CehomeApp, key: String, onBack: () -> Unit, house: H
     // The pointerInput swallows touches so nothing under this screen receives them.
     val inPanel = LocalInPanel.current
     Box((if (inPanel) Modifier else Modifier.fillMaxSize()).pointerInput(Unit) { detectTapGestures { } }) {
-        if (!inPanel) GlassBackground {}
         DetailPage(header = {
             com.ce.kit.ui.CeBackHeader(
                 onBack.takeUnless { LocalFixedPanel.current }, stringResource(R.string.back), device?.name.orEmpty(),

@@ -1,5 +1,7 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.CeUnderHeader
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
@@ -70,7 +72,6 @@ import com.ce.kit.ui.PlainIconButton
 import com.ce.kit.ui.SelectableChip
 import com.ce.kit.ui.SoftButton
 import com.ce.kit.ui.TextAction
-import com.ce.kit.ui.glass.GlassBackground
 import com.ce.kit.ui.glass.GlassIconButton
 import com.ce.kit.ui.glass.GlassKind
 import com.ce.kit.ui.glass.glass
@@ -80,13 +81,13 @@ import com.ce.kit.ui.theme.LocalSkin
 import com.cehome.app.CehomeApp
 import com.cehome.app.R
 import com.cehome.app.data.AppSettings
+import com.cehome.app.films.BoxName
 import com.cehome.app.films.Disc
 import com.cehome.app.films.Film
 import com.cehome.app.films.FilmFilter
 import com.cehome.app.films.FilmFinder
 import com.cehome.app.films.FilmOrder
 import com.cehome.app.films.Films
-import com.cehome.app.films.Found
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -110,8 +111,8 @@ fun FilmsScreen(app: CehomeApp, wide: Boolean, looks: AppSettings, onBack: () ->
     val stopSearch = { searching = false; query = "" }
     BackHandler { if (searching) stopSearch() else onBack() }
 
-    fun add(code: String? = null, found: Found? = null, discs: Set<Disc> = emptySet()) {
-        sheet.value = { AddFilmSheet(app, wanted = filter == FilmFilter.WANTED, code = code, onDismiss = { sheet.value = null }, onConnections = { sheet.value = null; onConnections() }, found, discs) { open = it } }
+    fun add(code: String? = null, box: BoxName? = null) {
+        sheet.value = { AddFilmSheet(app, wanted = filter == FilmFilter.WANTED, code = code, onDismiss = { sheet.value = null }, onConnections = { sheet.value = null; onConnections() }, box) { open = it } }
     }
     fun scan() {
         scope.launch {
@@ -119,9 +120,7 @@ fun FilmsScreen(app: CehomeApp, wide: Boolean, looks: AppSettings, onBack: () ->
                 is Scan.Code -> app.films.withCode(seen.code)?.let { open = it.id } ?: run {
                     // A sheet of its own for each code: scanning one box after another, nothing is left of the one before.
                     sheet.value = {
-                        BoxSheet(app, seen.code, onDismiss = { sheet.value = null }, onOpen = { sheet.value = null; open = it }, onAgain = { sheet.value = null; scan() }, onConnections = { sheet.value = null; onConnections() }) { found, discs ->
-                            add(seen.code, found, discs)
-                        }
+                        BoxSheet(app, seen.code, onDismiss = { sheet.value = null }, onOpen = { sheet.value = null; open = it }, onAgain = { sheet.value = null; scan() }, onConnections = { sheet.value = null; onConnections() }) { box -> add(seen.code, box) }
                     }
                 }
                 Scan.Failed -> sheet.value = { ScanFailedDialog { sheet.value = null } }
@@ -136,18 +135,18 @@ fun FilmsScreen(app: CehomeApp, wide: Boolean, looks: AppSettings, onBack: () ->
     )
     // Nothing of the house behind it is touched through the gaps.
     Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }) {
-        GlassBackground {}
-        Column(
-            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                .padding(start = if (looks.detailOnLeft) space else 0.dp, end = if (looks.detailOnLeft) 0.dp else space),
-        ) {
+        val grid = rememberLazyGridState()
+        val beside = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+            .padding(start = if (looks.detailOnLeft) space else 0.dp, end = if (looks.detailOnLeft) 0.dp else space)
+        CeUnderHeader(grid.canScrollBackward, header = {
             CeBackHeader(
-                onBack, stringResource(R.string.back), stringResource(R.string.tab_films), Modifier.padding(horizontal = 12.dp),
+                onBack, stringResource(R.string.back), stringResource(R.string.tab_films), beside.padding(horizontal = 12.dp),
                 end = { GlassIconButton(Icons.Filled.Add, stringResource(R.string.film_add), { add() }) },
             )
+        }, background = true) { top ->
             LazyVerticalGrid(
-                GridCells.Adaptive(if (wide) 132.dp else 104.dp), Modifier.weight(1f),
-                contentPadding = PaddingValues(12.dp, 8.dp, 12.dp, 16.dp + WindowInsets.navigationBars.union(WindowInsets.ime).asPaddingValues().calculateBottomPadding()),
+                GridCells.Adaptive(if (wide) 132.dp else 104.dp), Modifier.fillMaxSize().then(beside), state = grid,
+                contentPadding = PaddingValues(12.dp, top + 8.dp, 12.dp, 16.dp + WindowInsets.navigationBars.union(WindowInsets.ime).asPaddingValues().calculateBottomPadding()),
                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 row("notice") { CoverNotice(app, films, onConnections) }

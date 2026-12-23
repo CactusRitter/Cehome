@@ -1,29 +1,120 @@
 package com.cehome.app.films
 
+import android.text.Html
+import com.ce.kit.log.AppLog
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import okhttp3.FormBody
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 import java.io.IOException
+import java.util.Locale
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.cancellation.CancellationException
+
+/** What somebody calls the box with a barcode; [exact] when it says the film, the discs and the edition apart, as they are. */
+data class BoxName(val title: String, val year: Int? = null, val discs: Set<Disc> = emptySet(), val edition: String? = null, val exact: Boolean = false)
+
+/** Somebody who knows boxes by their barcode. */
+interface BoxSource {
+    val name: String
+    suspend fun names(code: String, waiting: (Int) -> Unit = {}): List<BoxName>
+}
+
+private val http = OkHttpClient.Builder().callTimeout(15, TimeUnit.SECONDS).build()
+
+private suspend fun page(request: Request.Builder): String = withContext(Dispatchers.IO) {
+    http.newCall(request.header("User-Agent", "Cehome (Android)").build()).execute().use { r ->
+        if (!r.isSuccessful) throw IOException("${r.request.url.host} answered ${r.code}")
+        r.body.string()
+    }
+}
 
 /**
- * What the shops call the box with a barcode, from UPCitemdb: free and without an account, 100 codes a day and 6 a
- * minute for each phone. It knows most of the older boxes, European ones too, and few of the newest (measured on
- * 2026-12-23 with 15 Austrian and German ones: 9).
+ * bluray-disc.de, the German collection of discs: its own search takes a barcode and gives the exact edition ("Alita:
+ * Battle Angel (2019) 4K (4K UHD + 3D Blu-ray + Blu-ray)"). Of César's first 12 boxes it knew 11 (2026-12-24). It has no
+ * API: this is one search of its page for each box scanned, as in the browser, which neither its rules nor its robots.txt
+ * forbid. If the page changes one day it finds nothing, and the others are asked.
  */
-class BoxLookup(private val base: HttpUrl = "https://api.upcitemdb.com/prod/trial/lookup".toHttpUrl()) {
-    private val http = OkHttpClient.Builder().callTimeout(15, TimeUnit.SECONDS).build()
+class DiscCollection(private val base: HttpUrl = "https://bluray-disc.de/suche/".toHttpUrl()) : BoxSource {
+    override val name = "bluray-disc.de"
 
-    /** The names of the box, or none if nobody knows it. Asked too often, it waits its turn and tells [waiting] how long. */
-    suspend fun names(code: String, waiting: (Int) -> Unit = {}): List<String> {
+    override suspend fun names(code: String, waiting: (Int) -> Unit): List<BoxName> =
+        read(page(Request.Builder().url(base).post(FormBody.Builder().add("sq", BoxCode.digits(code)).add("rsektion", "/").add("suchen", "").build())))
+
+    companion object {
+        private val RESULT = Regex("""<a href="[^"]*/blu-ray-[a-z-]+/\d+-[^"]+"[^>]*>\s*<b>([^<]+)</b>""")
+        fun read(html: String): List<BoxName> = RESULT.findAll(html).map { parse(Html.fromHtml(it.groupValues[1], 0).toString()) }.toList()
+
+        /** "Blade Runner 2049 4K (Limited Steelbook Edition) (4K UHD + Blu-ray + UV Copy)": the title, and between brackets the year, the edition and the discs. */
+        fun parse(text: String): BoxName {
+            val brackets = Regex("\\(([^()]*)\\)").findAll(text).map { it.groupValues[1].trim() }.toList()
+            val inside = brackets.filter { DISCS.containsMatchIn(it) && !it.contains("edition", true) }
+            val year = brackets.firstNotNullOfOrNull { b -> b.toIntOrNull()?.takeIf { it in 1890..2100 } }
+            val title = text.substringBefore(" (").trim().replace(Regex("(\\s+(4K|3D|UHD))+$"), "")
+            val discs = inside.flatMap { it.split('+') }.mapNotNull { part ->
+                when {
+                    part.contains("bonus", true) -> null
+                    part.contains("UHD", true) -> Disc.UHD
+                    part.contains("3D", true) -> Disc.BLURAY_3D
+                    part.contains("Blu-ray", true) -> Disc.BLURAY
+                    part.contains("DVD", true) -> Disc.DVD
+                    else -> null
+                }
+            }.toSet()
+            val edition = brackets.filter { it !in inside && it.toIntOrNull() == null }.joinToString(", ").ifEmpty { null }
+            return BoxName(title, year, discs, edition, exact = true)
+        }
+
+        private val DISCS = Regex("UHD|Blu-ray|DVD", RegexOption.IGNORE_CASE)
+    }
+}
+
+/** K10plus, the common catalogue of the German libraries: open data, and it has the discs they lend. */
+class Libraries(private val base: HttpUrl = "https://sru.k10plus.de/opac-de-627".toHttpUrl()) : BoxSource {
+    override val name = "K10plus"
+
+    override suspend fun names(code: String, waiting: (Int) -> Unit): List<BoxName> = read(
+        page(
+            Request.Builder().url(
+                base.newBuilder().addQueryParameter("version", "1.1").addQueryParameter("operation", "searchRetrieve").addQueryParameter("query", "pica.all=" + BoxCode.digits(code))
+                    .addQueryParameter("maximumRecords", "1").addQueryParameter("recordSchema", "marcxml").build(),
+            ),
+        ),
+    )
+
+    companion object {
+        /** The original title goes first (130, 240), then the other ones it has (246) and the one on the box (245). */
+        fun read(xml: String): List<BoxName> {
+            fun field(tag: String) = Regex("<(?:\\w+:)?datafield[^>]*tag=\"$tag\"[^>]*>(.*?)</(?:\\w+:)?datafield>", RegexOption.DOT_MATCHES_ALL).findAll(xml)
+                .mapNotNull { f -> Regex("<(?:\\w+:)?subfield code=\"a\">([^<]*)<").find(f.groupValues[1])?.groupValues?.get(1) }.map { Html.fromHtml(it, 0).toString().trim() }.filter { it.isNotEmpty() }.toList()
+            // "Spielfilm. - Literaturverfilmung. Großbritannien. 1971": the year of the film, not of the disc.
+            val year = field("500").firstNotNullOfOrNull { note -> Regex("\\b(19|20)\\d\\d\\b").findAll(note).map { it.value.toInt() }.firstOrNull { it <= java.time.Year.now().value } }
+            val discs = BoxTitle.discs(field("300") + field("245"))
+            return listOf("130", "240", "246", "245").flatMap(::field).distinct().map { BoxName(it, year, discs) }
+        }
+    }
+}
+
+/**
+ * UPCitemdb, what the shops of the world call it: free and without an account, 100 codes a day and 6 a minute for each
+ * phone. The titles come with actors, shops and half words.
+ */
+class Shops(private val base: HttpUrl = "https://api.upcitemdb.com/prod/trial/lookup".toHttpUrl()) : BoxSource {
+    override val name = "UPCitemdb"
+
+    /** Asked too often, it waits its turn and tells [waiting] how long. */
+    override suspend fun names(code: String, waiting: (Int) -> Unit): List<BoxName> {
         repeat(3) {
             val answer = withContext(Dispatchers.IO) { ask(code) }
-            answer.names?.let { return it }
+            answer.names?.let { found -> return found.take(3).map { BoxName(it, discs = BoxTitle.discs(listOf(it))) } }
             waiting(answer.wait)
             delay(answer.wait * 1000L)
         }
@@ -73,20 +164,35 @@ object BoxTitle {
         .replace(Regex("(\\s[-+/&|,]\\s?){2,}"), " - ").trim()
 
     /**
-     * What to look for, from all the title to its first words: shops add actors, directors and subtitles, and with one
-     * word too many TMDB finds nothing. Never less than a word that says something ("Der" is not a film).
+     * What to look for: all of it, its parts (a shop may write the actors before the title: "Douglas Rain,frank Miller-2001:
+     * Odyssee Weltraum") and then with a word less at one end or the other, the longest first. With one word too many TMDB
+     * finds nothing, and with too few it finds others: that is for [fits] to say.
      */
     fun queries(name: String): List<String> {
         val whole = clean(name)
-        val words = whole.split(Regex("\\s+")).filter { it.isNotEmpty() }
-        val shorter = (words.size - 1 downTo 1).map { n -> words.take(n).joinToString(" ").trimEnd('-', ':', ',', '/', '&', '+', ' ') }
-        // First, cut where the shop itself separates.
-        val parts = listOf(" - ", ":", " / ").mapNotNull { sep -> whole.substringBefore(sep, "").trim().ifEmpty { null } }.sortedByDescending { it.length }
-        return (listOf(whole) + parts + shorter).map { it.trim() }.filter { q -> q.any { it.isLetterOrDigit() } && (Films.plain(q).length >= 4 || q == whole) && Films.plain(q) !in ARTICLES }
+        val parts = whole.split(Regex("\\s*[-–:,/|]\\s*|\\s+-")).map { it.trim() }.filter { it.isNotEmpty() }
+        val joined = if (parts.size < 2) emptyList() else listOf(parts.takeLast(2).joinToString(" "), parts.take(2).joinToString(" ")) + parts.sortedByDescending { it.length }
+        val words = whole.split(Regex("[^\\p{L}\\p{N}'’.]+")).filter { it.isNotEmpty() }
+        val fewer = (words.size - 1 downTo 1).flatMap { n -> listOf(words.take(n), words.takeLast(n)) }.map { it.joinToString(" ") }
+        return (listOf(whole) + joined + fewer).filter { q -> q.any { it.isLetterOrDigit() } && (Films.plain(q).length >= 3 || q == whole) && Films.plain(q) !in ARTICLES }
             .distinctBy { Films.plain(it) }.take(MOST)
     }
 
-    /** Which discs the name speaks of; a 4K box brings the Blu-ray too almost always, but that is for him to say. */
+    /**
+     * How well a film called [title] fits the [name] of a box, or null if it is another one: all its words have to be in it
+     * (little ones aside: "2001: Odyssee im Weltraum" is "2001: Odyssee Weltraum"), and the fewer words are left over the better.
+     */
+    fun fits(title: String, name: String): Int? {
+        val all = Films.plain(name).split(' ').toSet()
+        val mine = Films.plain(title).split(' ').filter { it.isNotEmpty() }.toSet()
+        val big = mine.filter { it.length > 2 || it.any(Char::isDigit) }.ifEmpty { mine.toList() }
+        // One letter wrong, or the end cut off, is still the same word ("Magi…").
+        val there = big.count { word -> word in all || word.length > 4 && all.any { it.length > 3 && word.startsWith(it) && word.length - it.length <= 2 } }
+        if (big.isEmpty() || there < big.size) return null
+        return there * 3 - (all.size - mine.size).coerceAtLeast(0)
+    }
+
+    /** Which discs the names speak of. */
     fun discs(names: List<String>): Set<Disc> {
         val all = names.joinToString(" ").lowercase()
         return setOfNotNull(
@@ -95,8 +201,12 @@ object BoxTitle {
         ).ifEmpty { setOfNotNull(Disc.DVD.takeIf { "dvd" in all }) }
     }
 
-    private val ARTICLES = setOf("der", "die", "das", "the", "los", "las", "el", "la", "ein", "eine", "una")
-    private const val MOST = 8
+    /** "… Trilogie": a box with several films; and "Staffel 2": which season of a series. */
+    val SEVERAL = Regex("trilog(ie|y|[ií]a)|quadrilog(ie|y)|tetralog(ie|y)|collection|kollektion|colecci[oó]n|box ?set|\\bbox\\b|komplett\\w*|1-3", RegexOption.IGNORE_CASE)
+    val SEASON = Regex("(?:staffel|season|temporada|series)\\s*(\\d+)", RegexOption.IGNORE_CASE)
+
+    private val ARTICLES = setOf("der", "die", "das", "the", "los", "las", "ein", "eine", "una", "and", "und", "von", "for")
+    private const val MOST = 14
 }
 
 /** One film a box may be: the one of the shelf ([film]) or one TMDB knows ([found]). */
@@ -106,17 +216,35 @@ data class BoxOption(val film: Film? = null, val found: Found? = null) {
     val year get() = film?.year ?: found?.year
 }
 
-/** What a box seems to be: how the shop calls it ([said]), and which films that may be, the likeliest first. */
-data class BoxGuess(val said: String?, val options: List<BoxOption>, val discs: Set<Disc> = emptySet())
+/**
+ * What a box seems to be: how it is called ([box], null if nobody knows its barcode), and which films that may be, the likeliest first.
+ * [editions]: all those sold with that barcode, when they are several (the usual one and a steelbook).
+ */
+data class BoxGuess(val box: BoxName?, val options: List<BoxOption>, val editions: List<BoxName> = emptyList())
 
-/** Finds out which film a barcode, or the words on a cover, belong to. */
-class BoxFinder(private val shelf: () -> List<Film>, private val tmdb: Tmdb, private val lookup: BoxLookup) {
+/** Finds out which film a barcode, or the words on a cover, belong to. The [sources] are asked in order, until one leads to a film. */
+class BoxFinder(private val shelf: () -> List<Film>, private val tmdb: Tmdb, private val sources: List<BoxSource> = listOf(DiscCollection(), Libraries(), Shops())) {
     suspend fun byCode(code: String, waiting: (Int) -> Unit = {}): BoxGuess {
-        val names = lookup.names(code, waiting)
-        if (names.isEmpty()) return BoxGuess(null, emptyList())
-        // Every shop writes it its own way: the first that leads somewhere is enough.
-        val options = names.take(3).firstNotNullOfOrNull { name -> options(BoxTitle.queries(name)).ifEmpty { null } }.orEmpty()
-        return BoxGuess(BoxTitle.clean(names.first()).ifEmpty { names.first() }, options, BoxTitle.discs(names))
+        var known: BoxName? = null
+        var failed: Exception? = null
+        for (source in sources) {
+            // The usual edition first: with the same barcode there may be a steelbook, that hardly anybody has.
+            val names = try {
+                source.names(code, waiting).sortedBy { it.edition?.contains(Regex("steel|media ?book", RegexOption.IGNORE_CASE)) == true }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // One that is down does not keep the others from answering.
+                AppLog.e("Films", source.name, e)
+                failed = e
+                continue
+            }
+            if (names.isEmpty()) continue
+            if (known == null) known = names.first()
+            for (name in names) options(name).ifEmpty { null }?.let { return BoxGuess(name, it, names.filter { n -> n.exact }.distinct().takeIf { all -> all.size > 1 }.orEmpty()) }
+        }
+        if (known == null && failed != null && sources.size == 1) throw failed
+        return BoxGuess(known, emptyList())
     }
 
     /** From the lines read on a cover, the biggest first. */
@@ -124,32 +252,64 @@ class BoxFinder(private val shelf: () -> List<Film>, private val tmdb: Tmdb, pri
         val cover = Films.plain(lines.joinToString(" "))
         // A film of the shelf whose whole title is on the box; the longest, or "Blade Runner 2049" would be "Blade Runner".
         val mine = open().filter { onCover(it.title, cover) }.sortedByDescending { it.title.length }.take(2)
-        if (mine.isNotEmpty()) return BoxGuess(null, mine.map { BoxOption(it) })
+        val discs = BoxTitle.discs(lines)
+        if (mine.isNotEmpty()) return BoxGuess(BoxName("", discs = discs), mine.map { BoxOption(it) })
         val clean = lines.map(BoxTitle::clean).filter { Films.plain(it).length >= 3 }
         val queries = listOf(clean.take(3).joinToString(" "), clean.take(2).joinToString(" ")) + clean.take(4)
-        return BoxGuess(null, options(queries.filter { it.isNotBlank() }.distinct()), BoxTitle.discs(lines))
+        for (query in queries.filter { it.isNotBlank() }.distinct()) {
+            val found = search(Kind.FILM, query, null).ifEmpty { search(Kind.SERIES, query, null) }
+            if (found.isNotEmpty()) return BoxGuess(BoxName("", discs = discs), found.map { BoxOption(found = it) }.take(MOST))
+        }
+        return BoxGuess(BoxName("", discs = discs), emptyList())
+    }
+
+    /** Puts the box with [code] on the shelf: its code, edition and discs go to the film he has, or the film is added with them. */
+    suspend fun keep(option: BoxOption, box: BoxName?, code: String, store: FilmStore, wanted: Boolean = false): String {
+        val mine = option.film
+        if (mine != null) {
+            store.update(mine.id) { it.copy(code = code, edition = box?.edition ?: it.edition, discs = box?.discs.orEmpty().ifEmpty { it.discs }) }
+            return mine.id
+        }
+        val new = tmdb.details(option.found!!.source).copy(discs = box?.discs.orEmpty(), edition = box?.edition, code = code, wanted = wanted, added = System.currentTimeMillis())
+        store.save(new)
+        return new.id
     }
 
     /** The boxes that still have no code: one that has another code is another edition. */
     private fun open() = shelf().filter { it.code == null }
 
-    private suspend fun options(queries: List<String>): List<BoxOption> {
+    private suspend fun options(box: BoxName): List<BoxOption> {
         val open = open()
-        queries.forEach { query -> open.filter { Films.sortKey(it.title) == Films.sortKey(query) }.takeIf { it.isNotEmpty() }?.let { same -> return same.map { BoxOption(it) } } }
+        val queries = if (box.exact) listOf(box.title) + BoxTitle.queries(box.title) else BoxTitle.queries(box.title)
+        val several = BoxTitle.SEVERAL.containsMatchIn(box.title)
+        val season = BoxTitle.SEASON.find(box.title)?.groupValues?.get(1)?.toIntOrNull()
+        if (!several && season == null) queries.forEach { query ->
+            open.filter { Films.sortKey(it.title) == Films.sortKey(query) && (box.year == null || it.year == null || kotlin.math.abs(it.year - box.year) <= 1) }.ifEmpty { null }?.let { same -> return same.map { BoxOption(it) } }
+        }
         if (!tmdb.connected.value) return emptyList()
-        for (query in queries) {
-            val films = tmdb.search(Kind.FILM, query)
-            // "Der Herr der Ringe Trilogie" is no film, and a season of a series is none either.
-            val found = films.ifEmpty { tmdb.search(Kind.BOX, query.replace(TRILOGY, " ").trim()) }.ifEmpty { tmdb.search(Kind.SERIES, query) }
-            if (found.isEmpty()) continue
-            // Those of the shelf first: in German it is "Die Verurteilten", but TMDB says it is the same film.
-            val near = found.take(8)
-            val mine = (near.flatMap { f -> open.filter { it.source == f.source || f.source.startsWith("tv/") && it.source?.startsWith(f.source + "/") == true } } +
-                // One film of a box with several.
-                near.flatMap { f -> open.filter { box -> box.parts.any { Films.plain(it.title) == Films.plain(f.title) } } }).distinct()
-            return (mine.map { BoxOption(it) } + found.filter { f -> mine.none { it.source == f.source } }.map { BoxOption(found = it) }).take(MOST)
+        val clean = queries.map { it.replace(BoxTitle.SEVERAL, " ").replace(BoxTitle.SEASON, " ").replace(Regex("\\s+"), " ").trim(' ', '-', ':', ',') }.filter { it.isNotEmpty() }.distinct()
+        for (kind in if (several) listOf(Kind.BOX, Kind.FILM, Kind.SERIES) else if (season != null) listOf(Kind.SERIES) else listOf(Kind.FILM, Kind.SERIES)) for (query in clean) {
+            val found = search(kind, query, box.year.takeIf { kind == Kind.FILM })
+            // TMDB gives something for almost anything ("Kirk Douglas"): only what is really in the name of the box.
+            val fitting = found.mapNotNull { f -> f.names.mapNotNull { BoxTitle.fits(it, box.title) }.maxOrNull()?.let { f to it + if (box.year != null && f.year == box.year) 4 else 0 } }.sortedByDescending { it.second }.map { it.first }
+            if (fitting.isEmpty()) continue
+            val right = if (season == null) fitting else fitting.take(2).flatMap { series -> tmdb.seasons(series.source).filter { it.source.endsWith("/$season") }.map { it.copy(title = series.title + ": " + it.title) } }.ifEmpty { fitting }
+            // Those of the shelf first; one film of a box with several counts too.
+            val mine = right.flatMap { f ->
+                open.filter { film -> film.source != null && (film.source == f.source || f.source.startsWith("tv/") && film.source.startsWith(f.source + "/")) || film.parts.any { Films.plain(it.title) == Films.plain(f.title) } }
+            }.distinct()
+            return (mine.map { BoxOption(it) } + right.filter { f -> mine.none { it.source == f.source } }.map { BoxOption(found = it) }).take(MOST)
         }
         return emptyList()
+    }
+
+    /** What TMDB calls it in German, Spanish, English and the language of the phone, each film once. */
+    private suspend fun search(kind: Kind, query: String, year: Int?): List<Found> = coroutineScope {
+        val languages = listOf("en-US", "de-DE", "es-ES", Locale.getDefault().toLanguageTag()).distinctBy { it.take(2) }
+        val all = languages.map { async { tmdb.search(kind, query, year, it) } }.awaitAll().flatten()
+        val found = all.groupBy { it.source }.values.map { same -> same.first().copy(names = same.flatMap { it.names }.distinct()) }
+        // The year of a box may be that of its first showing in another country.
+        if (found.isEmpty() && year != null) search(kind, query, null) else found
     }
 
     internal companion object {
@@ -179,6 +339,5 @@ class BoxFinder(private val shelf: () -> List<Film>, private val tmdb: Tmdb, pri
         }
 
         const val MOST = 5
-        val TRILOGY = Regex("trilog(ie|y|[ií]a)|collection|colecci[oó]n|box ?set|komplett\\w*|1-3", RegexOption.IGNORE_CASE)
     }
 }

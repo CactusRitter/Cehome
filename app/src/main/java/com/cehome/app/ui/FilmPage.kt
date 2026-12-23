@@ -37,7 +37,6 @@ import com.ce.kit.ui.AccentButton
 import com.ce.kit.ui.CeBackHeader
 import com.ce.kit.ui.SoftButton
 import com.ce.kit.ui.TextAction
-import com.ce.kit.ui.glass.GlassBackground
 import com.ce.kit.ui.glass.GlassIconButton
 import com.ce.kit.ui.glass.GlassKind
 import com.ce.kit.ui.glass.glass
@@ -72,7 +71,7 @@ fun FilmPage(app: CehomeApp, id: String, onBack: () -> Unit) {
             )
         }) { FilmBody(app, film) }
     }
-    if (inPanel) content() else Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }) { GlassBackground {}; content() }
+    if (inPanel) content() else Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }) { content() }
 }
 
 @Composable

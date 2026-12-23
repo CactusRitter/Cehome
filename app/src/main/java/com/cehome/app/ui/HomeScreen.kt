@@ -1,5 +1,7 @@
 package com.cehome.app.ui
 
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.AnimatedVisibility
@@ -10,7 +12,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.DrawerValue
@@ -67,6 +68,16 @@ val LocalSheet = androidx.compose.runtime.staticCompositionLocalOf<MutableState<
 
 /** The key of the device whose own screen is open ([DetailScreen]); null for none. */
 val LocalDetail = androidx.compose.runtime.staticCompositionLocalOf<MutableState<String?>> { error("no detail host") }
+
+/** Whether the tab has something under the header, which then blurs it: each tab says it with [TellScrolled]. */
+val LocalScrolled = androidx.compose.runtime.staticCompositionLocalOf<MutableState<Boolean>?> { null }
+
+/** Tells the header about the list of a tab; null for a tab whose lists end lower, under something that stays. */
+@Composable
+fun TellScrolled(state: androidx.compose.foundation.gestures.ScrollableState?) {
+    val told = LocalScrolled.current ?: return
+    LaunchedEffect(state) { if (state == null) told.value = false else androidx.compose.runtime.snapshotFlow { state.canScrollBackward }.collect { told.value = it } }
+}
 
 /** Space the floating bar takes over the content (the content scrolls under it). */
 val BottomBarSpace = 112.dp
@@ -129,9 +140,12 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
         Box(Modifier.fillMaxSize()) {
             // As in Cenotes: the background and the content are what the floating glass blurs (siblings, never ancestors).
             GlassBackground(Modifier.hazeSource(haze, zIndex = com.ce.kit.ui.glass.GlassLayers.BACKGROUND)) {}
-            val padding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = BottomBarSpace)
-            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(start = if (looks.detailOnLeft) panelSpace else 0.dp, end = if (looks.detailOnLeft) 0.dp else panelSpace)) {
-                Column(Modifier.fillMaxSize()) {
+            val scrolled = remember { mutableStateOf(false) }
+            Box(
+                Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                    .padding(start = if (looks.detailOnLeft) panelSpace else 0.dp, end = if (looks.detailOnLeft) 0.dp else panelSpace),
+            ) {
+                com.ce.kit.ui.CeUnderHeader(scrolled.value, hazeState = haze, header = {
                     // As in Cenotes and Cemail: the menu on the left, the title in the middle, what the screen adds on the right.
                     com.ce.kit.ui.CeHeader(
                         modifier = Modifier.padding(horizontal = 12.dp),
@@ -159,21 +173,29 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
                             }
                         },
                     )
+                }) { top ->
+                    val padding = PaddingValues(start = 12.dp, end = 12.dp, top = top + 8.dp, bottom = BottomBarSpace)
                     // Pull down on Home or Devices to read the house again (there is no refresh button).
                     var refreshing by remember { mutableStateOf(false) }
+                    val pull = androidx.compose.material3.pulltorefresh.rememberPullToRefreshState()
                     androidx.compose.material3.pulltorefresh.PullToRefreshBox(
                         isRefreshing = refreshing,
                         onRefresh = { scope.launch { refreshing = true; home.refresh(); delay(1_200); refreshing = false } },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxSize(),
+                        state = pull,
+                        // It comes out from under the header, not from behind the clock.
+                        indicator = { androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator(pull, refreshing, Modifier.align(Alignment.TopCenter).padding(top = top)) },
                     ) {
-                    AnimatedContent(tab, Modifier.fillMaxSize().hazeSource(haze, zIndex = com.ce.kit.ui.glass.GlassLayers.CONTENT), transitionSpec = { fadeIn(glassSpring()) togetherWith fadeOut(glassSpring()) }, label = "tab") { shown ->
-                        when (shown) {
-                            Tab.HOME -> StartTab(app, state, padding, onDevices = { tab = Tab.DEVICES }, onMusic = { tab = Tab.MUSIC }, onSettings = onConnections)
-                            Tab.DEVICES -> DevicesTab(app, state, padding, onMusic = { tab = Tab.MUSIC }, onSettings = onConnections)
-                            Tab.MUSIC -> MusicTab(app, padding, onConnections)
-                            Tab.ROUTINES -> RoutinesTab(app, padding) { openRoutine = it }
+                        androidx.compose.runtime.CompositionLocalProvider(LocalScrolled provides scrolled) {
+                            AnimatedContent(tab, Modifier.fillMaxSize(), transitionSpec = { fadeIn(glassSpring()) togetherWith fadeOut(glassSpring()) }, label = "tab") { shown ->
+                                when (shown) {
+                                    Tab.HOME -> StartTab(app, state, padding, onDevices = { tab = Tab.DEVICES }, onMusic = { tab = Tab.MUSIC }, onSettings = onConnections)
+                                    Tab.DEVICES -> DevicesTab(app, state, padding, onMusic = { tab = Tab.MUSIC }, onSettings = onConnections)
+                                    Tab.MUSIC -> MusicTab(app, padding, onConnections)
+                                    Tab.ROUTINES -> RoutinesTab(app, padding) { openRoutine = it }
+                                }
+                            }
                         }
-                    }
                     }
                 }
                 SlidingPill(

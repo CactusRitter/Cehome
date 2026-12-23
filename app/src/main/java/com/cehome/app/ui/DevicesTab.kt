@@ -1,5 +1,7 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.fadingTop
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.layout.size
 import com.ce.kit.ui.animatedFill
 import com.ce.kit.ui.CeSwap
@@ -239,7 +241,8 @@ private fun DevicesPhone(model: StartModel, places: List<Place>, padding: Paddin
     val scope = rememberCoroutineScope()
     var searching by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(pager.currentPage) { tabs.animateScrollToItem((pager.currentPage - 1).coerceAtLeast(0)) }
-    Column(Modifier.fillMaxSize()) {
+    TellScrolled(null)
+    Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding() - 8.dp)) {
         val chips = rememberScrollState()
         Row(Modifier.fillMaxWidth().fadingSides(chips).horizontalScroll(chips).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
  SelectableChip(stringResource(R.string.dev_search), searching || query.isNotEmpty(), { searching = !searching; if (!searching) onQuery("") }, leading = { androidx.compose.material3.Icon(Icons.Filled.Search, null) })
@@ -260,8 +263,10 @@ private fun DevicesPhone(model: StartModel, places: List<Place>, padding: Paddin
         }
         HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
             val place = places[page]
+            val grid = rememberLazyGridState()
             LazyVerticalGrid(
-                DeviceColumns, Modifier.fillMaxSize(), contentPadding = padding,
+                DeviceColumns, Modifier.fillMaxSize().fadingTop(grid), grid,
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = padding.calculateBottomPadding()),
                 horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
             ) { sections(place, place.content(kind, query), model, null) { key -> if (key == HUB_KEY) model.openHub() else model.openDevice(key) } }
         }
@@ -283,6 +288,7 @@ private fun DevicesWide(app: CehomeApp, model: StartModel, places: List<Place>, 
         ?: content.plugs.firstOrNull()?.let { "l:" + it.id }
     val here = (place.room?.lights.orEmpty().map { "l:" + it.id } + place.media.map { "m:" + it.id } + HUB_KEY)
     val shown = picked?.takeIf { it in here } ?: firstKey
+    TellScrolled(null)
     Row(Modifier.fillMaxSize().padding(padding), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         // Left: the filter and the rooms with how many lights are on.
         Column(Modifier.width(232.dp).fillMaxHeight().glass(shape, GlassKind.Card).clip(shape).verticalScroll(rememberScrollState()).padding(14.dp)) {
@@ -329,8 +335,9 @@ private fun DevicesWide(app: CehomeApp, model: StartModel, places: List<Place>, 
                     }
                 }
             }
+            val grid = rememberLazyGridState()
             LazyVerticalGrid(
-                GridCells.Adaptive(190.dp), Modifier.weight(1f).fillMaxWidth(),
+                GridCells.Adaptive(190.dp), Modifier.weight(1f).fillMaxWidth().fadingTop(grid), grid,
                 horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
             ) { sections(place, content, model, shown) { picked = it } }
         }

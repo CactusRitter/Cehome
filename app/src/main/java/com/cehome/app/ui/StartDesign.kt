@@ -1,5 +1,6 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.fadingTop
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.getValue
@@ -345,8 +346,9 @@ fun Centralita(model: StartModel, padding: PaddingValues, onSettings: () -> Unit
         Column {
         com.ce.kit.ui.update.UpdateBanner(Modifier.padding(bottom = 10.dp))
         // Staggered: room cards differ a lot in height, a plain grid would leave holes under the short ones.
+        val grid = androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState()
         LazyVerticalStaggeredGrid(
-            StaggeredGridCells.Adaptive(290.dp), Modifier.fillMaxSize(),
+            StaggeredGridCells.Adaptive(290.dp), Modifier.fillMaxSize().fadingTop(grid), state = grid,
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalItemSpacing = 10.dp,
         ) {
             model.state.problem?.let { p ->

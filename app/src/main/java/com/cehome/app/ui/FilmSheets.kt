@@ -50,6 +50,7 @@ import com.cehome.app.CehomeApp
 import com.cehome.app.R
 import com.cehome.app.films.BadKeyException
 import com.cehome.app.films.BoxCode
+import com.cehome.app.films.BoxName
 import com.cehome.app.films.Disc
 import com.cehome.app.films.Film
 import com.cehome.app.films.FilmPart
@@ -78,9 +79,12 @@ sealed interface Scan {
     data object Failed : Scan
 }
 
-/** Opens the scanner (its own screen, so Cehome does not need the camera) for the barcode of a box. */
+/**
+ * Opens the scanner (its own screen, so Cehome does not need the camera) for the barcode of a box. American codes (UPC, 12
+ * digits) are not asked for: seen from the side, a European one was read as one of those, without its first digit.
+ */
 suspend fun scanBox(context: Context): Scan = suspendCancellableCoroutine { waiting ->
-    val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_UPC_A, Barcode.FORMAT_EAN_8).enableAutoZoom().build()
+    val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8).enableAutoZoom().build()
     runCatching {
         GmsBarcodeScanning.getClient(context, options).startScan()
             .addOnSuccessListener { seen -> waiting.resume(seen.rawValue?.let(BoxCode::clean)?.let { Scan.Code(it) } ?: Scan.Failed) }
@@ -142,11 +146,9 @@ internal fun FoundRow(title: String, poster: String?, below: String, mine: Strin
     }
 }
 
-/**
- * Adding a film: [start] if its box already said which, looked for in TMDB, or written by hand; and then which discs, which edition and whether he has it.
- */
+/** Adding a film: looked for in TMDB (or written by hand) and then which discs and edition (those of its [box], if it was scanned) and whether he has it. */
 @Composable
-fun AddFilmSheet(app: CehomeApp, wanted: Boolean, code: String?, onDismiss: () -> Unit, onConnections: () -> Unit, start: Found? = null, discs: Set<Disc> = emptySet(), onSaved: (String) -> Unit) {
+fun AddFilmSheet(app: CehomeApp, wanted: Boolean, code: String?, onDismiss: () -> Unit, onConnections: () -> Unit, box: BoxName? = null, onSaved: (String) -> Unit) {
     val connected by app.tmdb.connected.collectAsState()
     var kind by remember { mutableStateOf(Kind.FILM) }
     var text by remember { mutableStateOf("") }
@@ -158,7 +160,7 @@ fun AddFilmSheet(app: CehomeApp, wanted: Boolean, code: String?, onDismiss: () -
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val controller = rememberGlassSheetController()
-    val blank = Film(title = "", discs = discs.ifEmpty { setOf(Disc.UHD, Disc.BLURAY) }, wanted = wanted, code = code)
+    val blank = Film(title = "", discs = box?.discs.orEmpty().ifEmpty { setOf(Disc.UHD, Disc.BLURAY) }, edition = box?.edition, wanted = wanted, code = code)
 
     fun open(found: Found) {
         if (busy) return
@@ -168,7 +170,7 @@ fun AddFilmSheet(app: CehomeApp, wanted: Boolean, code: String?, onDismiss: () -
             try {
                 val full = app.tmdb.details(found.source)
                 parts = full.parts
-                draft = full.copy(discs = blank.discs, wanted = wanted, code = code)
+                draft = full.copy(discs = blank.discs, edition = blank.edition, wanted = wanted, code = code)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -178,9 +180,6 @@ fun AddFilmSheet(app: CehomeApp, wanted: Boolean, code: String?, onDismiss: () -
             }
         }
     }
-
-    // From a barcode the film is already known.
-    LaunchedEffect(start) { if (start != null) open(start) }
 
     val title = stringResource(R.string.film_add)
     GlassSheet(onDismissed = onDismiss, controller = controller, paneTitle = title, expandable = true) {

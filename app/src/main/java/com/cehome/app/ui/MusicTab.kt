@@ -1,5 +1,6 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.fadingTop
 import com.ce.kit.ui.animatedFill
 import com.ce.kit.ui.CeSwap
 import com.ce.kit.ui.CeItem
@@ -132,6 +133,7 @@ fun MusicTab(app: CehomeApp, padding: PaddingValues, onConnections: () -> Unit) 
     }
     LaunchedEffect(failed) { if (failed) { delay(3_000); failed = false } }
 
+    TellScrolled(null)
     if (!state.configured || !state.signedIn) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
             item {
@@ -238,7 +240,8 @@ private fun MusicPhone(
                 }
             }
         }
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = side.calculateStartPadding(dir), end = side.calculateEndPadding(dir), top = 10.dp, bottom = padding.calculateBottomPadding()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val list = androidx.compose.foundation.lazy.rememberLazyListState()
+        LazyColumn(Modifier.weight(1f).fadingTop(list), list, contentPadding = PaddingValues(start = side.calculateStartPadding(dir), end = side.calculateEndPadding(dir), top = 10.dp, bottom = padding.calculateBottomPadding()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             item(key = "player") { PlayerCard(state, cover, failed, actions, coverSize = 104.dp, wide = false, withVolume = true) }
             if (state.playlists.isNotEmpty()) {
                 item(key = "playlistsTitle") {
@@ -318,7 +321,8 @@ private fun MusicWide(
             }
         }
         // Middle: the player, the library and what was played last.
-        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val middle = rememberScrollState()
+        Column(Modifier.weight(1f).fillMaxHeight().fadingTop(middle).verticalScroll(middle), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             PlayerCard(state, cover, failed, actions, coverSize = 168.dp, wide = true, withVolume = false)
             val shown = if (library == 1 && state.albums.isNotEmpty()) state.albums else state.playlists
             val none = PaddingValues()

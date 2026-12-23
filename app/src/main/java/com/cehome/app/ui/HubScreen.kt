@@ -39,7 +39,6 @@ import com.ce.kit.ui.GlassDialog
 import com.ce.kit.ui.GlassTextField
 import com.ce.kit.ui.SelectableChip
 import com.ce.kit.ui.SoftButton
-import com.ce.kit.ui.glass.GlassBackground
 import com.ce.kit.ui.glass.GlassIconButton
 import com.ce.kit.ui.glass.GlassKind
 import com.ce.kit.ui.glass.glass
@@ -121,7 +120,6 @@ fun HubScreen(app: CehomeApp, onBack: () -> Unit) {
     // The pointerInput swallows touches so nothing under this screen receives them.
     val inPanel = LocalInPanel.current
     Box((if (inPanel) Modifier else Modifier.fillMaxSize()).pointerInput(Unit) { detectTapGestures { } }) {
-        if (!inPanel) GlassBackground {}
         DetailPage(header = {
             // The same header and on/off row as every other device; what is the Hub's own comes below.
             com.ce.kit.ui.CeBackHeader(

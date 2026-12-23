@@ -115,10 +115,13 @@ fun StartTab(app: CehomeApp, state: HomeState, padding: PaddingValues, onDevices
     val runnable = model.routines
     val wide = LocalConfiguration.current.screenWidthDp >= WindowTokens.expandedWidth.value
     // With the device window at the side the middle is already tight: the rooms column makes way for it.
+    val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    TellScrolled(grid.takeUnless { wide })
     if (wide) Centralita(model, padding, onSettings, home::refresh, hideNav = open.value != null && settings.detailLook == DetailLook.SIDE.ordinal)
     else LazyVerticalGrid(
         DeviceColumns,
         Modifier.fillMaxSize(),
+        state = grid,
         contentPadding = padding,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),

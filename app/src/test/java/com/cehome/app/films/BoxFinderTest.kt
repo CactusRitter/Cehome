@@ -25,7 +25,11 @@ class BoxFinderTest {
     /** What TMDB finds, as it does: every word has to be there. */
     private val movies = HashMap<String, List<Triple<Int, String, Int>>>()
     private val boxes = HashMap<String, List<Triple<Int, String, Int>>>()
+    private val series = HashMap<String, List<Triple<Int, String, Int>>>()
+    /** The titles TMDB gives in German for what it calls otherwise in English. */
+    private val german = HashMap<Int, String>()
     private var busy = 0
+    private var details = "{}"
     private var reset = 2L
     private val server = MockWebServer().apply {
         dispatcher = object : Dispatcher() {
@@ -36,9 +40,11 @@ class BoxFinderTest {
                     val found = names[url.queryParameter("upc")].orEmpty()
                     return MockResponse().setBody(JSONObject().put("code", "OK").put("items", JSONArray(found.map { JSONObject().put("title", it) })).toString())
                 }
+                if (url.encodedPath == "/3/movie/872585") return MockResponse().setBody(details)
+                if ("/season" in url.encodedPath || url.encodedPath.startsWith("/3/tv/")) return MockResponse().setBody("""{"seasons":[{"season_number":1,"name":"Unwavering Resolve Arc","air_date":"2019-04-06"},{"season_number":3,"name":"Entertainment District Arc","air_date":"2021-12-05"}]}""")
                 val asked = Films.plain(url.queryParameter("query")!!)
-                val list = (if ("movie" in url.encodedPath) movies else if ("collection" in url.encodedPath) boxes else emptyMap()).entries.firstOrNull { Films.plain(it.key) == asked }?.value.orEmpty()
-                return MockResponse().setBody(JSONObject().put("results", JSONArray(list.map { (id, title, year) -> JSONObject().put("id", id).put("title", title).put("original_title", title).put("original_language", "en").put("release_date", "$year-01-01") })).toString())
+                val list = (if ("movie" in url.encodedPath) movies else if ("collection" in url.encodedPath) boxes else series).entries.firstOrNull { Films.plain(it.key) == asked }?.value.orEmpty()
+                return MockResponse().setBody(JSONObject().put("results", JSONArray(list.map { (id, title, year) -> JSONObject().put("id", id).put("title", if (url.queryParameter("language") == "de-DE") german[id] ?: title else title).put("original_title", title).put("original_language", "en").put("release_date", "$year-01-01") })).toString())
             }
         }
     }
@@ -48,8 +54,10 @@ class BoxFinderTest {
         Film("s", "The Shawshank Redemption", 1994, source = "movie/278"), Film("p", "The Prestige", 2006, source = "movie/1124"),
         Film("l", "The Lord of the Rings Trilogy", 2001, source = "collection/119", parts = listOf(FilmPart("The Lord of the Rings: The Two Towers", 2002))),
     )
-    private val finder by lazy { BoxFinder({ shelf }, Tmdb(keys, server.url("/3/")), BoxLookup(server.url("/lookup"))) }
+    private val finder by lazy { BoxFinder({ shelf }, Tmdb(keys, server.url("/3/")), listOf(Shops(server.url("/lookup")))) }
     private fun code(name: String?) = runBlocking { names["4006381333931"] = listOfNotNull(name); finder.byCode("4006381333931") }
+    /** What another source says of the box. */
+    private fun box(vararg all: BoxName) = runBlocking { BoxFinder({ shelf }, Tmdb(keys, server.url("/3/")), listOf(object : BoxSource { override val name = "test"; override suspend fun names(code: String, waiting: (Int) -> Unit) = all.toList() })).byCode("1") }
     private fun BoxGuess.first() = options.firstOrNull()?.let { it.film?.id ?: it.found?.source }
 
     @After fun stop() = server.shutdown()
@@ -74,7 +82,9 @@ class BoxFinderTest {
     @Test fun itIsShortenedUntilItSaysSomethingNoMore() {
         assertEquals("Prestige: Die Meister Der Magi", BoxTitle.queries("Prestige: Die Meister Der Magi [de").first())
         assertTrue("Prestige" in BoxTitle.queries("Prestige: Die Meister Der Magi [de"))
-        assertTrue("Die Bestimmung-divergent" in BoxTitle.queries("Die Bestimmung-divergent (dvd)-shailene Woodley / Theo James-dvd"))
+        assertTrue("Uhrwerk Orange" in BoxTitle.queries("Stanley Kubricks Uhrwerk Orange"))
+        // The actors before the title, as it came for César's box.
+        assertTrue("2001 Odyssee Weltraum" in BoxTitle.queries("Douglas Rain,frank Miller,k...-2001: Odyssee Weltraum (us Import) Uhd_blu"))
         BoxTitle.queries("Der Bomber By Michele Lupo").let { assertTrue("Der Bomber" in it); assertTrue("Der" !in it) }
         assertEquals(listOf("Us"), BoxTitle.queries("Us (4K)"))
         assertTrue(BoxTitle.queries("(4K) [UHD]").isEmpty())
@@ -95,33 +105,107 @@ class BoxFinderTest {
     }
 
     @Test fun aGermanTitleIsTheSameFilm() {
-        movies["Die Verurteilten"] = listOf(Triple(278, "The Shawshank Redemption", 1994))
-        movies["Meister der Magie"] = listOf(Triple(9, "Another", 2010), Triple(1124, "The Prestige", 2006))
-        code("Die Verurteilten [Blu-ray]").let { assertEquals("s", it.first()); assertEquals(setOf(Disc.BLURAY), it.discs) }
+        movies["Die Verurteilten"] = listOf(Triple(278, "The Shawshank Redemption", 1994)); german[278] = "Die Verurteilten"
+        movies["Meister der Magie"] = listOf(Triple(9, "Meister der Magie", 2010), Triple(1124, "The Prestige", 2006)); german[1124] = "Prestige - Die Meister der Magie"
+        code("Die Verurteilten [Blu-ray]").let { assertEquals("s", it.first()); assertEquals(setOf(Disc.BLURAY), it.box!!.discs) }
         // The one of the shelf goes before a better known one.
         assertEquals("p", code("Prestige: Die Meister Der Magi [de-version, Regio 2/b] - Blu Ray3 Warner Ho").first())
-        code("Meister der Magie (4K)").let { assertEquals(listOf("p", "movie/9"), it.options.map { o -> o.film?.id ?: o.found?.source }) }
+        code("Meister der Magie (4K)").let { assertEquals(listOf("movie/9"), it.options.map { o -> o.film?.id ?: o.found?.source }) }
     }
 
     @Test fun aBoxWithSeveralFilms() {
-        boxes["Der Herr der Ringe"] = listOf(Triple(119, "The Lord of the Rings Collection", 0))
+        boxes["Der Herr der Ringe"] = listOf(Triple(119, "The Lord of the Rings Collection", 0)); german[119] = "Der Herr der Ringe"
         assertEquals("l", code("Der Herr der Ringe Trilogie (4K UHD)").first())
-        movies["Der Herr der Ringe"] = listOf(Triple(121, "The Lord of the Rings: The Two Towers", 2002))
-        assertEquals("l", code("Der Herr der Ringe: Extended Edition Box").first())
+        // One of its films, in a box of its own, is of the trilogy he has.
+        movies["Der Herr der Ringe: Die zwei Türme"] = listOf(Triple(121, "The Lord of the Rings: The Two Towers", 2002)); german[121] = "Der Herr der Ringe: Die zwei Türme"
+        assertEquals("l", code("Der Herr der Ringe: Die zwei Türme").first())
     }
 
     @Test fun aNewFilmAndAnotherEditionOfOneHeHas() {
         movies["Oppenheimer"] = listOf(Triple(872585, "Oppenheimer", 2023))
-        code("Oppenheimer 4K UHD + Blu-ray").let { assertEquals("movie/872585", it.first()); assertEquals("Oppenheimer", it.said) }
+        code("Oppenheimer 4K UHD + Blu-ray").let { assertEquals("movie/872585", it.first()); assertEquals(setOf(Disc.UHD, Disc.BLURAY), it.box!!.discs) }
         // Its box already has its own code, so this is another box.
         shelf = shelf.map { if (it.id == "i") it.copy(code = "5051890309471") else it }
         movies["Interstellar"] = listOf(Triple(157336, "Interstellar", 2014))
         assertEquals("movie/157336", code("Interstellar Blu-ray").first())
     }
 
+    /** What bluray-disc.de answered to César's own boxes on 2026-12-24. */
+    @Test fun theGermanCollectionSaysTheExactEdition() {
+        fun parse(text: String) = DiscCollection.parse(text)
+        val both = setOf(Disc.UHD, Disc.BLURAY)
+        assertEquals(BoxName("Her", 2013, setOf(Disc.BLURAY), null, true), parse("Her (2013) (Blu-ray + UV Copy)"))
+        assertEquals(BoxName("2001 - Odyssee im Weltraum", null, both, null, true), parse("2001 - Odyssee im Weltraum 4K (4K UHD + Blu-ray + Bonus Blu-ray + Digital Copy)"))
+        assertEquals(BoxName("Alita: Battle Angel", 2019, both + Disc.BLURAY_3D, "Neuauflage", true), parse("Alita: Battle Angel (2019) 4K (4K UHD + 3D Blu-ray + Blu-ray) (Neuauflage)"))
+        assertEquals(BoxName("Apocalypse Now", null, setOf(Disc.UHD), "Final Cut, Collector's Edition", true), parse("Apocalypse Now (Final Cut) 4K (Collector's Edition) (2 4K UHD + 2 Bonus Blu-ray)"))
+        assertEquals(BoxName("Big Fish - Der Zauber, der ein Leben zur Legende macht", null, setOf(Disc.UHD), null, true), parse("Big Fish - Der Zauber, der ein Leben zur Legende macht 4K (4K UHD)"))
+        assertEquals(BoxName("Blade Runner 2049", null, both, "Limited Steelbook Edition", true), parse("Blade Runner 2049 4K (Limited Steelbook Edition) (4K UHD + Blu-ray + UV Copy)"))
+        assertEquals(BoxName("Zurück in die Zukunft - Trilogie", null, both, null, true), parse("Zurück in die Zukunft - Trilogie 4K (3 4K UHD + 3 Blu-ray)"))
+        val html = """<div><a class="review" href="https://bluray-disc.de/blu-ray-filme/1-her?review#ca" target="_blank" title="zum Review">REVIEW</a><a href="https://bluray-disc.de/blu-ray-filme/60213-her_2013_bluray_uv_copy" target="_blank"><b>Her &amp; H&ouml;r (2013) (Blu-ray)</b></a></div><a href="https://bluray-disc.de/blu-ray-news/filme/16-x"><b>News</b></a>"""
+        assertEquals(listOf("Her & Hör"), DiscCollection.read(html).map { it.title })
+        assertTrue(DiscCollection.read("<html>Something else altogether</html>").isEmpty())
+    }
+
+    @Test fun theLibrariesSayTheOriginalTitleToo() {
+        val xml = """<record><datafield tag="024" ind1="3"><subfield code="a">5051890327901</subfield></datafield><datafield tag="130" ind1="0"><subfield code="a">A clockwork orange</subfield></datafield>
+            <datafield tag="245" ind1="1"><subfield code="a">Stanley Kubricks Uhrwerk Orange</subfield><subfield code="c">starring</subfield></datafield><datafield tag="246" ind1="1"><subfield code="a">Uhrwerk Orange</subfield></datafield>
+            <datafield tag="300" ind1=" "><subfield code="a">2 Blu-Ray-Discs (136 Min.)</subfield></datafield><datafield tag="500" ind1=" "><subfield code="a">Spielfilm. - Großbritannien. 1971</subfield></datafield></record>"""
+        assertEquals(listOf("A clockwork orange", "Uhrwerk Orange", "Stanley Kubricks Uhrwerk Orange"), Libraries.read(xml).map { it.title })
+        assertEquals(1971, Libraries.read(xml).first().year)
+        assertEquals(setOf(Disc.BLURAY), Libraries.read(xml).first().discs)
+        assertTrue(Libraries.read("<zs:numberOfRecords>0</zs:numberOfRecords>").isEmpty())
+    }
+
+    @Test fun actorsAreNotTheFilm() {
+        // "2001" used to come out as five films about Kirk Douglas.
+        movies["Douglas Rain"] = listOf(Triple(1, "Kirk Douglas", 2009), Triple(2, "Douglas", 1970)); movies["Douglas"] = movies.getValue("Douglas Rain")
+        movies["2001 Odyssee Weltraum"] = listOf(Triple(62, "2001: A Space Odyssey", 1968)); german[62] = "2001: Odyssee im Weltraum"
+        assertEquals(listOf("movie/62"), code("Douglas Rain,frank Miller,k...-2001: Odyssee Weltraum (us Import) Uhd_blu").options.map { it.found?.source })
+        movies["2001 - Odyssee im Weltraum"] = movies.getValue("2001 Odyssee Weltraum")
+        assertEquals("movie/62", box(DiscCollection.parse("2001 - Odyssee im Weltraum 4K (4K UHD + Blu-ray + Bonus Blu-ray + Digital Copy)")).first())
+    }
+
+    @Test fun theYearChoosesBetweenFilmsOfTheSameName() {
+        movies["Arrival"] = listOf(Triple(1, "The Arrival", 1996), Triple(2, "Arrival", 2005), Triple(3, "Arrival", 2016))
+        box(BoxName("Arrival", 2016, setOf(Disc.UHD), exact = true)).let { assertEquals(listOf("movie/3", "movie/2"), it.options.map { o -> o.found?.source }) }
+    }
+
+    @Test fun aTrilogyAndASeason() {
+        boxes["Zurück in die Zukunft"] = listOf(Triple(264, "Back to the Future Collection", 0)); german[264] = "Zurück in die Zukunft"
+        assertEquals("collection/264", box(DiscCollection.parse("Zurück in die Zukunft - Trilogie 4K (3 4K UHD + 3 Blu-ray)")).first())
+        series["Demon Slayer"] = listOf(Triple(85937, "Demon Slayer", 2019))
+        shelf = shelf + Film("d", "Demon Slayer: Entertainment District Arc", 2021, source = "tv/85937/3")
+        assertEquals("d", box(BoxName("Demon Slayer - Staffel 3")).first())
+        assertEquals("tv/85937/1", box(BoxName("Demon Slayer - Staffel 1")).first())
+    }
+
+    @Test fun oneTapPutsItOnTheShelf() = runBlocking {
+        val store = FilmStore(com.cehome.app.testApp())
+        val tmdb = Tmdb(keys, server.url("/3/"))
+        val steel = BoxName("Blade Runner 2049", null, setOf(Disc.UHD, Disc.BLURAY), "Limited Steelbook Edition", true)
+        shelf.forEach(store::save)
+        val asked = BoxFinder({ store.films.value }, tmdb, listOf(object : BoxSource { override val name = "test"; override suspend fun names(code: String, waiting: (Int) -> Unit) = listOf(steel, steel.copy(edition = null)) }))
+        val guess = asked.byCode("4030521748460")
+        assertEquals(listOf(null, "Limited Steelbook Edition"), guess.editions.map { it.edition })
+        assertEquals("b2", asked.keep(guess.options.first(), guess.editions[1], "4030521748460", store))
+        store.film("b2")!!.let { assertEquals("4030521748460", it.code); assertEquals("Limited Steelbook Edition", it.edition); assertEquals(setOf(Disc.UHD, Disc.BLURAY), it.discs); assertEquals("Blade Runner 2049", it.title) }
+        // One he does not have, as a wish.
+        details = """{"id":872585,"title":"Oppenheimer","original_title":"Oppenheimer","original_language":"en","release_date":"2023-07-19","runtime":181,"poster_path":"/o.jpg"}"""
+        val id = asked.keep(BoxOption(found = Found("movie/872585", "Oppenheimer")), BoxName("Oppenheimer", 2023, setOf(Disc.UHD)), "1", store, wanted = true)
+        store.film(id)!!.let { assertEquals(listOf("Oppenheimer", 2023, "/o.jpg", setOf(Disc.UHD), "1", true), listOf(it.title, it.year, it.poster, it.discs, it.code, it.wanted)) }
+    }
+
+    @Test fun oneSourceThatFailsLeavesTheOthers() {
+        val down = object : BoxSource { override val name = "down"; override suspend fun names(code: String, waiting: (Int) -> Unit): List<BoxName> = throw java.io.IOException("no") }
+        val good = object : BoxSource { override val name = "good"; override suspend fun names(code: String, waiting: (Int) -> Unit) = listOf(BoxName("Interstellar")) }
+        fun ask(vararg s: BoxSource) = runBlocking { BoxFinder({ shelf }, Tmdb(keys, server.url("/3/")), s.toList()).byCode("1") }
+        assertEquals("i", ask(down, good).first())
+        assertTrue(ask(down, down).options.isEmpty())
+    }
+
     @Test fun nobodyKnowsIt() {
         assertEquals(BoxGuess(null, emptyList()), code(null))
-        code("Something nobody made (DVD)").let { assertEquals("Something nobody made", it.said); assertTrue(it.options.isEmpty()) }
+        code("Something nobody made (DVD)").let { assertEquals("Something nobody made (DVD)", it.box!!.title); assertTrue(it.options.isEmpty()) }
     }
 
     @Test fun askedTooFastItWaitsItsTurn() {
