@@ -678,7 +678,7 @@
     <string name="film_code">Código de barras</string>
     <string name="film_code_body">El número de detrás de la caja dice qué edición es.</string>
     <string name="film_code_type">Escribirlo</string>
-    <string name="film_code_look_up">Buscar esta edición</string>
+    <string name="film_code_look_up">Buscar en internet</string>
     <string name="film_code_wrong">Los números no cuadran: revísalos.</string>
     <string name="film_box_looking">Buscando qué película es…</string>
     <string name="film_box_wait">Se pueden consultar seis códigos por minuto: sigo en %1$d s</string>

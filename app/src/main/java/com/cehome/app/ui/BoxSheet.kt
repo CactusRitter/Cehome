@@ -1,6 +1,7 @@
 package com.cehome.app.ui
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -176,6 +177,8 @@ fun BoxSheet(
                 })
                 if (shelf.any { it.code == null }) SoftButton(stringResource(R.string.film_box_shelf), { sheet.value = { GiveCodeSheet(app, code, onDismiss, onOpen) } })
                 SoftButton(stringResource(R.string.film_box_search), { onSearch(box) })
+                // Nobody Cehome may ask knows it; a search engine nearly always does.
+                if (options.isEmpty()) SoftButton(stringResource(R.string.film_code_look_up), { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=$code"))) } })
             }
         }
     }

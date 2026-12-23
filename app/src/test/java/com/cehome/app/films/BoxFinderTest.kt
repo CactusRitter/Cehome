@@ -30,6 +30,7 @@ class BoxFinderTest {
     private val german = HashMap<Int, String>()
     private var busy = 0
     private var details = "{}"
+    private var saga = "{}"
     private var reset = 2L
     private val server = MockWebServer().apply {
         dispatcher = object : Dispatcher() {
@@ -40,6 +41,7 @@ class BoxFinderTest {
                     val found = names[url.queryParameter("upc")].orEmpty()
                     return MockResponse().setBody(JSONObject().put("code", "OK").put("items", JSONArray(found.map { JSONObject().put("title", it) })).toString())
                 }
+                if (url.encodedPath == "/3/collection/328") return MockResponse().setBody(saga)
                 if (url.encodedPath == "/3/movie/872585") return MockResponse().setBody(details)
                 if ("/season" in url.encodedPath || url.encodedPath.startsWith("/3/tv/")) return MockResponse().setBody("""{"seasons":[{"season_number":1,"name":"Unwavering Resolve Arc","air_date":"2019-04-06"},{"season_number":3,"name":"Entertainment District Arc","air_date":"2021-12-05"}]}""")
                 val asked = Films.plain(url.queryParameter("query")!!)
@@ -114,7 +116,7 @@ class BoxFinderTest {
     }
 
     @Test fun aBoxWithSeveralFilms() {
-        boxes["Der Herr der Ringe"] = listOf(Triple(119, "The Lord of the Rings Collection", 0)); german[119] = "Der Herr der Ringe"
+        boxes["Der Herr der Ringe"] = listOf(Triple(119, "The Lord of the Rings Collection", 0)); german[119] = "Der Herr der Ringe Filmreihe"
         assertEquals("l", code("Der Herr der Ringe Trilogie (4K UHD)").first())
         // One of its films, in a box of its own, is of the trilogy he has.
         movies["Der Herr der Ringe: Die zwei Türme"] = listOf(Triple(121, "The Lord of the Rings: The Two Towers", 2002)); german[121] = "Der Herr der Ringe: Die zwei Türme"
@@ -146,6 +148,31 @@ class BoxFinderTest {
         assertTrue(DiscCollection.read("<html>Something else altogether</html>").isEmpty())
     }
 
+    /** Discs from other countries, as bluray-disc.de lists them. */
+    @Test fun importsAndEditionsAfterTheDisc() {
+        val both = setOf(Disc.UHD, Disc.BLURAY)
+        assertEquals(BoxName("Dune", 2021, both, "ES Import", true), DiscCollection.parse("Dune (2021) 4K (4K UHD + Blu-ray) (ES Import)"))
+        assertEquals(BoxName("Jurassic Park", null, both, "Edición Especial 30º Aniversario, ES Import", true), DiscCollection.parse("Jurassic Park 4K - Edición Especial 30º Aniversario (4K UHD + Blu-ray) (ES Import)"))
+        assertEquals(BoxName("Jurassic Park: Trilogy", null, setOf(Disc.UHD), "Limited Edition Steelbook, UK Import", true), DiscCollection.parse("Jurassic Park: Trilogy 4K - Limited Edition Steelbook (4K UHD) (UK Import)"))
+    }
+
+    /** TMDB keeps seven films of Jurassic Park; a trilogy has the first three. */
+    @Test fun aTrilogyHasThreeFilms() = runBlocking {
+        val store = FilmStore(com.cehome.app.testApp())
+        boxes["Jurassic Park"] = listOf(Triple(328, "Jurassic Park Collection", 0)); german[328] = "Jurassic Park Filmreihe"
+        saga = """{"id":328,"name":"Jurassic Park Collection","poster_path":"/c.jpg","parts":[""" + listOf("Jurassic World" to 2015, "Jurassic Park" to 1993, "The Lost World: Jurassic Park" to 1997, "Jurassic Park III" to 2001, "Jurassic World Rebirth" to 2025)
+            .joinToString(",") { (t, y) -> """{"id":$y,"title":"$t","original_title":"$t","original_language":"en","release_date":"$y-06-01"}""" } + "]}"
+        shelf = emptyList()
+        for (name in listOf("Jurassic Park: Trilogy", "Jurassic Park Trilogía", "Jurassic Park - Trilogie")) {
+            val guess = box(BoxName(name, discs = setOf(Disc.BLURAY)))
+            assertEquals(name, "collection/328", guess.first())
+            val film = store.film(BoxFinder({ store.films.value }, Tmdb(keys, server.url("/3/")), emptyList()).keep(guess.options.first(), guess.box, name, store))!!
+            assertEquals("Jurassic Park Trilogy", film.title)
+            assertEquals(listOf(1993, 1997, 2001), film.parts.map { it.year })
+            assertEquals(1993, film.year)
+        }
+    }
+
     @Test fun theLibrariesSayTheOriginalTitleToo() {
         val xml = """<record><datafield tag="024" ind1="3"><subfield code="a">5051890327901</subfield></datafield><datafield tag="130" ind1="0"><subfield code="a">A clockwork orange</subfield></datafield>
             <datafield tag="245" ind1="1"><subfield code="a">Stanley Kubricks Uhrwerk Orange</subfield><subfield code="c">starring</subfield></datafield><datafield tag="246" ind1="1"><subfield code="a">Uhrwerk Orange</subfield></datafield>
@@ -171,7 +198,7 @@ class BoxFinderTest {
     }
 
     @Test fun aTrilogyAndASeason() {
-        boxes["Zurück in die Zukunft"] = listOf(Triple(264, "Back to the Future Collection", 0)); german[264] = "Zurück in die Zukunft"
+        boxes["Zurück in die Zukunft"] = listOf(Triple(264, "Back to the Future Collection", 0)); german[264] = "Zurück in die Zukunft Filmreihe"
         assertEquals("collection/264", box(DiscCollection.parse("Zurück in die Zukunft - Trilogie 4K (3 4K UHD + 3 Blu-ray)")).first())
         series["Demon Slayer"] = listOf(Triple(85937, "Demon Slayer", 2019))
         shelf = shelf + Film("d", "Demon Slayer: Entertainment District Arc", 2021, source = "tv/85937/3")

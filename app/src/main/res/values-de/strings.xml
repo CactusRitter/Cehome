@@ -675,7 +675,7 @@
     <string name="film_code">Barcode</string>
     <string name="film_code_body">Die Nummer auf der Rückseite sagt, welche Edition es ist.</string>
     <string name="film_code_type">Eintippen</string>
-    <string name="film_code_look_up">Diese Edition suchen</string>
+    <string name="film_code_look_up">Im Internet suchen</string>
     <string name="film_code_wrong">Die Nummer stimmt nicht: Prüf sie noch einmal.</string>
     <string name="film_box_looking">Suche nach dem Film …</string>
     <string name="film_box_wait">Sechs Codes pro Minute sind möglich: weiter in %1$d s</string>

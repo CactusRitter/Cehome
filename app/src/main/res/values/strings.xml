@@ -676,7 +676,7 @@
     <string name="film_code">Barcode</string>
     <string name="film_code_body">The number on the back of the box says which edition it is.</string>
     <string name="film_code_type">Type it</string>
-    <string name="film_code_look_up">Look up this edition</string>
+    <string name="film_code_look_up">Look up online</string>
     <string name="film_code_wrong">These numbers do not add up: check them.</string>
     <string name="film_box_looking">Looking it up…</string>
     <string name="film_box_wait">Six codes a minute can be looked up: going on in %1$d s</string>
