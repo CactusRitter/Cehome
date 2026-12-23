@@ -20,7 +20,7 @@ open class CehomeApp : Application() {
         super.onCreate()
         home.switcher = { media -> if (hub.connected && hub.state.value.name == media.name) hub::setPower else null }
         com.ce.kit.CeKit.init(this, com.ce.kit.CeAppConfig("Cehome", BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, "CactusRitter/Cehome"))
-        com.ce.kit.log.Health.counts = { linkedMapOf("routines" to routines.routines.value.size, "waiting" to routines.laters.all().size) }
+        com.ce.kit.log.Health.counts = { linkedMapOf("routines" to routines.routines.value.size, "waiting" to routines.laters.all().size, "films" to films.films.value.size) }
         appScope.launch { com.cehome.app.routines.RoutineRunner.sync(this@CehomeApp) }
         // Keeps the widget and the tiles as the house is (once it has settled).
         appScope.launch {
@@ -81,6 +81,11 @@ open class CehomeApp : Application() {
 
     /** The music (Spotify Connect: any speaker, the Nest Audio included). */
     open val spotify: com.cehome.app.spotify.Spotify by lazy { com.cehome.app.spotify.Spotify(this) }
+
+    /** The shelf of films, and where their covers come from. */
+    val films: com.cehome.app.films.FilmStore by lazy { com.cehome.app.films.FilmStore(this) }
+    open val tmdb: com.cehome.app.films.Tmdb by lazy { com.cehome.app.films.Tmdb(this) }
+    val filmFinder: com.cehome.app.films.FilmFinder by lazy { com.cehome.app.films.FilmFinder(films, tmdb, appScope) }
 
     /** New versions published on GitHub (Settings → Updates and the notice at the top of the house). */
     val updates: com.ce.kit.update.Updates get() = com.ce.kit.CeKit.updates

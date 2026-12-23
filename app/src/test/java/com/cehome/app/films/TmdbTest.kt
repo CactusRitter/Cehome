@@ -1,0 +1,152 @@
+package com.cehome.app.films
+
+import com.cehome.app.TestApp
+import com.cehome.app.testApp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.util.Locale
+import java.util.concurrent.CopyOnWriteArrayList
+
+/** Covers and data from a TMDB of our own, that answers as the real one does. */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = TestApp::class)
+class TmdbTest {
+    private class Memory(var key: String? = null) : KeyBox {
+        override fun load() = key
+        override fun save(key: String) { this.key = key }
+        override fun clear() { key = null }
+    }
+
+    private val app = testApp()
+    private val before = Locale.getDefault()
+    private val asked = CopyOnWriteArrayList<RecordedRequest>()
+    private val answers = HashMap<String, String>()
+    private var down = false
+    private val server = MockWebServer().apply {
+        dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                asked += request
+                val url = request.requestUrl!!
+                if (url.queryParameter("api_key") != SHORT && request.getHeader("Authorization") != "Bearer $LONG") return MockResponse().setResponseCode(401).setBody("{}")
+                if (down) return MockResponse().setResponseCode(503)
+                val path = url.encodedPath.removePrefix("/3/")
+                val name = url.queryParameter("query")?.let { "$path?$it" } ?: "$path ${url.queryParameter("language")}"
+                return answers[name]?.let { MockResponse().setBody(it) } ?: if (path == "configuration") MockResponse().setBody("{}") else if (path.startsWith("search/")) MockResponse().setBody("""{"results":[]}""") else MockResponse().setResponseCode(404)
+            }
+        }
+    }
+    private val keys = Memory(SHORT)
+    private val tmdb by lazy { Tmdb(keys, server.url("/3/")) }
+
+    @Before fun start() = Locale.setDefault(Locale.forLanguageTag("es-ES"))
+    @After fun stop() { Locale.setDefault(before); server.shutdown() }
+
+    private fun movie(id: Int, title: String, date: String, extra: String = "") = """{"id":$id,"title":"$title","original_title":"$title","original_language":"en","release_date":"$date","poster_path":"/$id.jpg"$extra}"""
+
+    @Test fun theKeyIsTriedBeforeItIsKept() {
+        keys.key = null
+        assertFalse(tmdb.connected.value)
+        assertTrue(runCatching { runBlocking { tmdb.connect("b".repeat(32)) } }.exceptionOrNull() is BadKeyException)
+        val calls = asked.size
+        // A paragraph pasted by mistake goes nowhere.
+        assertTrue(runCatching { runBlocking { tmdb.connect("my password is this one, do not tell anybody") } }.exceptionOrNull() is BadKeyException)
+        assertEquals(calls, asked.size)
+        assertNull(keys.key)
+        runBlocking { tmdb.connect("  $LONG\n") }
+        assertEquals(LONG, keys.key)
+        assertTrue(tmdb.connected.value)
+        assertNull(asked.last().requestUrl!!.queryParameter("api_key"))
+        tmdb.forget()
+        assertNull(keys.key)
+        assertFalse(tmdb.connected.value)
+    }
+
+    @Test fun aFilmComesInEnglishWithItsStoryInTheLanguageOfThePhone() = runBlocking {
+        answers["movie/157336 en-US"] = movie(157336, "Interstellar", "2014-11-05", ""","runtime":169,"overview":"Explorers."""")
+        answers["movie/157336 es-ES"] = movie(157336, "Interstellar", "2014-11-05", ""","runtime":169,"overview":"Exploradores."""")
+        val film = tmdb.details("movie/157336")
+        assertEquals(listOf("Interstellar", 2014, 169, "Exploradores.", "/157336.jpg", "movie/157336"), listOf(film.title, film.year, film.minutes, film.about, film.poster, film.source))
+        // Nothing in Spanish: better in English than nothing.
+        answers["movie/157336 es-ES"] = movie(157336, "Interstellar", "2014-11-05", ""","overview":""""")
+        assertEquals("Explorers.", tmdb.details("movie/157336").about)
+    }
+
+    @Test fun aSpanishFilmKeepsItsOwnTitle() = runBlocking {
+        answers["search/movie?laberinto"] = """{"results":[{"id":1417,"title":"Pan's Labyrinth","original_title":"El laberinto del fauno","original_language":"es","release_date":"2006-10-10"},
+            {"id":372058,"title":"Your Name.","original_title":"君の名は。","original_language":"ja","release_date":""}]}"""
+        assertEquals(listOf("El laberinto del fauno" to 2006, "Your Name." to null), tmdb.search(Kind.FILM, "laberinto").map { it.title to it.year })
+    }
+
+    @Test fun seasonsAndBoxes() = runBlocking {
+        val show = """{"id":85937,"name":"Demon Slayer","original_name":"鬼滅の刃","original_language":"ja","seasons":[{"season_number":0,"name":"Specials"},{"season_number":3,"name":"Entertainment District Arc","air_date":"2021-12-05","poster_path":"/s3.jpg"}]}"""
+        answers["tv/85937 en-US"] = show
+        answers["tv/85937/season/3 en-US"] = """{"name":"Entertainment District Arc","air_date":"2021-12-05","poster_path":"/s3.jpg","overview":"Night."}"""
+        answers["tv/85937/season/3 es-ES"] = """{"name":"Barrio del placer","overview":""}"""
+        assertEquals(listOf(Found("tv/85937/3", "Entertainment District Arc", 2021, "/s3.jpg")), tmdb.seasons("tv/85937"))
+        assertEquals("Demon Slayer: Entertainment District Arc", tmdb.details("tv/85937/3").title)
+
+        answers["collection/119 en-US"] = """{"id":119,"name":"The Lord of the Rings Collection","poster_path":"/c.jpg","parts":[${movie(122, "The Return of the King", "2003-12-17")},${movie(120, "The Fellowship of the Ring", "2001-12-18")},${movie(9, "Not made yet", "")}]}"""
+        answers["collection/119 es-ES"] = answers.getValue("collection/119 en-US")
+        assertEquals(listOf("The Fellowship of the Ring" to 2001, "The Return of the King" to 2003), tmdb.details("collection/119").parts.map { it.title to it.year })
+    }
+
+    @Test fun aMissingCoverIsOnlyFilledWithTheRightFilm() = runBlocking {
+        answers["search/movie?Matrix"] = """{"results":[${movie(1, "The Matrix Resurrections", "2021-12-16")},${movie(603, "The Matrix", "1999-03-31")}]}"""
+        answers["movie/603 en-US"] = movie(603, "The Matrix", "1999-03-31", ""","runtime":136""")
+        answers["movie/603 es-ES"] = answers.getValue("movie/603 en-US")
+        val mine = Film("m", "Matrix", 1999, discs = setOf(Disc.UHD), stars = 9, code = "4006381333931")
+        val full = tmdb.complete(mine)!!
+        assertEquals(mine.copy(minutes = 136, poster = "/603.jpg", source = "movie/603"), full)
+        answers["search/movie?Dune"] = """{"results":[${movie(841, "Dune", "1984-12-14")}]}"""
+        assertNull(tmdb.complete(Film(title = "Dune", year = 2021)))
+        assertNull(tmdb.complete(Film(title = "Nobody knows it")))
+    }
+
+    @Test fun theFilmsOfABoxGetTheirOwnCovers() = runBlocking {
+        answers["collection/328 en-US"] = """{"name":"Jurassic Park Collection","poster_path":"/c.jpg","parts":[${movie(329, "Jurassic Park", "1993-06-11")},${movie(330, "The Lost World: Jurassic Park", "1997-05-23")},${movie(135397, "Jurassic World", "2015-06-06")}]}"""
+        answers["collection/328 es-ES"] = answers.getValue("collection/328 en-US")
+        val box = tmdb.complete(Film("j", "Jurassic Park Trilogy", source = "collection/328", parts = listOf(FilmPart("Jurassic Park", 1993, stars = 10), FilmPart("The Lost World", 1997))))!!
+        assertEquals("Jurassic Park Trilogy", box.title)
+        assertEquals(listOf("/329.jpg", "/330.jpg"), box.parts.map { it.poster })
+        assertEquals(10, box.parts.first().stars)
+    }
+
+    @Test fun allTheMissingCoversOneAfterAnother() = runBlocking {
+        val finder = FilmFinder(app.films, tmdb, CoroutineScope(Dispatchers.Default))
+        answers["search/movie?Arrival"] = """{"results":[${movie(329865, "Arrival", "2016-11-10")}]}"""
+        answers["movie/329865 en-US"] = movie(329865, "Arrival", "2016-11-10"); answers["movie/329865 es-ES"] = answers.getValue("movie/329865 en-US")
+        app.films.save(Film("a", "Arrival", 2016)); app.films.save(Film("g", "Gone", source = "movie/404")); app.films.save(Film("h", "Has one", poster = "/h.jpg"))
+        finder.start()!!.join()
+        assertNull(finder.progress.value)
+        assertEquals(listOf("/329865.jpg", null, "/h.jpg"), app.films.films.value.map { it.poster })
+        // TMDB is down: it says so and goes on another time.
+        down = true
+        finder.start()!!.join()
+        assertTrue(finder.progress.value!!.failed)
+        down = false
+        finder.start()!!.join()
+        assertNull(finder.progress.value)
+        tmdb.forget()
+        assertNull(finder.start()?.takeIf { it.isActive })
+    }
+
+    private companion object {
+        const val SHORT = "0123456789abcdef0123456789abcdef"
+        const val LONG = "header.payload-payload_payload.signature"
+    }
+}

@@ -1,0 +1,61 @@
+package com.cehome.app.films
+
+import com.ce.kit.log.AppLog
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
+
+/** Looks for the covers that are missing, one film after another, while Cehome is open. */
+class FilmFinder(private val store: FilmStore, private val tmdb: Tmdb, private val scope: CoroutineScope) {
+    /** How far a search is; [failed] when it had to stop (no connection, or the key is not good any more). */
+    data class Progress(val done: Int, val of: Int, val failed: Boolean = false)
+
+    private val _progress = MutableStateFlow<Progress?>(null)
+    val progress: StateFlow<Progress?> = _progress.asStateFlow()
+    private var job: Job? = null
+
+    @Synchronized
+    fun start(): Job? {
+        if (!tmdb.connected.value || job?.isActive == true) return job
+        val missing = store.films.value.filter(::lacks)
+        if (missing.isEmpty()) return null
+        _progress.value = Progress(0, missing.size)
+        return scope.launch {
+            var found = 0
+            try {
+                missing.forEachIndexed { i, film ->
+                    val answer = try { tmdb.complete(film) } catch (e: TmdbAnswerException) {
+                        if (e.code != 404) throw e
+                        null
+                    }
+                    answer?.let { full ->
+                        // Only what was looked for: he may be rating it or writing its code meanwhile.
+                        store.update(film.id) { now ->
+                            now.copy(
+                                source = full.source, year = now.year ?: full.year, minutes = now.minutes ?: full.minutes, about = now.about ?: full.about, poster = now.poster ?: full.poster,
+                                parts = if (now.parts.isEmpty()) full.parts else now.parts.mapIndexed { n, part -> part.copy(poster = part.poster ?: full.parts.getOrNull(n)?.poster) },
+                            )
+                        }
+                        found++
+                    }
+                    _progress.value = Progress(i + 1, missing.size)
+                }
+                _progress.value = null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLog.e("Films", "looking for covers", e)
+                _progress.value = _progress.value?.copy(failed = true)
+            }
+            AppLog.i("Films", "covers: $found of ${missing.size}")
+        }.also { job = it }
+    }
+
+    companion object {
+        fun lacks(film: Film) = film.poster == null
+    }
+}

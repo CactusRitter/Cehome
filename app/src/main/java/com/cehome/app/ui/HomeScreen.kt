@@ -81,6 +81,8 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     // The routine whose steps are shown in "Rutinas" (here because "+", up in the header, opens the new one).
     var openRoutine by rememberSaveable { mutableStateOf<String?>(null) }
+    // The shelf of films, from the menu: it is not one of the tabs of the house.
+    var films by rememberSaveable { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     LaunchedEffect(home) { home.failures.collect { failed = true } }
     LaunchedEffect(failed) { if (failed) { delay(3_000); failed = false } }
@@ -118,7 +120,8 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
                     places.forEachIndexed { i, (place, icon, text) ->
                         MenuRow(icon, stringResource(text), tab == place, revealed, (i + 1) * 22) { tab = place; scope.launch { drawerState.close() } }
                     }
-                    MenuRow(LinkIcon, stringResource(R.string.connections), false, revealed, 5 * 22) { scope.launch { drawerState.close() }; onConnections() }
+                    MenuRow(FilmIcon, stringResource(R.string.tab_films), films, revealed, 5 * 22) { films = true; scope.launch { drawerState.close() } }
+                    MenuRow(LinkIcon, stringResource(R.string.connections), false, revealed, 6 * 22) { scope.launch { drawerState.close() }; onConnections() }
                 }
             },
             scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.3f),
@@ -194,6 +197,7 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
                 else DetailScreen(app, key, { detail.value = null }, null)
             }
             com.ce.kit.ui.CeOverlay(openRoutine, Modifier.fillMaxSize()) { id -> RoutineEditor(app, id, onBack = { openRoutine = null }, onOpen = { openRoutine = it }) }
+            com.ce.kit.ui.CeOverlay(Unit.takeIf { films }, Modifier.fillMaxSize()) { FilmsScreen(app, wide, looks, onBack = { films = false }, onConnections = onConnections) }
             com.ce.kit.ui.CeLeaving(sheet.value) { it() }
         }
         }

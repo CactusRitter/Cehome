@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,7 +22,6 @@ import com.ce.kit.ui.SoftButton
 import com.ce.kit.ui.glass.GlassProgressBar
 import com.ce.kit.ui.settings.SettingsCard
 import com.cehome.app.R
-import com.cehome.app.home.HomeRepository
 import com.cehome.app.hub.HubLink
 import com.cehome.app.hue.FoundBridge
 import com.google.home.PermissionsState
@@ -112,6 +112,7 @@ fun ConnectionsPage(app: com.cehome.app.CehomeApp) {
     }
     HubCard(app)
     SpotifyCard(app)
+    TmdbCard(app)
 }
 
 /** The Surround Hub X: found once on the home network, then remembered; here too its highest volume. */
@@ -185,6 +186,63 @@ private fun SpotifyCard(app: com.cehome.app.CehomeApp) {
             if (state.signedIn) SoftButton(stringResource(R.string.spotify_disconnect), { spotify.signedOut() })
             else AccentButton(stringResource(R.string.spotify_connect), { spotify.auth.signInIntent()?.let(signIn::launch) }, icon = MusicIcon)
         }
+    }
+}
+
+/** The Movie Database, for the covers of the films: his own free key, tried before it is kept. */
+@Composable
+private fun TmdbCard(app: com.cehome.app.CehomeApp) {
+    val connected by app.tmdb.connected.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    // Not saved with the screen: a key does not belong in there.
+    var key by remember { mutableStateOf("") }
+    var problem by remember { mutableStateOf<Int?>(null) }
+    var trying by remember { mutableStateOf(false) }
+    val connect: () -> Unit = {
+        trying = true
+        problem = null
+        scope.launch {
+            try {
+                app.tmdb.connect(key)
+                key = ""
+                app.filmFinder.start()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                problem = if (e is com.cehome.app.films.BadKeyException) R.string.tmdb_bad_key else R.string.tmdb_no_answer
+            } finally {
+                trying = false
+            }
+        }
+    }
+    SettingsCard {
+        Text(stringResource(R.string.tmdb_title), style = MaterialTheme.typography.titleSmall)
+        Text(
+            stringResource(if (connected) R.string.tmdb_connected else R.string.tmdb_body),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (connected) SoftButton(stringResource(R.string.spotify_disconnect), { app.tmdb.forget() })
+        else {
+            com.ce.kit.ui.GlassTextField(
+                key, { key = it; problem = null }, label = stringResource(R.string.tmdb_key), singleLine = true, isError = problem != null,
+                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                // The keyboard may cover the button: its own key does the same.
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions { if (key.isNotBlank() && !trying) connect() },
+            )
+            problem?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AccentButton(stringResource(R.string.tmdb_connect), connect, enabled = key.isNotBlank() && !trying)
+                SoftButton(stringResource(R.string.tmdb_get_key), {
+                    runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.themoviedb.org/settings/api"))) }
+                })
+            }
+        }
+        // What TMDB asks for in exchange: its logo as it is, and this sentence.
+        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.tmdb_logo), "TMDB", Modifier.width(110.dp))
+        Text(stringResource(R.string.tmdb_notice), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

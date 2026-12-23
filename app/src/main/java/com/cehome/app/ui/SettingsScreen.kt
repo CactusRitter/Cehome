@@ -204,10 +204,12 @@ private fun AppearancePage(settings: AppSettings, repo: SettingsRepository) {
 private const val HUB = "hub"
 private const val ROUTINES = "routines"
 private const val SETTINGS = "settings"
+private const val FILMS = "films"
 
 private val backupSections = listOf(
     BackupSection(HUB, R.string.backup_hub),
     BackupSection(ROUTINES, R.string.backup_routines),
+    BackupSection(FILMS, R.string.tab_films),
     BackupSection(SETTINGS, R.string.backup_settings),
 )
 
@@ -227,21 +229,23 @@ private val backupTexts = BackupTexts(
 private class CehomeBackupOps(private val backup: Backup, private val resources: android.content.res.Resources) : BackupOps {
     override suspend fun inspect(uri: android.net.Uri): Set<String> {
         val c = backup.inspect(uri)
-        return setOfNotNull(HUB.takeIf { c.hub }, ROUTINES.takeIf { c.routines }, SETTINGS.takeIf { c.settings })
+        return setOfNotNull(HUB.takeIf { c.hub }, ROUTINES.takeIf { c.routines }, SETTINGS.takeIf { c.settings }, FILMS.takeIf { c.films })
     }
 
     override suspend fun export(uri: android.net.Uri, chosen: Set<String>): String {
-        backup.export(uri, HUB in chosen, ROUTINES in chosen, SETTINGS in chosen)
+        backup.export(uri, HUB in chosen, ROUTINES in chosen, SETTINGS in chosen, FILMS in chosen)
         return resources.getString(R.string.backup_exported)
     }
 
     override suspend fun import(uri: android.net.Uri, chosen: Set<String>): String {
-        val r = backup.import(uri, HUB in chosen, ROUTINES in chosen, SETTINGS in chosen)
+        val r = backup.import(uri, HUB in chosen, ROUTINES in chosen, SETTINGS in chosen, FILMS in chosen)
         return listOfNotNull(
             if (r.hub) resources.getString(R.string.backup_imported_hub) else null,
             r.routines?.let { resources.getString(R.string.backup_imported_routines, it) },
+            r.films?.let { resources.getString(R.string.backup_imported_films, it) },
             if (r.settings) resources.getString(R.string.backup_imported_settings) else null,
-            resources.getString(R.string.backup_reconnect),
+            // Only films (a list made elsewhere): nothing has to be connected again.
+            if (chosen != setOf(FILMS)) resources.getString(R.string.backup_reconnect) else null,
         ).joinToString(" ")
     }
 

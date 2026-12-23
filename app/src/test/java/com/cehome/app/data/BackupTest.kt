@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.Uri
 import com.ce.kit.backup.NotABackupException
 import com.cehome.app.TestApp
+import com.cehome.app.films.Disc
+import com.cehome.app.films.Film
 import com.cehome.app.routines.HomePlace
 import com.cehome.app.routines.Routine
 import com.cehome.app.routines.Step
@@ -57,6 +59,21 @@ class BackupTest {
         assertEquals(listOf("r:Salón", "l:Salón/Techo"), app.settings.state.value.favorites)
         assertEquals(setOf("Despacho/Lámpara"), app.settings.state.value.plugsAsLights)
         assertEquals(listOf("Salón", "Cocina"), app.settings.state.value.roomOrder)
+    }
+
+    @Test fun theShelfComesBackAndOldBackupsHaveNone() {
+        fill()
+        app.films.save(Film(id = "f", title = "Arrival", year = 2016, discs = setOf(Disc.UHD), code = "4006381333931", stars = 9))
+        runBlocking { backup.export(uri, hub = false, routines = false, settings = false, films = true) }
+        app.films.delete("f")
+        assertEquals(Backup.Contents(hub = false, routines = false, settings = false, films = true), runBlocking { backup.inspect(uri) })
+        assertEquals(1, runBlocking { backup.import(uri, hub = true, routines = true, settings = true, films = true) }.films)
+        assertEquals(9, app.films.films.value.single().stars)
+        // One made without them leaves the shelf as it is.
+        runBlocking { backup.export(uri, hub = false, routines = true, settings = false) }
+        assertFalse(runBlocking { backup.inspect(uri) }.films)
+        assertNull(runBlocking { backup.import(uri, hub = false, routines = true, settings = false, films = true) }.films)
+        assertEquals("Arrival", app.films.films.value.single().title)
     }
 
     @Test fun noKeyLeavesThePhone() {

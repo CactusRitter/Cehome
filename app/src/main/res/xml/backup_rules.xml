@@ -6,5 +6,6 @@
     <include domain="file" path="." requireFlags="clientSideEncryption" />
     <exclude domain="sharedpref" path="hue_bridge.xml" />
     <exclude domain="sharedpref" path="spotify_tokens.xml" />
+    <exclude domain="sharedpref" path="tmdb_key.xml" />
     <exclude domain="sharedpref" path="device_only.xml" />
 </full-backup-content>

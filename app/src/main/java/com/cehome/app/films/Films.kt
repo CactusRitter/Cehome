@@ -1,0 +1,162 @@
+package com.cehome.app.films
+
+import android.content.Context
+import com.ce.kit.log.AppLog
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
+import java.nio.file.StandardCopyOption
+import java.util.UUID
+
+/** What a box holds: several of them in one box is the usual thing (4K and Blu-ray). */
+enum class Disc { UHD, BLURAY, BLURAY_3D, DVD }
+
+/** One film of a box with several (a trilogy). */
+data class FilmPart(val title: String, val year: Int? = null, val minutes: Int? = null, val poster: String? = null, val stars: Int? = null)
+
+/**
+ * A box on the shelf, or one César would like to have ([wanted]). [source] is where TMDB keeps it ("movie/157336",
+ * "tv/85937/3" for a season, "collection/119"); [code] the barcode that says which edition it is; [stars] goes from 1 to
+ * 10 (half stars). A box with [parts] is rated film by film.
+ */
+data class Film(
+    val id: String = UUID.randomUUID().toString(),
+    val title: String,
+    val year: Int? = null,
+    val minutes: Int? = null,
+    val about: String? = null,
+    val poster: String? = null,
+    val source: String? = null,
+    val discs: Set<Disc> = emptySet(),
+    val code: String? = null,
+    val edition: String? = null,
+    val stars: Int? = null,
+    val wanted: Boolean = false,
+    val parts: List<FilmPart> = emptyList(),
+    val added: Long = 0,
+) {
+    /** Its own stars, or the average of its films (rounded to a half star). */
+    val rating: Int? get() = if (parts.isEmpty()) stars else parts.mapNotNull { it.stars }.takeIf { it.isNotEmpty() }?.average()?.let { Math.round(it).toInt() }
+}
+
+/** The order of the shelf. */
+enum class FilmOrder { TITLE, RATING, YEAR, ADDED }
+
+/** What the shelf shows. */
+enum class FilmFilter {
+    ALL, UHD, THREE_D, WANTED;
+
+    fun accepts(film: Film) = when (this) {
+        ALL -> !film.wanted
+        UHD -> !film.wanted && Disc.UHD in film.discs
+        THREE_D -> !film.wanted && Disc.BLURAY_3D in film.discs
+        WANTED -> film.wanted
+    }
+}
+
+object Films {
+    /** "The Matrix" goes under M, and accents and capitals do not count. */
+    fun sortKey(title: String): String = plain(title).removePrefix("the ").removePrefix("a ").removePrefix("an ")
+
+    /** Only letters and numbers, without accents, in lower case: "Spider-Man: Into…" and "spider man into" are the same. */
+    fun plain(text: String): String = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
+        .lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
+
+    /** Every word of [query] in the title, the edition or one of its films, or [query] is its barcode. */
+    fun matches(film: Film, query: String): Boolean {
+        val words = plain(query).split(' ').filter { it.isNotEmpty() }
+        if (words.isEmpty()) return true
+        if (film.code != null && BoxCode.digits(query).length >= 8 && BoxCode.same(film.code, query)) return true
+        val all = plain((listOf(film.title, film.edition.orEmpty()) + film.parts.map { it.title }).joinToString(" "))
+        return words.all { it in all }
+    }
+
+    fun shelf(films: List<Film>, filter: FilmFilter, query: String, order: FilmOrder): List<Film> {
+        val found = films.filter { filter.accepts(it) && matches(it, query) }
+        val byTitle = compareBy<Film> { sortKey(it.title) }.thenBy { it.year ?: 0 }
+        return found.sortedWith(when (order) {
+            FilmOrder.TITLE -> byTitle
+            FilmOrder.RATING -> compareByDescending<Film> { it.rating ?: 0 }.then(byTitle)
+            FilmOrder.YEAR -> compareByDescending<Film> { it.year ?: 0 }.then(byTitle)
+            FilmOrder.ADDED -> compareByDescending<Film> { it.added }.then(byTitle)
+        })
+    }
+
+    // --- JSON (the file on the phone and the section of the backup) ---
+
+    fun toJson(films: List<Film>): JSONObject = JSONObject().put("films", JSONArray(films.map(::toJson)))
+
+    /** What cannot be read is left out, never the whole list. */
+    fun fromJson(json: JSONObject): List<Film> = json.optJSONArray("films").objects().mapNotNull { runCatching { fromJsonFilm(it) }.getOrNull() }.distinctBy { it.id }
+
+    private fun toJson(f: Film) = JSONObject().put("id", f.id).put("title", f.title).putOpt("year", f.year).putOpt("minutes", f.minutes).putOpt("about", f.about)
+        .putOpt("poster", f.poster).putOpt("source", f.source).put("discs", JSONArray(f.discs.map { it.name })).putOpt("code", f.code).putOpt("edition", f.edition)
+        .putOpt("stars", f.stars).put("wanted", f.wanted).put("added", f.added)
+        .put("parts", JSONArray(f.parts.map { JSONObject().put("title", it.title).putOpt("year", it.year).putOpt("minutes", it.minutes).putOpt("poster", it.poster).putOpt("stars", it.stars) }))
+
+    private fun fromJsonFilm(j: JSONObject) = Film(
+        id = j.text("id") ?: UUID.randomUUID().toString(),
+        title = requireNotNull(j.text("title")),
+        year = j.number("year"), minutes = j.number("minutes"), about = j.text("about"), poster = j.text("poster"), source = j.text("source"),
+        discs = (0 until (j.optJSONArray("discs")?.length() ?: 0)).mapNotNull { i -> Disc.entries.firstOrNull { it.name == j.getJSONArray("discs").optString(i) } }.toSet(),
+        code = j.text("code"), edition = j.text("edition"), stars = j.number("stars")?.coerceIn(1, 10), wanted = j.optBoolean("wanted"), added = j.optLong("added"),
+        parts = j.optJSONArray("parts").objects().mapNotNull { p -> p.text("title")?.let { FilmPart(it, p.number("year"), p.number("minutes"), p.text("poster"), p.number("stars")?.coerceIn(1, 10)) } },
+    )
+}
+
+internal fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
+internal fun JSONObject.text(key: String): String? = if (isNull(key)) null else optString(key).trim().ifEmpty { null }
+internal fun JSONObject.number(key: String): Int? = if (isNull(key)) null else optInt(key).takeIf { it > 0 }
+
+/** The shelf, kept in one file of the app. */
+class FilmStore(context: Context) {
+    private val file = File(context.filesDir, "films.json")
+    private val _films = MutableStateFlow(read())
+    val films: StateFlow<List<Film>> = _films.asStateFlow()
+
+    fun film(id: String): Film? = _films.value.firstOrNull { it.id == id }
+
+    fun withCode(code: String): Film? = _films.value.firstOrNull { it.code != null && BoxCode.same(it.code, code) }
+
+    /** Changes a film, or adds it if it is new. */
+    @Synchronized
+    fun save(film: Film) {
+        val old = _films.value
+        write(if (old.any { it.id == film.id }) old.map { if (it.id == film.id) film else it } else old + film)
+    }
+
+    /** Changes the film as it is now (nothing if it was deleted meanwhile). */
+    @Synchronized
+    fun update(id: String, change: (Film) -> Film) {
+        film(id)?.let { save(change(it)) }
+    }
+
+    @Synchronized
+    fun delete(id: String) = write(_films.value.filterNot { it.id == id })
+
+    @Synchronized
+    fun restore(json: JSONObject): Int = Films.fromJson(json).also(::write).size
+
+    fun exportJson(): JSONObject = Films.toJson(_films.value)
+
+    private fun write(list: List<Film>) {
+        // Written apart and put in its place in one go: a phone that dies half way keeps the list it had.
+        val fresh = File(file.path + ".new")
+        FileOutputStream(fresh).use { it.write(Films.toJson(list).toString().toByteArray()); it.fd.sync() }
+        java.nio.file.Files.move(fresh.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        _films.value = list
+    }
+
+    private fun read(): List<Film> {
+        if (!file.exists()) return emptyList()
+        return runCatching { Films.fromJson(JSONObject(file.readText())) }.onFailure {
+            // Unreadable: it is set aside, so that the next film saved does not write over it.
+            AppLog.e("Films", "cannot read the shelf", it)
+            runCatching { file.copyTo(File(file.path + ".bad"), overwrite = true) }
+        }.getOrDefault(emptyList())
+    }
+}

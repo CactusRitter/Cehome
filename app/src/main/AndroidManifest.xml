@@ -26,6 +26,9 @@
         android:label="${appLabel}"
         android:supportsRtl="true"
         android:theme="@style/Theme.Cehome">
+        <!-- The scanner of barcodes (films) is a module of Google Play services. -->
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
