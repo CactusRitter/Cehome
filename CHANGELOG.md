@@ -1,6 +1,10 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- **Escanear reconoce la película:** busca el código en una base de datos de tiendas (UPCitemdb), entiende los títulos en alemán o español y propone cuál es, primero las de tu estantería; se guarda con un toque y sigues con «Escanear otra». Si es nueva, la añade con su carátula y sus discos.
+- Si nadie conoce el código, se hace una foto de la carátula o del lomo y Cehome lee el título.
+- Al escribir en Ajustes, la página ya no se sube por debajo de la hora ni se corta antes del teclado.
+- El botón para desconectar TMDB decía «Desconectar Spotify».
 
 ## 3.8.0 — 2026-12-23
 - **Películas** (menú ☰): la estantería de los discos que tienes y los que quieres comprar, con carátulas, nota en estrellas (de 1 a 10), el código de barras de cada caja y su edición. Busca por título, edición o código; filtra por 4K, 3D y «Quiero»; ordena por título, nota, año o últimas añadidas; y «Elige por mí» saca una cualquiera.

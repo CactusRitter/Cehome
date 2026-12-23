@@ -15,11 +15,13 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -84,6 +86,7 @@ import com.cehome.app.films.FilmFilter
 import com.cehome.app.films.FilmFinder
 import com.cehome.app.films.FilmOrder
 import com.cehome.app.films.Films
+import com.cehome.app.films.Found
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -107,14 +110,19 @@ fun FilmsScreen(app: CehomeApp, wide: Boolean, looks: AppSettings, onBack: () ->
     val stopSearch = { searching = false; query = "" }
     BackHandler { if (searching) stopSearch() else onBack() }
 
-    val add = { code: String? ->
-        sheet.value = { AddFilmSheet(app, wanted = filter == FilmFilter.WANTED, code = code, onDismiss = { sheet.value = null }, onConnections = { sheet.value = null; onConnections() }) { open = it } }
+    fun add(code: String? = null, found: Found? = null, discs: Set<Disc> = emptySet()) {
+        sheet.value = { AddFilmSheet(app, wanted = filter == FilmFilter.WANTED, code = code, onDismiss = { sheet.value = null }, onConnections = { sheet.value = null; onConnections() }, found, discs) { open = it } }
     }
-    val scan: () -> Unit = {
+    fun scan() {
         scope.launch {
             when (val seen = scanBox(context)) {
                 is Scan.Code -> app.films.withCode(seen.code)?.let { open = it.id } ?: run {
-                    sheet.value = { UnknownCodeDialog(app, seen.code, onDismiss = { sheet.value = null }, onAdd = { add(seen.code) }) { sheet.value = null; open = it } }
+                    // A sheet of its own for each code: scanning one box after another, nothing is left of the one before.
+                    sheet.value = {
+                        BoxSheet(app, seen.code, onDismiss = { sheet.value = null }, onOpen = { sheet.value = null; open = it }, onAgain = { sheet.value = null; scan() }, onConnections = { sheet.value = null; onConnections() }) { found, discs ->
+                            add(seen.code, found, discs)
+                        }
+                    }
                 }
                 Scan.Failed -> sheet.value = { ScanFailedDialog { sheet.value = null } }
                 Scan.Cancelled -> Unit
@@ -135,11 +143,11 @@ fun FilmsScreen(app: CehomeApp, wide: Boolean, looks: AppSettings, onBack: () ->
         ) {
             CeBackHeader(
                 onBack, stringResource(R.string.back), stringResource(R.string.tab_films), Modifier.padding(horizontal = 12.dp),
-                end = { GlassIconButton(Icons.Filled.Add, stringResource(R.string.film_add), { add(null) }) },
+                end = { GlassIconButton(Icons.Filled.Add, stringResource(R.string.film_add), { add() }) },
             )
             LazyVerticalGrid(
                 GridCells.Adaptive(if (wide) 132.dp else 104.dp), Modifier.weight(1f),
-                contentPadding = PaddingValues(12.dp, 8.dp, 12.dp, 16.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+                contentPadding = PaddingValues(12.dp, 8.dp, 12.dp, 16.dp + WindowInsets.navigationBars.union(WindowInsets.ime).asPaddingValues().calculateBottomPadding()),
                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 row("notice") { CoverNotice(app, films, onConnections) }
@@ -147,16 +155,16 @@ fun FilmsScreen(app: CehomeApp, wide: Boolean, looks: AppSettings, onBack: () ->
                     PickCard { open = shown.filter { it.id != open }.random().id }
                 }
                 if (searching) row("search") {
-                    GlassTextField(query, { query = it }, Modifier.focusRequester(rememberFocus()), placeholder = stringResource(R.string.film_search_shelf), singleLine = true, trailingIcon = { PlainIconButton(BarcodeIcon, stringResource(R.string.film_scan), scan) })
+                    GlassTextField(query, { query = it }, Modifier.focusRequester(rememberFocus()), placeholder = stringResource(R.string.film_search_shelf), singleLine = true, trailingIcon = { PlainIconButton(BarcodeIcon, stringResource(R.string.film_scan), ::scan) })
                 }
                 row("filters") {
-                    Filters(films, filter, { filter = it }, searching, { if (searching) stopSearch() else searching = true }, scan)
+                    Filters(films, filter, { filter = it }, searching, { if (searching) stopSearch() else searching = true }, ::scan)
                 }
                 if (shown.isEmpty()) row("empty") {
                     when {
-                        query.isNotBlank() -> EmptyState(Icons.Filled.Search, stringResource(R.string.film_none_found), "", primaryAction = stringResource(R.string.film_add) to { add(null) })
-                        filter == FilmFilter.WANTED -> EmptyState(FilmIcon, stringResource(R.string.films_wanted_empty), stringResource(R.string.films_wanted_empty_body), primaryAction = stringResource(R.string.film_add) to { add(null) })
-                        else -> EmptyState(FilmIcon, stringResource(R.string.films_empty), stringResource(R.string.films_empty_body), primaryAction = stringResource(R.string.film_add) to { add(null) })
+                        query.isNotBlank() -> EmptyState(Icons.Filled.Search, stringResource(R.string.film_none_found), "", primaryAction = stringResource(R.string.film_add) to { add() })
+                        filter == FilmFilter.WANTED -> EmptyState(FilmIcon, stringResource(R.string.films_wanted_empty), stringResource(R.string.films_wanted_empty_body), primaryAction = stringResource(R.string.film_add) to { add() })
+                        else -> EmptyState(FilmIcon, stringResource(R.string.films_empty), stringResource(R.string.films_empty_body), primaryAction = stringResource(R.string.film_add) to { add() })
                     }
                 } else row("order") { OrderRow(shown.size, order) { order = it } }
                 items(shown, key = { it.id }) { film -> CeItem { FilmTile(film) { open = film.id } } }

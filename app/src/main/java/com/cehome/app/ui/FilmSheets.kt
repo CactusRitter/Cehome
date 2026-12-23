@@ -10,14 +10,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,7 +38,6 @@ import com.ce.kit.ui.AccentButton
 import com.ce.kit.ui.CeReveal
 import com.ce.kit.ui.CeSwap
 import com.ce.kit.ui.GlassDialog
-import com.ce.kit.ui.GlassDialogRow
 import com.ce.kit.ui.GlassSheet
 import com.ce.kit.ui.GlassTextField
 import com.ce.kit.ui.PlainIconButton
@@ -65,6 +61,8 @@ import com.google.android.gms.common.moduleinstall.ModuleInstallRequest
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -91,9 +89,9 @@ suspend fun scanBox(context: Context): Scan = suspendCancellableCoroutine { wait
     }.onFailure { com.ce.kit.log.AppLog.e("Films", "scanner", it); waiting.resume(Scan.Failed) }
 }
 
-/** Asks Google Play services for the scanner beforehand: it is downloaded the first time, and until then it does not open. */
+/** Asks Google Play services beforehand for the scanner and the reader of covers: they are downloaded the first time, and until then they do not work. */
 fun prepareScanner(context: Context) {
-    runCatching { ModuleInstall.getClient(context).installModules(ModuleInstallRequest.newBuilder().addApi(GmsBarcodeScanning.getClient(context)).build()) }
+    runCatching { ModuleInstall.getClient(context).installModules(ModuleInstallRequest.newBuilder().addApi(GmsBarcodeScanning.getClient(context)).addApi(TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)).build()) }
 }
 
 @Composable
@@ -102,27 +100,12 @@ fun ScanFailedDialog(onDismiss: () -> Unit) = GlassDialog(
     confirmLabel = null, onConfirm = {}, onDismiss = onDismiss, dismissLabel = stringResource(R.string.done),
 )
 
-/** A barcode that no film has: it is a new one, or that of one already on the shelf. */
-@Composable
-fun UnknownCodeDialog(app: CehomeApp, code: String, onDismiss: () -> Unit, onAdd: () -> Unit, onGiven: (String) -> Unit) {
-    val sheet = LocalSheet.current
-    GlassDialog(
-        visible = true, title = stringResource(R.string.film_code_unknown), message = BoxCode.shown(code),
-        confirmLabel = null, onConfirm = {}, onDismiss = onDismiss,
-    ) {
-        Column {
-            GlassDialogRow(Icons.Filled.Add, stringResource(R.string.film_code_add), onAdd)
-            GlassDialogRow(FilmIcon, stringResource(R.string.film_code_give), { sheet.value = { GiveCodeSheet(app, code, onDismiss, onGiven) } })
-        }
-    }
-}
-
 /** The films without a barcode, to choose which one [code] belongs to. */
 @Composable
-private fun GiveCodeSheet(app: CehomeApp, code: String, onDismiss: () -> Unit, onGiven: (String) -> Unit) {
+fun GiveCodeSheet(app: CehomeApp, code: String, onDismiss: () -> Unit, onGiven: (String) -> Unit) {
     val films by app.films.films.collectAsState()
     var query by remember { mutableStateOf("") }
-    FilmSheet(stringResource(R.string.film_code_give), onDismiss) {
+    FilmSheet(stringResource(R.string.film_box_shelf), onDismiss) {
         GlassTextField(query, { query = it }, placeholder = stringResource(R.string.film_search_shelf), singleLine = true)
         val without = films.filter { it.code == null && !it.wanted && Films.matches(it, query) }.sortedBy { Films.sortKey(it.title) }
         if (without.isEmpty()) Note(stringResource(R.string.film_none_found))
@@ -133,8 +116,8 @@ private fun GiveCodeSheet(app: CehomeApp, code: String, onDismiss: () -> Unit, o
 }
 
 @Composable
-private fun FilmSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) = GlassSheet(onDismissed = onDismiss, paneTitle = title, expandable = true) {
-    Column(Modifier.padding(horizontal = 20.dp).verticalScroll(rememberScrollState()).imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+internal fun FilmSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) = GlassSheet(onDismissed = onDismiss, paneTitle = title, expandable = true) {
+    Column(Modifier.padding(horizontal = 20.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(title, style = MaterialTheme.typography.titleLarge)
         content()
         Spacer(Modifier.height(16.dp))
@@ -142,12 +125,12 @@ private fun FilmSheet(title: String, onDismiss: () -> Unit, content: @Composable
 }
 
 @Composable
-private fun Note(text: String, error: Boolean = false) =
+internal fun Note(text: String, error: Boolean = false) =
     Text(text, style = MaterialTheme.typography.bodySmall, color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
 
 /** One film of a list: small cover, title and a line below. */
 @Composable
-private fun FoundRow(title: String, poster: String?, below: String, mine: String? = null, onClick: () -> Unit) = Row(
+internal fun FoundRow(title: String, poster: String?, below: String, mine: String? = null, onClick: () -> Unit) = Row(
     Modifier.fillMaxWidth().springClickable(role = Role.Button, shape = tileShape(), onClick = onClick).padding(vertical = 4.dp),
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
 ) {
@@ -159,9 +142,11 @@ private fun FoundRow(title: String, poster: String?, below: String, mine: String
     }
 }
 
-/** Adding a film: looked for in TMDB (or written by hand) and then which discs, which edition and whether he has it. */
+/**
+ * Adding a film: [start] if its box already said which, looked for in TMDB, or written by hand; and then which discs, which edition and whether he has it.
+ */
 @Composable
-fun AddFilmSheet(app: CehomeApp, wanted: Boolean, code: String?, onDismiss: () -> Unit, onConnections: () -> Unit, onSaved: (String) -> Unit) {
+fun AddFilmSheet(app: CehomeApp, wanted: Boolean, code: String?, onDismiss: () -> Unit, onConnections: () -> Unit, start: Found? = null, discs: Set<Disc> = emptySet(), onSaved: (String) -> Unit) {
     val connected by app.tmdb.connected.collectAsState()
     var kind by remember { mutableStateOf(Kind.FILM) }
     var text by remember { mutableStateOf("") }
@@ -173,7 +158,7 @@ fun AddFilmSheet(app: CehomeApp, wanted: Boolean, code: String?, onDismiss: () -
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val controller = rememberGlassSheetController()
-    val blank = Film(title = "", discs = setOf(Disc.UHD, Disc.BLURAY), wanted = wanted, code = code)
+    val blank = Film(title = "", discs = discs.ifEmpty { setOf(Disc.UHD, Disc.BLURAY) }, wanted = wanted, code = code)
 
     fun open(found: Found) {
         if (busy) return
@@ -194,10 +179,13 @@ fun AddFilmSheet(app: CehomeApp, wanted: Boolean, code: String?, onDismiss: () -
         }
     }
 
+    // From a barcode the film is already known.
+    LaunchedEffect(start) { if (start != null) open(start) }
+
     val title = stringResource(R.string.film_add)
     GlassSheet(onDismissed = onDismiss, controller = controller, paneTitle = title, expandable = true) {
         CeSwap(draft != null) { filling ->
-            Column(Modifier.padding(horizontal = 20.dp).verticalScroll(rememberScrollState()).imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.padding(horizontal = 20.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(title, style = MaterialTheme.typography.titleLarge)
                 val film = draft
                 if (filling && film != null) {
@@ -280,7 +268,7 @@ fun EditFilmSheet(app: CehomeApp, id: String, onDismiss: () -> Unit) {
     val controller = rememberGlassSheetController()
     val title = stringResource(R.string.film_edit)
     GlassSheet(onDismissed = onDismiss, controller = controller, paneTitle = title, expandable = true) {
-        Column(Modifier.padding(horizontal = 20.dp).verticalScroll(rememberScrollState()).imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(horizontal = 20.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(title, style = MaterialTheme.typography.titleLarge)
             FilmForm(film, before.parts) { film = it }
             Row(Modifier.fillMaxWidth()) {

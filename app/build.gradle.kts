@@ -94,6 +94,8 @@ dependencies {
     implementation(libs.okhttp.sse)
     // The barcode of a film's box: Google Play services' own scanner, so Cehome needs no camera permission.
     implementation(libs.play.services.code.scanner)
+    // The words on a cover, when nobody knows its barcode (read on the phone itself).
+    implementation(libs.mlkit.text.recognition)
     implementation(libs.play.services.home)
     implementation(libs.play.services.home.types)
     // The Home SDK is built against coroutines 1.11: older ones crash it (NoSuchMethodError Mutex.unlock).

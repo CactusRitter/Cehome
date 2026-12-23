@@ -223,7 +223,7 @@ private fun TmdbCard(app: com.cehome.app.CehomeApp) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (connected) SoftButton(stringResource(R.string.spotify_disconnect), { app.tmdb.forget() })
+        if (connected) SoftButton(stringResource(R.string.tmdb_disconnect), { app.tmdb.forget() })
         else {
             com.ce.kit.ui.GlassTextField(
                 key, { key = it; problem = null }, label = stringResource(R.string.tmdb_key), singleLine = true, isError = problem != null,
