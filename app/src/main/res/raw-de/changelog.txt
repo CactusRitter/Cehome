@@ -1,3 +1,8 @@
+## 3.7.0
+- Zuhause verlassen: Wenn Google Home langsam antwortet, fragt Cehome noch einmal nach, bevor es aufgibt. Manchmal blieben die Lampen an, bis du auf die Benachrichtigung getippt hast.
+- In allen Designs außer Glas haben die Karten jetzt gleich runde Ecken, und im Design „Brutalist“ ist unten rechts keine dünne weiße Linie mehr zu sehen.
+- Ein langer Name klebt nicht mehr am Schalter seiner Karte.
+
 ## 3.6.0
 - Räume: Die Seite eines Raums zeigt jetzt seine Lampen, jede mit eigenem Schalter. Tippe auf einen Namen, um die Lampe zu öffnen; mit Zurück bist du wieder im Raum.
 - Routinen bearbeiten: Die Kopfzeile bleibt beim Scrollen stehen, die sieben Tage passen in eine Zeile, und „Wiederholen“ ersetzt „Nicht wiederholen für“. Der Hinweis zu deinem Zuhause führt jetzt an die richtige Stelle: Einstellungen → Zuhause.

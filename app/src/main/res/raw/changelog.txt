@@ -1,3 +1,8 @@
+## 3.7.0
+- Leaving home: if Google Home is slow to answer, Cehome asks again before giving up. Sometimes the lights stayed on until you tapped the notification.
+- In looks other than Glass, all cards now have the same rounded corners, and Brutalist no longer shows a thin white line in the bottom right corner.
+- A long name no longer touches the switch on its card.
+
 ## 3.6.0
 - Rooms: a room's screen now lists its lights, each with its own switch. Tap a name to open that light; Back returns to the room.
 - Routine editor: the header stays in place when you scroll, the seven days fit on one line and “Repeat” replaces “Do not repeat for”. The note about your home now points to the right place: Settings → Home.
