@@ -1,3 +1,10 @@
+## 3.6.0
+- Räume: Die Seite eines Raums zeigt jetzt seine Lampen, jede mit eigenem Schalter. Tippe auf einen Namen, um die Lampe zu öffnen; mit Zurück bist du wieder im Raum.
+- Routinen bearbeiten: Die Kopfzeile bleibt beim Scrollen stehen, die sieben Tage passen in eine Zeile, und „Wiederholen“ ersetzt „Nicht wiederholen für“. Der Hinweis zu deinem Zuhause führt jetzt an die richtige Stelle: Einstellungen → Zuhause.
+- Surround Hub: Zu Hause steht er immer unter Geräte, auch wenn Google Home nicht antwortet, und ein Tipp auf „Hub an“ unter Start öffnet ihn. Seine erweiterten Einstellungen sind besser lesbar.
+- Lautsprecher haben jetzt denselben Schalter wie die Lampen, und was aus ist, zeigt keinen Balken mehr.
+- Widgets: neues Aussehen, gleich in allen Ce-Apps. Bei „Musik“ haben Leiser und Lauter nicht mehr dasselbe Symbol, und kleine Widgets lassen weg, was nicht passt, statt es abzuschneiden.
+
 ## 3.5.1
 - Eine neue Hue Bridge lässt sich wieder koppeln. Das ging seit 3.3.3 nicht; bereits gekoppelte Bridges funktionierten weiter.
 - „Alle Lichter ausschalten“: Wenn eine Lampe nicht reagiert, bleiben die Lampen in den anderen Räumen nicht mehr an. Das Widget sagt dir, wenn dein Zuhause nicht erreichbar ist.

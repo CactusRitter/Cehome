@@ -1,3 +1,10 @@
+## 3.6.0
+- Rooms: a room's screen now lists its lights, each with its own switch. Tap a name to open that light; Back returns to the room.
+- Routine editor: the header stays in place when you scroll, the seven days fit on one line and “Repeat” replaces “Do not repeat for”. The note about your home now points to the right place: Settings → Home.
+- Surround Hub: at home it is always in Devices, even if Google Home doesn't answer, and tapping “Hub on” in Home opens it. Its advanced settings are easier to read.
+- Speakers now use the same switch as the lights, and what is off no longer shows a bar.
+- Widgets: a new look, the same in every Ce app. In Music, volume down and up are no longer the same icon, and small widgets drop what doesn't fit instead of cutting it off.
+
 ## 3.5.1
 - Pairing a new Hue bridge works again. It had been broken since 3.3.3; bridges you had already paired kept working.
 - “Turn off all lights”: if one light fails, the lights in the other rooms no longer stay on. The widget now tells you when it can't reach your home.

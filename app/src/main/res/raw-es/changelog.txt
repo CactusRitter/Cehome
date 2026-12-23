@@ -1,3 +1,10 @@
+## 3.6.0
+- Salas: la pantalla de una sala enseña ahora sus luces, cada una con su interruptor. Toca un nombre para abrir esa luz; al volver, sigues en la sala.
+- Editor de rutinas: la cabecera se queda en su sitio al bajar, los siete días caben en una línea y «Repetir» sustituye a «No repetir durante». El aviso sobre tu casa ya manda al sitio correcto: Ajustes → Casa.
+- Surround Hub: en casa está siempre en Dispositivos, aunque Google Home no conteste, y tocar «Hub activado» en Inicio lo abre. Sus ajustes avanzados se leen mejor.
+- Los altavoces usan el mismo interruptor que las luces, y lo que está apagado ya no enseña barra.
+- Widgets: nuevo aspecto, igual en todas las apps Ce. En el de Música, bajar y subir el volumen ya no llevan el mismo dibujo, y los pequeños quitan lo que no cabe en vez de cortarlo.
+
 ## 3.5.1
 - Emparejar un puente Hue nuevo vuelve a funcionar. Fallaba desde la 3.3.3; los que ya tenías emparejados seguían bien.
 - «Apagar todas las luces»: si falla una luz, las de las demás salas ya no se quedan encendidas. El widget avisa cuando no hay conexión con tu casa.
