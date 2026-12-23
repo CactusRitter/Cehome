@@ -155,6 +155,16 @@ class EngineTest {
         assertEquals(1, notices().size)
     }
 
+    @Test fun aHouseThatIsSlowToAnswerIsAskedAgain() {
+        app.onWifi(false)
+        app.googleHome.rooms = listOf(Room("g1", "Salón", listOf(googleLight("a", "Techo")), source = Source.GOOGLE))
+        app.googleHome.slowReadings = 2
+        routine(Step.AllOff)
+        assertTrue(run())
+        assertTrue(app.googleHome.orders.isNotEmpty())
+        assertEquals(0, notices().size)
+    }
+
     // --- Starting by itself, or not ---
 
     @Test fun oneThatIsOffRestingOrLateDoesNotStart() {

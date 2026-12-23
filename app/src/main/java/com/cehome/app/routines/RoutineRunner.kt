@@ -176,6 +176,14 @@ object RoutineRunner {
                 // Inside another routine, short waits are always waited for here: the other one goes on after them.
                 if (depth == 0) patience -= step.seconds
             }
+            // Leaving home wakes Cehome up, and the first answer of Google Home may then take longer than it is given
+            // (César's log, 2026-12-21 and 23: the lights stayed on until he tapped the notice). Ask again before giving up.
+            var asked = 0
+            while (step.needsHouse && house.lightsFrom == null && asked++ < REREADS) {
+                AppLog.i(TAG, "$id: the house does not answer, asking again")
+                delay(rereadPause)
+                house = app.home.loadNow()
+            }
             val done = runCatching { perform(context, routine, index, step, house, depth) }.onFailure {
                 // Stopped from outside (Android, or the same routine started again): that is not a step that failed.
                 currentCoroutineContext().ensureActive()
@@ -190,6 +198,12 @@ object RoutineRunner {
         finish(context, routine, true, null)
         return null
     }
+
+    private val Step.needsHouse get() = this is Step.Lights || this is Step.Scene || this is Step.Plug || this == Step.AllOff
+
+    /** How many more times the house is read before a step that needs it fails, and the pause before each (shorter in the tests). */
+    private const val REREADS = 2
+    internal var rereadPause = 5_000L
 
     private fun finish(context: Context, routine: Routine, ok: Boolean, failed: String?) {
         val app = context.applicationContext as CehomeApp

@@ -2,6 +2,7 @@
 
 ## Sin publicar
 
+- **Salir de casa:** si Google Home tarda en contestar, Cehome le vuelve a preguntar antes de dar la rutina por fallida. A veces no apagaba las luces hasta que tocabas el aviso.
 - Un nombre largo ya no queda pegado al interruptor de su tarjeta.
 - En los diseños que no son Cristal, todas las tarjetas tienen las esquinas igual de redondas; unas las reducían dos veces.
 - Brutalista: ya no sale un hilo blanco en la esquina de abajo a la derecha de tarjetas y botones.

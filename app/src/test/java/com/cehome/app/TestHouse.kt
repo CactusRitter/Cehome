@@ -38,7 +38,7 @@ class TestApp : CehomeApp() {
     }
 }
 
-fun testApp(): TestApp = ApplicationProvider.getApplicationContext()
+fun testApp(): TestApp = ApplicationProvider.getApplicationContext<TestApp>().also { com.cehome.app.routines.RoutineRunner.rereadPause = 10 }
 
 /** A Google Home that notes its orders ("on l1", "level l1 0.5"…) and fails those of [broken]. */
 class FakeGoogle : GoogleHouse {
@@ -46,12 +46,15 @@ class FakeGoogle : GoogleHouse {
     var speakers = emptyList<Media>()
     val broken = mutableSetOf<String>()
     var unreachable = false
+
+    /** So many readings fail before it answers, as when Cehome has just woken up. */
+    var slowReadings = 0
     val orders = CopyOnWriteArrayList<String>()
 
     override fun attach(activity: ComponentActivity) = Unit
     override val permission = MutableStateFlow(PermissionsState.GRANTED)
     override suspend fun requestAccess() = true
-    override suspend fun load(): Pair<List<Room>, List<Media>> { check(!unreachable) { "no network" }; return rooms to speakers }
+    override suspend fun load(): Pair<List<Room>, List<Media>> { check(!unreachable && slowReadings-- <= 0) { "no network" }; return rooms to speakers }
     override suspend fun media() = load().second
     private fun order(id: String, text: String) { check(!unreachable && id !in broken) { "$id does not answer" }; orders += text }
     override suspend fun setOn(id: String, on: Boolean) = order(id, (if (on) "on " else "off ") + id)
