@@ -239,6 +239,7 @@ fun FavoriteTile(d: Device, model: StartModel, selected: Boolean = false, showRo
             Text(d.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (d.canSwitch && d.enabled) {
                 val onToggle = rememberPlugConfirm(d) { model.toggle(d.key) }
+                Spacer(Modifier.width(8.dp))
                 GlassSwitch(d.on, { onToggle() })
             }
         }

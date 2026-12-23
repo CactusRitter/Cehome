@@ -157,7 +157,10 @@ private fun LightTile(light: Light, room: Room, model: StartModel, selected: Boo
     TintTile(Modifier.height(112.dp), if (lit && !light.plug) lightTint(light) else null, onClick, PaddingValues(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 12.dp), selected) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(light.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (light.reachable) GlassSwitch(light.on, { toggle() })
+            if (light.reachable) {
+                Spacer(Modifier.width(8.dp))
+                GlassSwitch(light.on, { toggle() })
+            }
         }
         Text(second, style = MaterialTheme.typography.bodySmall, color = if (!light.reachable) colors.error else colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.weight(1f))

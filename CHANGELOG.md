@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Un nombre largo ya no queda pegado al interruptor de su tarjeta.
+- En los diseños que no son Cristal, todas las tarjetas tienen las esquinas igual de redondas; unas las reducían dos veces.
 - Brutalista: ya no sale un hilo blanco en la esquina de abajo a la derecha de tarjetas y botones.
 
 ## 3.6.0 — 2026-12-23
