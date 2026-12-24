@@ -1,3 +1,8 @@
+## 3.11.0
+- Die Seite eines Films zeigt jetzt Regie, Besetzung und Genre, und du kannst im Regal danach suchen. Die Filme, die du schon hast, werden beim Öffnen von „Filme“ von selbst ergänzt.
+- Beim Scannen kennt Cehome jetzt auch britische Hüllen. Ein Barcode, den niemand kennt, wird noch einmal gescannt, falls er falsch gelesen wurde.
+- Was unter die Kopfzeile scrollt, verschwindet jetzt sanfter.
+
 ## 3.10.0
 - Beim Scannen kennt Cehome jetzt viel mehr Hüllen, auch Trilogien, mit genauer Edition und Discs, und fügt den Film mit einem Tippen hinzu.
 - Wird ein Barcode ohne seine erste Ziffer gelesen, bittet dich Cehome, noch einmal zu scannen, und Filme, die nichts damit zu tun haben, erscheinen nicht mehr.

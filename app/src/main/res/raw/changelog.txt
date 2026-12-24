@@ -1,3 +1,8 @@
+## 3.11.0
+- A film's page now shows its director, cast and genre, and you can search the shelf by any of them. The films you already have fill in by themselves when you open Films.
+- Scanning also knows British boxes. A barcode nobody knows is scanned once more, in case it was badly read.
+- What scrolls under the header fades out more softly.
+
 ## 3.10.0
 - Scanning knows many more boxes, box sets too, with their exact edition and discs, and adds the film with one tap.
 - If a barcode was read without its first digit, Cehome asks you to scan it again, and films that have nothing to do with the box no longer show up.
