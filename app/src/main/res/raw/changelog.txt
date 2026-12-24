@@ -1,3 +1,7 @@
+## 3.12.1
+- When you leave home and Google Home does not answer, Cehome tries again several times during the next hour, while you are still away. Before, the lights stayed on until you tapped the notice.
+- New in Settings → Home: let Cehome work without Android's battery limit, which can leave it without internet while the phone sleeps. Worth allowing if you use routines for leaving home.
+
 ## 3.12.0
 - Films can now also be shown as a list, with the full title, year, director, discs and rating. The button is next to the sort button, as in Music.
 - New Blu-ray filter (films that do not come in 4K). “Scan” is now in the “+” menu.

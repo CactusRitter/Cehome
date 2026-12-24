@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 3.12.1 — 2026-12-24
 - **Al salir de casa, si Google Home no contesta, lo vuelve a intentar** a los 2, 5, 10, 20 y 30 minutos, mientras sigas fuera; el aviso «no se pudo» desaparece solo cuando lo consigue.
 - Ajustes → Casa: permiso para funcionar sin el límite de batería de Android, que puede dejar a Cehome sin internet con el móvil dormido.
 

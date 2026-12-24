@@ -1,3 +1,7 @@
+## 3.12.1
+- Al salir de casa, si Google Home no contesta, Cehome lo vuelve a intentar varias veces durante la hora siguiente, mientras sigas fuera. Antes las luces se quedaban encendidas hasta que tocabas el aviso.
+- Nuevo en Ajustes → Casa: dejar que Cehome funcione sin el límite de batería de Android, que puede dejarla sin internet mientras el móvil duerme. Conviene permitirlo si usas rutinas al salir.
+
 ## 3.12.0
 - Las películas se pueden ver también como lista, con el título entero, el año, la dirección, los discos y la nota. El botón está junto al del orden, como en Música.
 - Filtro nuevo Blu-ray (las que no vienen en 4K). «Escanear» está ahora en el menú del «+».
