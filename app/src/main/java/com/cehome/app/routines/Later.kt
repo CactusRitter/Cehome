@@ -5,7 +5,8 @@ import org.json.JSONObject
 
 /**
  * Something to do at [at]: go on with routine [id] after a long wait ("resume", from step [value]), turn off the lights
- * of its step [value] ("off"), or look again whether the phone left home ("leave-check", its try number [value]).
+ * of its step [value] ("off"), look again whether the phone left home ("leave-check", its try number [value]), or try once more a departure whose house
+ * did not answer ("again", with [value] from RoutineRunner.again).
  */
 data class Later(val mode: String, val id: String, val value: Int, val at: Long) {
     /** One of each: a new one takes the place of the old one. */

@@ -165,6 +165,38 @@ class EngineTest {
         assertEquals(0, notices().size)
     }
 
+    @Test fun aDepartureTheHouseDidNotHearIsTriedAgainWhileAway() {
+        app.onWifi(false); store.presence = false
+        app.googleHome.rooms = listOf(Room("g1", "Salón", listOf(googleLight("a", "Techo")), source = Source.GOOGLE))
+        app.googleHome.unreachable = true
+        routine(Step.AllOff)
+        assertFalse(run(cause = Cause.LEAVE))
+        val first = store.laters.find("again:r")!!
+        assertEquals(RoutineRunner.again(0, 1), first.value)
+        assertFalse(run(mode = "again", from = first.value))
+        assertEquals("a second try, and still one notice", RoutineRunner.again(0, 2), store.laters.find("again:r")!!.value)
+        assertEquals(1, notices().size)
+        app.googleHome.unreachable = false
+        assertTrue(run(mode = "again", from = RoutineRunner.again(0, 2)))
+        assertEquals(listOf("off a"), app.googleHome.orders.toList())
+        assertEquals(null, store.laters.find("again:r")); assertEquals(0, notices().size)
+    }
+
+    @Test fun backHomeNothingIsTriedAgain() {
+        app.onWifi(false); store.presence = true
+        app.googleHome.rooms = listOf(Room("g1", "Salón", listOf(googleLight("a", "Techo")), source = Source.GOOGLE))
+        routine(Step.AllOff)
+        assertTrue(run(mode = "again", from = RoutineRunner.again(0, 1)))
+        assertTrue(app.googleHome.orders.isEmpty())
+    }
+
+    @Test fun theTriesOfADepartureEnd() {
+        app.onWifi(false); store.presence = false; app.googleHome.unreachable = true
+        routine(Step.AllOff)
+        assertFalse(run(mode = "again", from = RoutineRunner.again(0, 5)))
+        assertEquals(null, store.laters.find("again:r"))
+    }
+
     // --- Starting by itself, or not ---
 
     @Test fun oneThatIsOffRestingOrLateDoesNotStart() {

@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- **Al salir de casa, si Google Home no contesta, lo vuelve a intentar** a los 2, 5, 10, 20 y 30 minutos, mientras sigas fuera; el aviso «no se pudo» desaparece solo cuando lo consigue.
+- Ajustes → Casa: permiso para funcionar sin el límite de batería de Android, que puede dejar a Cehome sin internet con el móvil dormido.
 
 ## 3.12.0 — 2026-12-24
 - Películas también **como lista**, con el título entero, el año, la dirección, los discos y la nota: el botón está junto al orden, como en Música.

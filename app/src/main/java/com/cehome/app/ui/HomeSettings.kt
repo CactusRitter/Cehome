@@ -62,6 +62,9 @@ fun HomePage(app: CehomeApp) {
     var proposal by remember { mutableStateOf<HomePlace?>(null) }
     var allowedBackground by remember { mutableStateOf(RoutineRunner.locationAllowed(context, background = true)) }
 
+    var free by remember { mutableStateOf(RoutineRunner.freeOfBattery(context)) }
+    val battery = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { free = RoutineRunner.freeOfBattery(context) }
+
     fun changed() = app.appScope.launch { RoutineRunner.sync(context) }
 
     suspend fun addressOf(lat: Double, lng: Double): String = withContext(Dispatchers.IO) {
@@ -142,6 +145,17 @@ fun HomePage(app: CehomeApp) {
         SettingsCard {
             Text(stringResource(R.string.location_background_body), style = hint, color = MaterialTheme.colorScheme.error)
             AccentButton(stringResource(R.string.location_background_allow), { background.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION) })
+        }
+    }
+    if (place != null && !free && app.routines.routines.collectAsState().value.any(RoutineRunner::needsPlace)) {
+        SettingsCard {
+            Text(stringResource(R.string.battery_title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.battery_body), style = hint, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            AccentButton(stringResource(R.string.battery_allow), {
+                @SuppressLint("BatteryLife") // Cehome is not in Play, and its routines are what this exists for.
+                val ask = android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:" + context.packageName))
+                runCatching { battery.launch(ask) }
+            })
         }
     }
     val pending = proposal

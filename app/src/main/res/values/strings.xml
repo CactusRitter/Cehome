@@ -97,6 +97,9 @@
     <string name="settings_home_body">Your address, for arriving and leaving</string>
     <string name="location_background_body">To run the routines while Cehome is closed, Android must let it know your location \"all the time\".</string>
     <string name="location_background_allow">Allow all the time</string>
+    <string name="battery_title">Leaving home with the phone asleep</string>
+    <string name="battery_body">To save battery, Android may leave Cehome without internet while the phone sleeps, and then the lights stay on when you leave. Allow it to work without that limit.</string>
+    <string name="battery_allow">Allow</string>
     <string name="routine_arrive">Arriving home</string>
     <string name="routine_leave">Leaving home</string>
     <string name="routine_run_now">Try it now</string>

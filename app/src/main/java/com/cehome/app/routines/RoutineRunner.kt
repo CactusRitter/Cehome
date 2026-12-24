@@ -77,6 +77,16 @@ object RoutineRunner {
     private const val LATE_START = 30
     private const val LATE_REST = 120
 
+    /**
+     * Leaving home with a house that does not answer (the phone asleep for hours, no network for Cehome yet: César's log, 21, 23
+     * and 24 Dec), it is tried again after these minutes, each counted from the one before, while the phone is still away.
+     */
+    private val AGAIN = listOf(2, 5, 10, 20, 30)
+    internal const val AGAIN_MODE = "again"
+
+    /** A step and the number of the try, in the one value a [Later] has. */
+    internal fun again(step: Int, attempt: Int) = attempt * 1000 + step
+
     /** How many times Android may stop one run before it is given up. */
     private const val MAX_ATTEMPTS = 5
 
@@ -88,10 +98,16 @@ object RoutineRunner {
     suspend fun work(context: Context, id: String, mode: String, from: Int, due: Long, cause: Cause, work: String, attempt: Int): Boolean {
         val store = (context.applicationContext as CehomeApp).routines
         val routine = store.routine(id) ?: return true
+        if (mode == AGAIN_MODE && (!routine.enabled || presence(context.applicationContext as CehomeApp) == true)) {
+            AppLog.i(TAG, "$id: no longer away, nothing to try again")
+            clearFailed(context, routine)
+            return true
+        }
+        val tries = if (mode == AGAIN_MODE) from / 1000 else 0
         val name = workName(mode, id)
         // Stopped before its end, a work is started again from the beginning: the routine goes on from the step it had reached.
         val reached = reached(store.progress(name), work)
-        val first = reached ?: from
+        val first = reached ?: if (mode == AGAIN_MODE) from % 1000 else from
         if (mode == "start" && reached == null) {
             if (!mayStart(context, routine, cause, due)) return true
         } else if (attempt >= MAX_ATTEMPTS || late(due, System.currentTimeMillis(), LATE_REST)) {
@@ -103,6 +119,16 @@ object RoutineRunner {
         }
         val failed = runSteps(context, id, first) { store.setProgress(name, "$work:$it") }
         store.setProgress(name, null)
+        if (failed == null) {
+            // Done, by itself or by hand: neither a new try nor the notice that it had failed.
+            store.laters.find("$AGAIN_MODE:$id")?.let { forget(context, it) }
+            if (mode != "start") clearFailed(context, routine)
+        } else if ((mode == AGAIN_MODE || cause == Cause.LEAVE) && tries < AGAIN.size && (context.applicationContext as CehomeApp).home.state.value.lightsFrom == null) {
+            AppLog.i(TAG, "$id: trying again in ${AGAIN[tries]} min")
+            doLater(context, Later(AGAIN_MODE, id, again(failed, tries + 1), System.currentTimeMillis() + AGAIN[tries] * 60_000L))
+        }
+        // The notice of the first failure is still there while it is tried again.
+        if (mode == AGAIN_MODE) return failed == null
         // By hand and on screen, the button already says it.
         if (failed != null && !(mode == "hand" && MainActivity.onScreen)) notifyFailed(context, routine, failed)
         return failed == null
@@ -311,7 +337,7 @@ object RoutineRunner {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         NotificationManagerCompat.from(context).notify(
-            base * 1000 + (routine.id.hashCode() and 0x3ff),
+            noticeId(base, routine),
             NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(routine.name)
@@ -325,6 +351,14 @@ object RoutineRunner {
 
     /** "Could not finish: tap to do it": opens Cehome, which goes on from step [from] on screen (Google Home takes orders from the front). */
     private fun notifyFailed(context: Context, routine: Routine, from: Int) = post(context, routine, 100, context.getString(R.string.routine_failed_tap), retryFrom = from)
+
+    /** The notice that it could not finish is no longer true. */
+    private fun clearFailed(context: Context, routine: Routine) = NotificationManagerCompat.from(context).cancel(noticeId(100, routine))
+
+    private fun noticeId(base: Int, routine: Routine) = base * 1000 + (routine.id.hashCode() and 0x3ff)
+
+    /** Whether Android lets Cehome use the network with the phone asleep; without it, leaving home may find the house deaf. */
+    fun freeOfBattery(context: Context): Boolean = context.getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
 
     // --- Starting by itself ---
 

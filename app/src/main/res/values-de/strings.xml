@@ -96,6 +96,9 @@
     <string name="settings_home_body">Deine Adresse, fürs Ankommen und Gehen</string>
     <string name="location_background_body">Damit die Routinen auch bei geschlossenem Cehome laufen, muss Android ihm deinen Standort „immer“ erlauben.</string>
     <string name="location_background_allow">Immer erlauben</string>
+    <string name="battery_title">Aus dem Haus gehen, während das Handy schläft</string>
+    <string name="battery_body">Um Akku zu sparen, kann Android Cehome das Internet nehmen, während das Handy schläft. Dann bleiben die Lichter an, wenn du gehst. Lass Cehome ohne diese Grenze arbeiten.</string>
+    <string name="battery_allow">Erlauben</string>
     <string name="routine_arrive">Wenn ich nach Hause komme</string>
     <string name="routine_leave">Wenn ich das Haus verlasse</string>
     <string name="routine_run_now">Jetzt ausprobieren</string>

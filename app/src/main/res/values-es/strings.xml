@@ -97,6 +97,9 @@
     <string name="settings_home_body">Tu dirección, para llegar y salir</string>
     <string name="location_background_body">Para hacer las rutinas con Cehome cerrada, Android tiene que dejarle saber tu ubicación «todo el tiempo».</string>
     <string name="location_background_allow">Permitir todo el tiempo</string>
+    <string name="battery_title">Salir de casa con el móvil dormido</string>
+    <string name="battery_body">Para ahorrar batería, Android puede dejar a Cehome sin internet mientras el móvil duerme, y entonces las luces se quedan encendidas al salir. Déjala funcionar sin ese límite.</string>
+    <string name="battery_allow">Permitir</string>
     <string name="routine_arrive">Al llegar a casa</string>
     <string name="routine_leave">Al salir de casa</string>
     <string name="routine_run_now">Probar ahora</string>
