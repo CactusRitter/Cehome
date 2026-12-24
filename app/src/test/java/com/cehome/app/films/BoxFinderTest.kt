@@ -173,6 +173,29 @@ class BoxFinderTest {
         }
     }
 
+    /** What iMusic calls César's British boxes (2026-12-24). */
+    @Test fun theBritishBoxes() {
+        assertEquals(BoxName("Demon Slayer - Kimetsu no Yaiba - The Movie - Mugen Train", discs = setOf(Disc.BLURAY)), WorldShop.parse("Anime · Demon Slayer - Kimetsu no Yaiba - The Movie - Mugen Train (Blu-ray) (2022)"))
+        assertEquals(BoxName("Jurassic Park Trilogy", discs = setOf(Disc.UHD), edition = "Steelbook Edition"), WorldShop.parse("Jurassic Park Trilogy (4K Ultra HD) [Steelbook Edition] (2025)"))
+        assertEquals(setOf(Disc.UHD, Disc.BLURAY), WorldShop.parse("Interstellar (4K-UHD+Blu-ray) (Blu-ray) (2018)")!!.discs)
+        assertEquals(1, WorldShop.read("<html><title>Her &amp; Him (Blu-ray) (2014)</title>").size)
+
+        movies["Demon Slayer - Kimetsu no Yaiba - The Movie - Mugen Train"] = listOf(Triple(635302, "Demon Slayer -Kimetsu no Yaiba- The Movie: Mugen Train", 2020))
+        series["Demon Slayer: Kimetsu no Yaiba"] = listOf(Triple(85937, "Demon Slayer: Kimetsu no Yaiba", 2019)); series["Demon Slayer Yaiba"] = series.getValue("Demon Slayer: Kimetsu no Yaiba")
+        shelf = emptyList()
+        fun ask(title: String) = box(WorldShop.parse(title)!!)
+        assertEquals("movie/635302", ask("Anime · Demon Slayer - Kimetsu no Yaiba - The Movie - Mugen Train (Blu-ray) (2022)").first())
+        ask("Demon Slayer: Kimetsu No Yaiba · Demon Slayer: Kimetsu No Yaiba: Entertainment District Arc (Blu-ray) (2024)").let { assertEquals("tv/85937/3", it.first()); assertEquals("Demon Slayer: Kimetsu no Yaiba: Entertainment District Arc", it.options.first().title) }
+        ask("Demon Slayer Yaiba Part 1 · Demon Slayer - Kimetsu No Yaiba Part 1 (Blu-ray) (2021)").let { assertEquals("tv/85937", it.first()); assertEquals("Part 1", it.box!!.edition) }
+        ask("Anime · Demon Slayer Yaiba Part 2 (Blu-ray) (2021)").let { assertEquals("tv/85937", it.first()); assertEquals("Part 2", it.box!!.edition) }
+    }
+
+    @Test fun nearlyTheSameIsNotTheSame() {
+        listOf("Kirk Douglas" to "Douglas Rain frank Miller 2001 Odyssee Weltraum", "The Arrival" to "Arrival", "Below Her Mouth" to "Her", "Blade Runner 2049" to "Blade Runner", "Dune: Part Two" to "Dune", "Jurassic World Rebirth" to "Jurassic World", "Matrix Reloaded" to "Matrix")
+            .forEach { (title, name) -> assertNull(title, BoxTitle.fits(title, name)) }
+        assertTrue(BoxTitle.fits("Back to the Future", "Back to the Future")!! > BoxTitle.fits("Back to the Future Part II", "Back to the Future")!!)
+    }
+
     @Test fun theLibrariesSayTheOriginalTitleToo() {
         val xml = """<record><datafield tag="024" ind1="3"><subfield code="a">5051890327901</subfield></datafield><datafield tag="130" ind1="0"><subfield code="a">A clockwork orange</subfield></datafield>
             <datafield tag="245" ind1="1"><subfield code="a">Stanley Kubricks Uhrwerk Orange</subfield><subfield code="c">starring</subfield></datafield><datafield tag="246" ind1="1"><subfield code="a">Uhrwerk Orange</subfield></datafield>

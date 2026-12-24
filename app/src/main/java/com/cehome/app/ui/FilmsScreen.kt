@@ -114,17 +114,20 @@ fun FilmsScreen(app: CehomeApp, wide: Boolean, looks: AppSettings, onBack: () ->
     fun add(code: String? = null, box: BoxName? = null) {
         sheet.value = { AddFilmSheet(app, wanted = filter == FilmFilter.WANTED, code = code, onDismiss = { sheet.value = null }, onConnections = { sheet.value = null; onConnections() }, box) { open = it } }
     }
-    fun scan() {
+    // [before]: the code read a moment ago, that nobody knew.
+    fun scan(before: String? = null) {
+        fun ask(code: String) {
+            // A sheet of its own for each code: scanning one box after another, nothing is left of the one before.
+            sheet.value = {
+                BoxSheet(app, code, before, onDismiss = { sheet.value = null }, onOpen = { sheet.value = null; open = it }, onAgain = { sheet.value = null; scan(it) }, onConnections = { sheet.value = null; onConnections() }) { box -> add(code, box) }
+            }
+        }
         scope.launch {
             when (val seen = scanBox(context)) {
-                is Scan.Code -> app.films.withCode(seen.code)?.let { open = it.id } ?: run {
-                    // A sheet of its own for each code: scanning one box after another, nothing is left of the one before.
-                    sheet.value = {
-                        BoxSheet(app, seen.code, onDismiss = { sheet.value = null }, onOpen = { sheet.value = null; open = it }, onAgain = { sheet.value = null; scan() }, onConnections = { sheet.value = null; onConnections() }) { box -> add(seen.code, box) }
-                    }
-                }
+                is Scan.Code -> app.films.withCode(seen.code)?.let { open = it.id } ?: ask(seen.code)
+                // Left without reading it a second time: what to do with the first one.
+                Scan.Cancelled -> before?.let(::ask)
                 Scan.Failed -> sheet.value = { ScanFailedDialog { sheet.value = null } }
-                Scan.Cancelled -> Unit
             }
         }
     }
@@ -154,10 +157,10 @@ fun FilmsScreen(app: CehomeApp, wide: Boolean, looks: AppSettings, onBack: () ->
                     PickCard { open = shown.filter { it.id != open }.random().id }
                 }
                 if (searching) row("search") {
-                    GlassTextField(query, { query = it }, Modifier.focusRequester(rememberFocus()), placeholder = stringResource(R.string.film_search_shelf), singleLine = true, trailingIcon = { PlainIconButton(BarcodeIcon, stringResource(R.string.film_scan), ::scan) })
+                    GlassTextField(query, { query = it }, Modifier.focusRequester(rememberFocus()), placeholder = stringResource(R.string.film_search_shelf), singleLine = true, trailingIcon = { PlainIconButton(BarcodeIcon, stringResource(R.string.film_scan), { scan() }) })
                 }
                 row("filters") {
-                    Filters(films, filter, { filter = it }, searching, { if (searching) stopSearch() else searching = true }, ::scan)
+                    Filters(films, filter, { filter = it }, searching, { if (searching) stopSearch() else searching = true }, { scan() })
                 }
                 if (shown.isEmpty()) row("empty") {
                     when {

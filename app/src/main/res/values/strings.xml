@@ -699,7 +699,7 @@
     <string name="film_box_saved">Barcode saved</string>
     <string name="film_box_again">Scan another</string>
     <string name="film_box_see">See the film</string>
-    <string name="film_box_misread">It looks as if the first digit was not read. Scan it again, a little further away.</string>
+    <string name="film_box_twice">Nobody knows that number: scan it once more, in case it was badly read</string>
     <string name="film_box_usual">Usual edition</string>
     <string name="film_box_retry">Scan again</string>
     <string name="film_box_keep">Save the code</string>

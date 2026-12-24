@@ -701,7 +701,7 @@
     <string name="film_box_saved">Código guardado</string>
     <string name="film_box_again">Escanear otra</string>
     <string name="film_box_see">Ver la película</string>
-    <string name="film_box_misread">Parece que no se ha leído el primer número. Escanéalo otra vez, un poco más lejos.</string>
+    <string name="film_box_twice">Ese número no lo conoce nadie: escanéalo otra vez, por si se leyó mal</string>
     <string name="film_box_usual">Edición normal</string>
     <string name="film_box_retry">Escanear otra vez</string>
     <string name="film_box_keep">Guardar el código</string>

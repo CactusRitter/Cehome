@@ -698,7 +698,7 @@
     <string name="film_box_saved">Barcode gespeichert</string>
     <string name="film_box_again">Nächsten scannen</string>
     <string name="film_box_see">Film ansehen</string>
-    <string name="film_box_misread">Offenbar wurde die erste Ziffer nicht gelesen. Scanne noch einmal, mit etwas mehr Abstand.</string>
+    <string name="film_box_twice">Diese Nummer kennt niemand: Scanne noch einmal, falls sie falsch gelesen wurde</string>
     <string name="film_box_usual">Normale Edition</string>
     <string name="film_box_retry">Noch einmal scannen</string>
     <string name="film_box_keep">Code speichern</string>

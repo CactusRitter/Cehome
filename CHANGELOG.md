@@ -1,6 +1,9 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- **Escanear conoce también las cajas británicas** (iMusic): las seis de Demon Slayer. Entiende las temporadas por su nombre y las partes («Part 2»).
+- Un código que nadie conoce se vuelve a escanear solo, por si se leyó mal (pasaba con uno de cada cinco); si sale el mismo, ofrece la foto y lo demás.
+- La cabecera se desenfoca más despacio, sin que se note la línea.
 - **Ficha de una película:** dirección, reparto y género; en una trilogía, duración y dirección de cada una. Las que ya tenías se completan solas al abrir Películas. Buscar encuentra también por director o actor.
 
 ## 3.10.0 — 2026-12-24

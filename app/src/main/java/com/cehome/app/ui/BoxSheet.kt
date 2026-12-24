@@ -3,6 +3,7 @@ package com.cehome.app.ui
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -50,12 +51,13 @@ import java.io.File
 /**
  * A box was scanned and its [code] is not on the shelf: which film it is, by what the shops call it and, if nobody knows
  * it, by the words on its cover. One tap saves the code, or adds the film with its edition and its discs; [onSearch] looks for it
- * by title.
+ * by title. A code nobody knows is read again by itself, since one in five was badly read: [before] is what was read a
+ * moment ago, and twice the same is right.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BoxSheet(
-    app: CehomeApp, code: String, onDismiss: () -> Unit, onOpen: (String) -> Unit, onAgain: () -> Unit, onConnections: () -> Unit, onSearch: (BoxName?) -> Unit,
+    app: CehomeApp, code: String, before: String?, onDismiss: () -> Unit, onOpen: (String) -> Unit, onAgain: (String?) -> Unit, onConnections: () -> Unit, onSearch: (BoxName?) -> Unit,
 ) {
     val context = LocalContext.current
     val sheet = LocalSheet.current
@@ -87,8 +89,12 @@ fun BoxSheet(
         doing = null
     }
     LaunchedEffect(code) {
-        look(R.string.film_box_looking, R.string.film_box_failed, { if (it.box != null) R.string.film_box_no_film else if (code.startsWith("0") || code.length == 12) R.string.film_box_misread else R.string.film_box_nobody }) { app.boxFinder.byCode(code) { wait = it } }
+        look(R.string.film_box_looking, R.string.film_box_failed, { if (it.box != null) R.string.film_box_no_film else R.string.film_box_nobody }) { app.boxFinder.byCode(code) { wait = it } }
         wait = 0
+        if (guess?.box == null && problem == R.string.film_box_nobody && code != before) {
+            Toast.makeText(context, R.string.film_box_twice, Toast.LENGTH_LONG).show()
+            onAgain(code)
+        }
     }
 
     val picture = remember { File(context.cacheDir, "shared/cover.jpg") }
@@ -104,7 +110,7 @@ fun BoxSheet(
         if (done != null) {
             FoundRow(done.title, done.poster, listOfNotNull(done.year?.toString(), discLabel(done.discs), done.edition, BoxCode.shown(code)).joinToString(" · ")) { onOpen(done.id) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                AccentButton(stringResource(R.string.film_box_again), onAgain, icon = BarcodeIcon)
+                AccentButton(stringResource(R.string.film_box_again), { onAgain(null) }, icon = BarcodeIcon)
                 SoftButton(stringResource(R.string.film_box_see), { onOpen(done.id) })
             }
             return@FilmSheet
@@ -168,7 +174,7 @@ fun BoxSheet(
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // Badly read, or nothing found: once more is the first thing to try.
-                if (options.isEmpty()) AccentButton(stringResource(R.string.film_box_retry), onAgain, icon = BarcodeIcon)
+                if (options.isEmpty()) AccentButton(stringResource(R.string.film_box_retry), { onAgain(null) }, icon = BarcodeIcon)
                 SoftButton(stringResource(R.string.film_box_photo), {
                     runCatching {
                         picture.parentFile?.mkdirs()
