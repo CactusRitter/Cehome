@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 3.11.1 — 2026-12-24
 - Escanear compara películas y series y elige la que mejor encaja con el nombre de la caja: con las cajas de Demon Slayer salía una película de terror de 2003.
 
 ## 3.11.0 — 2026-12-24

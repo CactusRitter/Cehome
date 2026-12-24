@@ -1,3 +1,6 @@
+## 3.11.1
+- Escanear ya no confunde una serie con una película de nombre parecido (Demon Slayer se convertía en una de terror de 2003).
+
 ## 3.11.0
 - La ficha de una película enseña ahora su dirección, su reparto y su género, y puedes buscar en la estantería por ellos. Las que ya tienes se completan solas al abrir Películas.
 - Escanear conoce también las cajas británicas. Un código que nadie conoce se escanea otra vez, por si se leyó mal.

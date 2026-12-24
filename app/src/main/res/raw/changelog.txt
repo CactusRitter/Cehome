@@ -1,3 +1,6 @@
+## 3.11.1
+- Scanning no longer mistakes a series for a film with a similar name (Demon Slayer turned into a horror film of 2003).
+
 ## 3.11.0
 - A film's page now shows its director, cast and genre, and you can search the shelf by any of them. The films you already have fill in by themselves when you open Films.
 - Scanning also knows British boxes. A barcode nobody knows is scanned once more, in case it was badly read.
