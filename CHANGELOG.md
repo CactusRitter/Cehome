@@ -1,6 +1,7 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Escanear compara películas y series y elige la que mejor encaja con el nombre de la caja: con las cajas de Demon Slayer salía una película de terror de 2003.
 
 ## 3.11.0 — 2026-12-24
 - **Escanear conoce también las cajas británicas** (iMusic): las seis de Demon Slayer. Entiende las temporadas por su nombre y las partes («Part 2»).

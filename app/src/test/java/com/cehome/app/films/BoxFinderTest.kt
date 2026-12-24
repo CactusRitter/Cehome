@@ -182,11 +182,19 @@ class BoxFinderTest {
 
         movies["Demon Slayer - Kimetsu no Yaiba - The Movie - Mugen Train"] = listOf(Triple(635302, "Demon Slayer -Kimetsu no Yaiba- The Movie: Mugen Train", 2020))
         series["Demon Slayer: Kimetsu no Yaiba"] = listOf(Triple(85937, "Demon Slayer: Kimetsu no Yaiba", 2019)); series["Demon Slayer Yaiba"] = series.getValue("Demon Slayer: Kimetsu no Yaiba")
+        // A horror film of 2003, whose whole title is in the name of every one of them: it was what César got.
+        movies["Demon Slayer"] = listOf(Triple(43340, "Demon Slayer", 2003)); series["Demon Slayer"] = series.getValue("Demon Slayer Yaiba")
         shelf = emptyList()
         fun ask(title: String) = box(WorldShop.parse(title)!!)
         assertEquals("movie/635302", ask("Anime · Demon Slayer - Kimetsu no Yaiba - The Movie - Mugen Train (Blu-ray) (2022)").first())
         ask("Demon Slayer: Kimetsu No Yaiba · Demon Slayer: Kimetsu No Yaiba: Entertainment District Arc (Blu-ray) (2024)").let { assertEquals("tv/85937/3", it.first()); assertEquals("Demon Slayer: Kimetsu no Yaiba: Entertainment District Arc", it.options.first().title) }
         ask("Demon Slayer Yaiba Part 1 · Demon Slayer - Kimetsu No Yaiba Part 1 (Blu-ray) (2021)").let { assertEquals("tv/85937", it.first()); assertEquals("Part 1", it.box!!.edition) }
+        for ((name, season) in listOf("Entertainment District Arc" to 3, "Unwavering Resolve Arc" to 1)) assertEquals("tv/85937/$season", ask("Demon Slayer: Kimetsu No Yaiba · Demon Slayer: Kimetsu No Yaiba: $name (Blu-ray) (2025)").first())
+        // The film itself is still found when it is that one.
+        assertEquals("movie/43340", box(BoxName("Demon Slayer", 2003)).first())
+        // A film in two parts is a film, even if there is a series of the same name.
+        movies["Harry Potter and the Deathly Hallows: Part 2"] = listOf(Triple(12445, "Harry Potter and the Deathly Hallows: Part 2", 2011)); series["Harry Potter"] = listOf(Triple(9, "Harry Potter", 2027))
+        assertEquals("movie/12445", box(BoxName("Harry Potter and the Deathly Hallows: Part 2")).first())
         ask("Anime · Demon Slayer Yaiba Part 2 (Blu-ray) (2021)").let { assertEquals("tv/85937", it.first()); assertEquals("Part 2", it.box!!.edition) }
     }
 
