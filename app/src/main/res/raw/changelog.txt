@@ -1,3 +1,8 @@
+## 3.11.2
+- Scanning a season of a series now finds that season, not a play or a compilation with a similar name.
+- New button “Not this film?” on a film's page: it looks the barcode up again and puts the right one in its place.
+- A trilogy added by hand gets its cover and its three films, and a picture no longer brings films that have nothing to do with it.
+
 ## 3.11.1
 - Scanning no longer mistakes a series for a film with a similar name (Demon Slayer turned into a horror film of 2003).
 

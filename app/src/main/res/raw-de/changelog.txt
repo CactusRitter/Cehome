@@ -1,3 +1,8 @@
+## 3.11.2
+- Beim Scannen einer Staffel wird jetzt genau diese Staffel gefunden, nicht ein Theaterstück oder eine Zusammenfassung mit ähnlichem Namen.
+- Neue Taste „Nicht dieser Film?“ auf der Seite eines Films: Sie schlägt den Barcode noch einmal nach und setzt den richtigen an seine Stelle.
+- Eine von Hand hinzugefügte Trilogie bekommt ihr Cover und ihre drei Filme, und ein Foto bringt keine Filme mehr, die nichts damit zu tun haben.
+
 ## 3.11.1
 - Beim Scannen wird eine Serie nicht mehr mit einem ähnlich heißenden Film verwechselt (aus Demon Slayer wurde ein Horrorfilm von 2003).
 

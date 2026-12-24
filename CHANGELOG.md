@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 3.11.2 — 2026-12-24
 - Escanear una temporada compara con el nombre de la temporada: TMDB tiene, como películas, una obra de teatro y un recopilatorio de casi cada una (Demon Slayer).
 - «¿No es esta?» en la ficha: vuelve a buscar el código y cambia la película equivocada.
 - Una trilogía escrita a mano se completa con la saga; la foto solo propone títulos que se leen en ella.

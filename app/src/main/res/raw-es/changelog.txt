@@ -1,3 +1,8 @@
+## 3.11.2
+- Escanear una temporada de una serie encuentra ahora esa temporada, y no una obra de teatro o un recopilatorio de nombre parecido.
+- Botón nuevo «¿No es esta?» en la ficha: vuelve a buscar el código y pone la correcta en su lugar.
+- Una trilogía añadida a mano recibe su carátula y sus tres películas, y una foto ya no trae películas que no tienen nada que ver.
+
 ## 3.11.1
 - Escanear ya no confunde una serie con una película de nombre parecido (Demon Slayer se convertía en una de terror de 2003).
 
