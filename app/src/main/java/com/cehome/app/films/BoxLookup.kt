@@ -285,7 +285,7 @@ class BoxFinder(private val shelf: () -> List<Film>, private val tmdb: Tmdb, pri
         val full = tmdb.details(option.found!!.source)
         val many = box?.let { BoxTitle.howMany(it.title) }?.takeIf { it < full.parts.size || it == 3 && full.parts.size == 3 }
         val whole = if (many == null) full else full.copy(title = if (many == 3) full.title.replace("Collection", "Trilogy") else full.title, parts = full.parts.take(many), year = full.year ?: full.parts.first().year)
-        val new = whole.copy(discs = box?.discs.orEmpty(), edition = box?.edition, code = code, wanted = wanted, added = System.currentTimeMillis())
+        val new = (if (whole.parts.isEmpty()) whole else runCatching { tmdb.withPeople(whole) }.getOrDefault(whole)).copy(discs = box?.discs.orEmpty(), edition = box?.edition, code = code, wanted = wanted, added = System.currentTimeMillis())
         store.save(new)
         return new.id
     }

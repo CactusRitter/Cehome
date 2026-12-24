@@ -107,7 +107,7 @@ fun FilmsScreen(app: CehomeApp, wide: Boolean, looks: AppSettings, onBack: () ->
     val focus = LocalFocusManager.current
     // The keyboard of the search does not stay over the film that opens.
     LaunchedEffect(open) { if (open != null) focus.clearFocus() }
-    LaunchedEffect(Unit) { prepareScanner(context) }
+    LaunchedEffect(Unit) { prepareScanner(context); app.filmFinder.start(quietly = true) }
     val stopSearch = { searching = false; query = "" }
     BackHandler { if (searching) stopSearch() else onBack() }
 

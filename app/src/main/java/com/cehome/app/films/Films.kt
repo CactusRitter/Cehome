@@ -15,8 +15,14 @@ import java.util.UUID
 /** What a box holds: several of them in one box is the usual thing (4K and Blu-ray). */
 enum class Disc { UHD, BLURAY, BLURAY_3D, DVD }
 
-/** One film of a box with several (a trilogy). */
-data class FilmPart(val title: String, val year: Int? = null, val minutes: Int? = null, val poster: String? = null, val stars: Int? = null)
+/** Who made a film and what kind it is, for its page. */
+data class FilmInfo(val directors: List<String> = emptyList(), val cast: List<String> = emptyList(), val genres: List<String> = emptyList())
+
+/** One film of a box with several (a trilogy); [source] as in [Film]. */
+data class FilmPart(
+    val title: String, val year: Int? = null, val minutes: Int? = null, val poster: String? = null, val stars: Int? = null,
+    val source: String? = null, val directors: List<String> = emptyList(),
+)
 
 /**
  * A box on the shelf, or one César would like to have ([wanted]). [source] is where TMDB keeps it ("movie/157336",
@@ -38,6 +44,8 @@ data class Film(
     val wanted: Boolean = false,
     val parts: List<FilmPart> = emptyList(),
     val added: Long = 0,
+    /** Null while nobody has asked for it (the films of before 3.11.0). */
+    val info: FilmInfo? = null,
 ) {
     /** Its own stars, or the average of its films (rounded to a half star). */
     val rating: Int? get() = if (parts.isEmpty()) stars else parts.mapNotNull { it.stars }.takeIf { it.isNotEmpty() }?.average()?.let { Math.round(it).toInt() }
@@ -66,12 +74,12 @@ object Films {
     fun plain(text: String): String = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
         .lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
 
-    /** Every word of [query] in the title, the edition or one of its films, or [query] is its barcode. */
+    /** Every word of [query] in the title, the edition, one of its films or who made it, or [query] is its barcode. */
     fun matches(film: Film, query: String): Boolean {
         val words = plain(query).split(' ').filter { it.isNotEmpty() }
         if (words.isEmpty()) return true
         if (film.code != null && BoxCode.digits(query).length >= 8 && BoxCode.same(film.code, query)) return true
-        val all = plain((listOf(film.title, film.edition.orEmpty()) + film.parts.map { it.title }).joinToString(" "))
+        val all = plain((listOf(film.title, film.edition.orEmpty()) + film.parts.map { it.title } + film.info?.directors.orEmpty() + film.info?.cast.orEmpty()).joinToString(" "))
         return words.all { it in all }
     }
 
@@ -96,7 +104,8 @@ object Films {
     private fun toJson(f: Film) = JSONObject().put("id", f.id).put("title", f.title).putOpt("year", f.year).putOpt("minutes", f.minutes).putOpt("about", f.about)
         .putOpt("poster", f.poster).putOpt("source", f.source).put("discs", JSONArray(f.discs.map { it.name })).putOpt("code", f.code).putOpt("edition", f.edition)
         .putOpt("stars", f.stars).put("wanted", f.wanted).put("added", f.added)
-        .put("parts", JSONArray(f.parts.map { JSONObject().put("title", it.title).putOpt("year", it.year).putOpt("minutes", it.minutes).putOpt("poster", it.poster).putOpt("stars", it.stars) }))
+        .put("parts", JSONArray(f.parts.map { JSONObject().put("title", it.title).putOpt("year", it.year).putOpt("minutes", it.minutes).putOpt("poster", it.poster).putOpt("stars", it.stars).putOpt("source", it.source).put("directors", JSONArray(it.directors)) }))
+        .putOpt("info", f.info?.let { JSONObject().put("directors", JSONArray(it.directors)).put("cast", JSONArray(it.cast)).put("genres", JSONArray(it.genres)) })
 
     private fun fromJsonFilm(j: JSONObject) = Film(
         id = j.text("id") ?: UUID.randomUUID().toString(),
@@ -104,11 +113,13 @@ object Films {
         year = j.number("year"), minutes = j.number("minutes"), about = j.text("about"), poster = j.text("poster"), source = j.text("source"),
         discs = (0 until (j.optJSONArray("discs")?.length() ?: 0)).mapNotNull { i -> Disc.entries.firstOrNull { it.name == j.getJSONArray("discs").optString(i) } }.toSet(),
         code = j.text("code"), edition = j.text("edition"), stars = j.number("stars")?.coerceIn(1, 10), wanted = j.optBoolean("wanted"), added = j.optLong("added"),
-        parts = j.optJSONArray("parts").objects().mapNotNull { p -> p.text("title")?.let { FilmPart(it, p.number("year"), p.number("minutes"), p.text("poster"), p.number("stars")?.coerceIn(1, 10)) } },
+        parts = j.optJSONArray("parts").objects().mapNotNull { p -> p.text("title")?.let { FilmPart(it, p.number("year"), p.number("minutes"), p.text("poster"), p.number("stars")?.coerceIn(1, 10), p.text("source"), p.optJSONArray("directors").texts()) } },
+        info = j.optJSONObject("info")?.let { FilmInfo(it.optJSONArray("directors").texts(), it.optJSONArray("cast").texts(), it.optJSONArray("genres").texts()) },
     )
 }
 
 internal fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
+internal fun JSONArray?.texts(): List<String> = if (this == null) emptyList() else (0 until length()).map { optString(it).trim() }.filter { it.isNotEmpty() }
 internal fun JSONObject.text(key: String): String? = if (isNull(key)) null else optString(key).trim().ifEmpty { null }
 internal fun JSONObject.number(key: String): Int? = if (isNull(key)) null else optInt(key).takeIf { it > 0 }
 

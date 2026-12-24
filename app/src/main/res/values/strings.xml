@@ -647,7 +647,7 @@
     <string name="film_search">Search</string>
     <string name="film_scan_short">Scan</string>
     <string name="film_scan">Scan the barcode</string>
-    <string name="film_search_shelf">Title, edition or barcode</string>
+    <string name="film_search_shelf">Title, person, edition or barcode</string>
     <string name="film_none_found">Nothing found</string>
     <string name="films_wanted_empty">Nothing on your list</string>
     <string name="films_wanted_empty_body">Films you would like to buy go here.</string>
@@ -660,7 +660,7 @@
     <string name="film_pick_title">What do I watch today?</string>
     <string name="film_pick_body">Any of the ones shown here</string>
     <string name="film_pick">Pick for me</string>
-    <string name="films_covers_searching">Looking for covers… %1$d of %2$d</string>
+    <string name="films_covers_searching">Looking for covers and details… %1$d of %2$d</string>
     <string name="films_covers_connect">For covers and details, connect TMDB in Connections. It is free.</string>
     <string name="films_covers_connect_button">Connections</string>
     <string name="films_covers_failed">The search for covers stopped: no connection, or TMDB does not answer.</string>
@@ -672,6 +672,9 @@
     <string name="film_not_rated">Not rated</string>
     <string name="film_out_of_ten">%1$d/10</string>
     <string name="film_rating_of">Your rating: %1$d of 10</string>
+    <string name="film_director">Director</string>
+    <string name="film_cast">Cast</string>
+    <string name="film_genre">Genre</string>
     <string name="film_in_the_box">In this box</string>
     <string name="film_code">Barcode</string>
     <string name="film_code_body">The number on the back of the box says which edition it is.</string>

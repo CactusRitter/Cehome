@@ -111,7 +111,7 @@ class TmdbTest {
         answers["movie/603 es-ES"] = answers.getValue("movie/603 en-US")
         val mine = Film("m", "Matrix", 1999, discs = setOf(Disc.UHD), stars = 9, code = "4006381333931")
         val full = tmdb.complete(mine)!!
-        assertEquals(mine.copy(minutes = 136, poster = "/603.jpg", source = "movie/603"), full)
+        assertEquals(mine.copy(minutes = 136, poster = "/603.jpg", source = "movie/603", info = FilmInfo()), full)
         answers["search/movie?Dune"] = """{"results":[${movie(841, "Dune", "1984-12-14")}]}"""
         assertNull(tmdb.complete(Film(title = "Dune", year = 2021)))
         assertNull(tmdb.complete(Film(title = "Nobody knows it")))
@@ -124,6 +124,41 @@ class TmdbTest {
         assertEquals("Jurassic Park Trilogy", box.title)
         assertEquals(listOf("/329.jpg", "/330.jpg"), box.parts.map { it.poster })
         assertEquals(10, box.parts.first().stars)
+    }
+
+    private fun people(director: String, vararg cast: String) = ""","runtime":120,"genres":[{"name":"Drama"}],"credits":{"cast":[${cast.joinToString(",") { """{"name":"$it"}""" }}],"crew":[{"name":"Somebody","job":"Producer"},{"name":"$director","job":"Director"}]}"""
+
+    @Test fun whoMadeIt() = runBlocking {
+        answers["movie/1 en-US"] = movie(1, "Interstellar", "2014-11-05", people("Christopher Nolan", *(1..12).map { "Actor $it" }.toTypedArray()))
+        answers["movie/1 es-ES"] = movie(1, "Interstellar", "2014-11-05", ""","genres":[{"name":"Ciencia ficción"},{"name":"Aventura"}]""")
+        val film = tmdb.details("movie/1")
+        assertEquals(FilmInfo(listOf("Christopher Nolan"), (1..8).map { "Actor $it" }, listOf("Ciencia ficción", "Aventura")), film.info)
+        assertTrue(Films.matches(film, "nolan")); assertTrue(Films.matches(film, "actor 3")); assertFalse(Films.matches(film, "spielberg"))
+        assertEquals(film, Films.fromJson(Films.toJson(listOf(film))).single())
+        // Of a series, who created it.
+        answers["tv/5 en-US"] = """{"name":"A series","original_language":"en","created_by":[{"name":"Her Creator"}],"genres":[{"name":"Animation"}]}"""
+        answers["tv/5/season/2 en-US"] = """{"name":"Season 2","air_date":"2020-01-01","credits":{"cast":[{"name":"A Voice"}],"crew":[{"name":"One of many","job":"Director"}]}}"""
+        answers["tv/5/season/2 es-ES"] = """{"name":"Temporada 2"}"""
+        assertEquals(FilmInfo(listOf("Her Creator"), listOf("A Voice"), listOf("Animation")), tmdb.details("tv/5/2").info)
+    }
+
+    @Test fun aBoxSaysWhoMadeEachFilm() = runBlocking {
+        answers["collection/7 en-US"] = """{"name":"Saga Collection","parts":[${movie(71, "One", "1993-06-11")},${movie(72, "Two", "1997-05-23")}]}"""; answers["collection/7 es-ES"] = answers.getValue("collection/7 en-US")
+        answers["movie/71 en-US"] = movie(71, "One", "1993-06-11", people("Spielberg", "Sam", "Laura")); answers["movie/72 en-US"] = movie(72, "Two", "1997-05-23", people("Johnston", "Jeff", "Sam"))
+        answers["movie/71 es-ES"] = answers.getValue("movie/71 en-US"); answers["movie/72 es-ES"] = answers.getValue("movie/72 en-US")
+        // One of the shelf from before, whose films did not say where TMDB keeps them.
+        app.films.save(Film("s", "Saga", source = "collection/7", poster = "/x.jpg", parts = listOf(FilmPart("One", 1993, stars = 9), FilmPart("Two", 1997))))
+        FilmFinder(app.films, tmdb, CoroutineScope(Dispatchers.Default)).start(quietly = true)!!.join()
+        val box = app.films.film("s")!!
+        assertEquals(listOf(listOf("Spielberg"), listOf("Johnston")), box.parts.map { it.directors })
+        assertEquals(listOf(9, null), box.parts.map { it.stars })
+        assertEquals(120, box.parts.first().minutes)
+        // Who is in both goes first.
+        assertEquals(FilmInfo(listOf("Spielberg", "Johnston"), listOf("Sam", "Laura", "Jeff"), listOf("Drama")), box.info)
+        // Asked for once.
+        val calls = asked.size
+        assertNull(FilmFinder(app.films, tmdb, CoroutineScope(Dispatchers.Default)).start(quietly = true))
+        assertEquals(calls, asked.size)
     }
 
     @Test fun allTheMissingCoversOneAfterAnother() = runBlocking {

@@ -1,6 +1,7 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- **Ficha de una película:** dirección, reparto y género; en una trilogía, duración y dirección de cada una. Las que ya tenías se completan solas al abrir Películas. Buscar encuentra también por director o actor.
 
 ## 3.10.0 — 2026-12-24
 - **Escanear conoce muchas más cajas:** pregunta primero a bluray-disc.de, que da la edición exacta y sus discos (11 de las 12 primeras cajas de César; antes 5), luego al catálogo de las bibliotecas alemanas y por último a las tiendas.

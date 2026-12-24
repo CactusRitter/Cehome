@@ -106,14 +106,32 @@ private fun FilmBody(app: CehomeApp, film: Film) {
                 Poster(part.title, part.poster, Modifier.width(52.dp), small = true)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(part.title, style = MaterialTheme.typography.titleSmall)
-                    Text(listOfNotNull(part.year?.toString(), part.stars?.let { stringResource(R.string.film_out_of_ten, it) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    Text(listOfNotNull(part.year?.toString(), part.minutes?.let { length(it) }, part.directors.joinToString().ifEmpty { null }, part.stars?.let { stringResource(R.string.film_out_of_ten, it) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     Stars(part.stars, size = 30.dp) { given -> app.films.update(film.id) { f -> f.copy(parts = f.parts.mapIndexed { n, p -> if (n == i) p.copy(stars = given) else p }) } }
                 }
             }
         }
     }
+    val info = film.info
+    if (film.about != null || info != null && (info.directors + info.cast + info.genres).isNotEmpty()) Card {
+        film.about?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) }
+        info?.let {
+            Fact(R.string.film_director, it.directors)
+            Fact(R.string.film_cast, it.cast)
+            Fact(R.string.film_genre, it.genres)
+        }
+    }
     CodeCard(app, film)
-    film.about?.let { about -> Card { Text(about, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) } }
+}
+
+/** One line about a film: what it is and the names; nothing if there are none. */
+@Composable
+private fun Fact(label: Int, names: List<String>) {
+    if (names.isEmpty()) return
+    Column {
+        Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(names.joinToString(), style = MaterialTheme.typography.bodyMedium)
+    }
 }
 
 /** The barcode of the box: which edition it is exactly. */

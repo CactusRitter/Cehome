@@ -90,19 +90,42 @@ class Tmdb(private val keys: KeyBox, private val base: HttpUrl = "https://api.th
     suspend fun details(source: String): Film = withContext(Dispatchers.IO) {
         val (kind, id, season) = source.split('/').let { Triple(it[0], it[1], it.getOrNull(2)) }
         val path = if (season != null) "$kind/$id/season/$season" else "$kind/$id"
-        val english = get(path, query = listOf("language" to ENGLISH))
+        val english = get(path, query = listOf("language" to ENGLISH, "append_to_response" to "credits"))
         val own = Locale.getDefault().toLanguageTag().takeIf { Locale.getDefault().language != "en" }?.let { get(path, query = listOf("language" to it)) }
-        val title = when {
-            season != null -> listOfNotNull(titleOf(get("$kind/$id", query = listOf("language" to ENGLISH))), english.text("name")).joinToString(": ")
-            else -> titleOf(english)
-        }
+        // A season says little of the series it belongs to: its name, its genres and who created it.
+        val series = if (season != null) get("$kind/$id", query = listOf("language" to ENGLISH)) else null
+        val title = if (series != null) listOfNotNull(titleOf(series), english.text("name")).joinToString(": ") else titleOf(english)
+        val parts = english.optJSONArray("parts").objects().mapNotNull { p -> titleOf(p)?.let { FilmPart(it, yearOf(p), null, p.text("poster_path"), source = "movie/${p.optInt("id")}") } }
+            .filter { it.year != null }.sortedBy { it.year }
         Film(
             title = title ?: throw IOException("TMDB: no title for $source"),
             year = yearOf(english), minutes = english.number("runtime"), about = own?.text("overview") ?: english.text("overview"),
             poster = english.text("poster_path"), source = source,
-            parts = english.optJSONArray("parts").objects().mapNotNull { p -> titleOf(p)?.let { FilmPart(it, yearOf(p), null, p.text("poster_path")) } }
-                .filter { it.year != null }.sortedBy { it.year },
+            parts = parts, info = if (kind == Kind.BOX.path) null else infoOf(english, series ?: english, own ?: series ?: english),
         )
+    }
+
+    private fun infoOf(film: JSONObject, whole: JSONObject, own: JSONObject): FilmInfo {
+        val credits = film.optJSONObject("credits")
+        val directors = credits?.optJSONArray("crew").objects().filter { it.text("job") == "Director" }.mapNotNull { it.text("name") }
+        return FilmInfo(
+            // The episodes of a series have many directors: who created it says more.
+            whole.optJSONArray("created_by").objects().mapNotNull { it.text("name") }.ifEmpty { directors }.distinct().take(4),
+            credits?.optJSONArray("cast").objects().mapNotNull { it.text("name") }.distinct().take(CAST),
+            (own.optJSONArray("genres").objects().ifEmpty { whole.optJSONArray("genres").objects() }).mapNotNull { it.text("name") }.take(4),
+        )
+    }
+
+    /** The box [film] with who made each of its films; as a whole, those who are in most of them. */
+    suspend fun withPeople(film: Film): Film = withContext(Dispatchers.IO) {
+        val each = film.parts.map { part ->
+            // One that TMDB does not have any more leaves the others as they are.
+            try { part.source?.let { source -> details(source) } } catch (e: TmdbAnswerException) { if (e.code != 404) throw e; null }
+        }
+        val parts = film.parts.mapIndexed { i, part -> each[i]?.let { part.copy(minutes = part.minutes ?: it.minutes, directors = it.info?.directors.orEmpty()) } ?: part }
+        val infos = each.mapNotNull { it?.info }
+        fun most(names: List<String>) = names.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
+        film.copy(parts = parts, info = FilmInfo(most(infos.flatMap { it.directors }), most(infos.flatMap { it.cast }).take(CAST), most(infos.flatMap { it.genres }).take(4)))
     }
 
     /**
@@ -115,9 +138,10 @@ class Tmdb(private val keys: KeyBox, private val base: HttpUrl = "https://api.th
         val found = details(source)
         val parts = if (film.parts.isEmpty()) found.parts else film.parts.map { mine ->
             val same = found.parts.firstOrNull { it.year == mine.year } ?: found.parts.firstOrNull { Films.plain(it.title) == Films.plain(mine.title) }
-            mine.copy(poster = mine.poster ?: same?.poster, year = mine.year ?: same?.year)
+            mine.copy(poster = mine.poster ?: same?.poster, year = mine.year ?: same?.year, source = mine.source ?: same?.source)
         }
-        return film.copy(source = source, year = film.year ?: found.year, minutes = film.minutes ?: found.minutes, about = film.about ?: found.about, poster = film.poster ?: found.poster, parts = parts)
+        val full = film.copy(info = found.info, source = source, year = film.year ?: found.year, minutes = film.minutes ?: found.minutes, about = film.about ?: found.about, poster = film.poster ?: found.poster, parts = parts)
+        return if (parts.isEmpty()) full else withPeople(full)
     }
 
     private fun match(title: String, year: Int?, found: List<Found>): Found? {
@@ -149,6 +173,8 @@ class Tmdb(private val keys: KeyBox, private val base: HttpUrl = "https://api.th
 
     companion object {
         private const val ENGLISH = "en-US"
+        /** How many actors a page names. */
+        private const val CAST = 8
 
         /** Where a cover is: 342 px wide for the shelf and the film's page. */
         fun posterUrl(path: String): String = "https://image.tmdb.org/t/p/w342$path"

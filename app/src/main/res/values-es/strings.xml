@@ -649,7 +649,7 @@
     <string name="film_search">Buscar</string>
     <string name="film_scan_short">Escanear</string>
     <string name="film_scan">Escanear el código de barras</string>
-    <string name="film_search_shelf">Título, edición o código</string>
+    <string name="film_search_shelf">Título, persona, edición o código</string>
     <string name="film_none_found">No hay ninguna</string>
     <string name="films_wanted_empty">No quieres ninguna todavía</string>
     <string name="films_wanted_empty_body">Aquí van las que te gustaría comprar.</string>
@@ -662,7 +662,7 @@
     <string name="film_pick_title">¿Qué veo hoy?</string>
     <string name="film_pick_body">Una cualquiera de las de aquí</string>
     <string name="film_pick">Elige por mí</string>
-    <string name="films_covers_searching">Buscando carátulas… %1$d de %2$d</string>
+    <string name="films_covers_searching">Buscando carátulas y datos… %1$d de %2$d</string>
     <string name="films_covers_connect">Para las carátulas y los datos, conecta TMDB en Conexiones. Es gratis.</string>
     <string name="films_covers_connect_button">Conexiones</string>
     <string name="films_covers_failed">La búsqueda de carátulas se ha parado: no hay conexión o TMDB no contesta.</string>
@@ -674,6 +674,9 @@
     <string name="film_not_rated">Sin nota</string>
     <string name="film_out_of_ten">%1$d/10</string>
     <string name="film_rating_of">Tu nota: %1$d de 10</string>
+    <string name="film_director">Dirección</string>
+    <string name="film_cast">Reparto</string>
+    <string name="film_genre">Género</string>
     <string name="film_in_the_box">En esta caja</string>
     <string name="film_code">Código de barras</string>
     <string name="film_code_body">El número de detrás de la caja dice qué edición es.</string>
