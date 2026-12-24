@@ -711,6 +711,7 @@
     <string name="film_minutes">%1$d min</string>
     <string name="kind_film">Film</string>
     <string name="kind_series">Series</string>
+    <string name="kind_box_body">Box with several films</string>
     <string name="kind_box">Box set</string>
     <string name="film_title">Title</string>
     <string name="film_year">Year</string>

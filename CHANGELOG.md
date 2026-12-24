@@ -1,6 +1,7 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- **Buscar por título** enseña también la caja con todas las películas de una saga («Jurassic Park»), sin tener que elegir «Caja»; si escribes «trilogía», deja elegidas las tres primeras.
 
 ## 3.11.2 — 2026-12-24
 - Escanear una temporada compara con el nombre de la temporada: TMDB tiene, como películas, una obra de teatro y un recopilatorio de casi cada una (Demon Slayer).

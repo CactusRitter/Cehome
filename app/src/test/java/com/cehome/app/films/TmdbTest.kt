@@ -161,6 +161,13 @@ class TmdbTest {
         assertEquals(calls, asked.size)
     }
 
+    @Test fun theBoxOfASagaIsOfferedWithItsFilms() = runBlocking {
+        answers["search/collection?Jurassic Park"] = """{"results":[{"id":328,"name":"Jurassic Park Collection"},{"id":9,"name":"Making Jurassic Park Collection"}]}"""
+        answers["search/movie?Jurassic Park"] = """{"results":[${movie(329, "Jurassic Park", "1993-06-11")}]}"""
+        assertEquals(listOf("collection/328", "movie/329"), tmdb.searchFilms("Jurassic Park").map { it.source })
+        assertEquals(listOf("collection/328", "movie/329"), tmdb.searchFilms("Jurassic Park Trilogía").map { it.source })
+    }
+
     @Test fun aTrilogyWrittenByHand() = runBlocking {
         answers["search/collection?Jurassic Park"] = """{"results":[{"id":328,"name":"Jurassic Park Collection","original_name":"Jurassic Park Collection","original_language":"en"}]}"""
         answers["collection/328 en-US"] = """{"name":"Jurassic Park Collection","poster_path":"/c.jpg","parts":[${listOf(1993, 1997, 2001, 2015).joinToString(",") { movie(it, "Film $it", "$it-06-01") }}]}"""

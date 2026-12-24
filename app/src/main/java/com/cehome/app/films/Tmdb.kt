@@ -78,6 +78,13 @@ class Tmdb(private val keys: KeyBox, private val base: HttpUrl = "https://api.th
         }
     }
 
+    /** What to offer for [text]: films, and before them the box with all those of that saga, which is easy to miss elsewhere. */
+    suspend fun searchFilms(text: String): List<Found> {
+        val name = text.replace(BoxTitle.SEVERAL, " ").replace(Regex("\\s+"), " ").trim(' ', '-', ':', ',').ifEmpty { text }
+        val boxes = search(Kind.BOX, name).filter { f -> f.names.any { Films.plain(it.replace(BoxTitle.SAGA, "")).startsWith(Films.plain(name)) } }.take(2)
+        return boxes + search(Kind.FILM, name)
+    }
+
     /** The seasons of a series ("tv/85937"), without the specials. */
     suspend fun seasons(series: String): List<Found> = withContext(Dispatchers.IO) {
         val json = get(series, query = listOf("language" to ENGLISH))

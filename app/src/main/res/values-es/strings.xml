@@ -713,6 +713,7 @@
     <string name="film_minutes">%1$d min</string>
     <string name="kind_film">Película</string>
     <string name="kind_series">Serie</string>
+    <string name="kind_box_body">Caja con varias películas</string>
     <string name="kind_box">Caja</string>
     <string name="film_title">Título</string>
     <string name="film_year">Año</string>

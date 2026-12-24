@@ -51,6 +51,7 @@ import com.cehome.app.R
 import com.cehome.app.films.BadKeyException
 import com.cehome.app.films.BoxCode
 import com.cehome.app.films.BoxName
+import com.cehome.app.films.BoxTitle
 import com.cehome.app.films.Disc
 import com.cehome.app.films.Film
 import com.cehome.app.films.FilmPart
@@ -170,7 +171,9 @@ fun AddFilmSheet(app: CehomeApp, wanted: Boolean, code: String?, onDismiss: () -
             try {
                 val full = app.tmdb.details(found.source)
                 parts = full.parts
-                draft = full.copy(discs = blank.discs, edition = blank.edition, wanted = wanted, code = code)
+                // A trilogy: the first three are chosen, and the others can still be added.
+                val many = BoxTitle.howMany(text) ?: box?.let { BoxTitle.howMany(it.title) }
+                draft = full.copy(parts = if (many != null) full.parts.take(many) else full.parts, discs = blank.discs, edition = blank.edition, wanted = wanted, code = code)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -229,7 +232,7 @@ private fun ColumnScope.SearchTmdb(
         if (series == null) delay(450)
         onProblem(null)
         try {
-            found = if (series != null) app.tmdb.seasons(series.source) else app.tmdb.search(kind, asked)
+            found = if (series != null) app.tmdb.seasons(series.source) else if (kind == Kind.FILM) app.tmdb.searchFilms(asked) else app.tmdb.search(kind, asked)
             searched = asked
         } catch (e: CancellationException) {
             throw e
@@ -252,7 +255,7 @@ private fun ColumnScope.SearchTmdb(
             here.wanted -> stringResource(R.string.film_already_wanted)
             else -> listOfNotNull(stringResource(R.string.film_already_here), discLabel(here.discs)).joinToString(" · ")
         }
-        FoundRow(one.title, one.poster, one.year?.toString().orEmpty(), mine) { if (kind == Kind.SERIES && series == null) onSeries(one) else onOpen(one) }
+        FoundRow(one.title, one.poster, if (one.source.startsWith("collection/")) stringResource(R.string.kind_box_body) else one.year?.toString().orEmpty(), mine) { if (kind == Kind.SERIES && series == null) onSeries(one) else onOpen(one) }
     }
     if (connected && found.isEmpty() && searched.isNotEmpty() && searched == text.trim() && problem == null) Note(stringResource(R.string.film_none_found))
     CeReveal(text.isNotBlank()) { SoftButton(stringResource(R.string.film_by_hand, text.trim()), onByHand) }
