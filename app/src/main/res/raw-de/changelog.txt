@@ -1,3 +1,9 @@
+## 3.12.0
+- Filme lassen sich jetzt auch als Liste anzeigen, mit vollem Titel, Jahr, Regie, Discs und Bewertung. Die Taste ist neben der Sortierung, wie bei Musik.
+- Neuer Blu-ray-Filter (Filme, die nicht in 4K erscheinen). „Scannen“ ist jetzt im „+“-Menü.
+- Cover auswählen: Tippe auf der Seite eines Films auf das Cover, dann siehst du alle Cover, die TMDB für diesen Film oder diese Staffel hat.
+- Beim Suchen nach Titel erscheint jetzt auch die Box mit allen Filmen einer Saga („Jurassic Park“), ohne dass du „Box“ wählen musst. Wenn du „Trilogie“ schreibst, sind die ersten drei schon ausgewählt.
+
 ## 3.11.2
 - Beim Scannen einer Staffel wird jetzt genau diese Staffel gefunden, nicht ein Theaterstück oder eine Zusammenfassung mit ähnlichem Namen.
 - Neue Taste „Nicht dieser Film?“ auf der Seite eines Films: Sie schlägt den Barcode noch einmal nach und setzt den richtigen an seine Stelle.

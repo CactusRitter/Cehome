@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 3.12.0 — 2026-12-24
 - Películas también **como lista**, con el título entero, el año, la dirección, los discos y la nota: el botón está junto al orden, como en Música.
 - Filtro **Blu-ray** (las que no traen 4K). «Escanear» está ahora en el menú del «+».
 - **Elegir la carátula:** al tocarla en la ficha salen todas las que tiene TMDB de esa película o temporada.

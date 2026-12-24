@@ -1,3 +1,9 @@
+## 3.12.0
+- Films can now also be shown as a list, with the full title, year, director, discs and rating. The button is next to the sort button, as in Music.
+- New Blu-ray filter (films that do not come in 4K). “Scan” is now in the “+” menu.
+- Pick the cover: tap it on a film's page to see every cover TMDB has for that film or season.
+- Searching by title now also shows the box with all films of a saga (“Jurassic Park”), without having to choose “Box”. If you type “trilogy”, the first three are already selected.
+
 ## 3.11.2
 - Scanning a season of a series now finds that season, not a play or a compilation with a similar name.
 - New button “Not this film?” on a film's page: it looks the barcode up again and puts the right one in its place.

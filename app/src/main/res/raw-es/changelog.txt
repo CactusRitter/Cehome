@@ -1,3 +1,9 @@
+## 3.12.0
+- Las películas se pueden ver también como lista, con el título entero, el año, la dirección, los discos y la nota. El botón está junto al del orden, como en Música.
+- Filtro nuevo Blu-ray (las que no vienen en 4K). «Escanear» está ahora en el menú del «+».
+- Elegir la carátula: al tocarla en la ficha salen todas las que tiene TMDB de esa película o temporada.
+- Al buscar por título sale también la caja con todas las películas de una saga («Jurassic Park»), sin tener que elegir «Caja». Si escribes «trilogía», quedan elegidas las tres primeras.
+
 ## 3.11.2
 - Escanear una temporada de una serie encuentra ahora esa temporada, y no una obra de teatro o un recopilatorio de nombre parecido.
 - Botón nuevo «¿No es esta?» en la ficha: vuelve a buscar el código y pone la correcta en su lugar.
