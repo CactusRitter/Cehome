@@ -183,6 +183,10 @@ class BoxFinderTest {
         movies["Demon Slayer - Kimetsu no Yaiba - The Movie - Mugen Train"] = listOf(Triple(635302, "Demon Slayer -Kimetsu no Yaiba- The Movie: Mugen Train", 2020))
         series["Demon Slayer: Kimetsu no Yaiba"] = listOf(Triple(85937, "Demon Slayer: Kimetsu no Yaiba", 2019)); series["Demon Slayer Yaiba"] = series.getValue("Demon Slayer: Kimetsu no Yaiba")
         // A horror film of 2003, whose whole title is in the name of every one of them: it was what César got.
+        // And, as TMDB really has them, a play and a compilation of nearly every season (César's log, 2026-12-24).
+        movies["Demon Slayer: Kimetsu no Yaiba: Entertainment District Arc"] = listOf(Triple(1, "Demon Slayer: Kimetsu no Yaiba Entertainment District Infiltration Arc", 2021), Triple(2, "Demon Slayer: Kimetsu no Yaiba - Entertainment District Decisive Battle Arc", 2022))
+        movies["Demon Slayer - Kimetsu No Yaiba Part 1"] = listOf(Triple(3, "Demon Slayer: Kimetsu no Yaiba ON STAGE", 2020))
+        movies["Demon Slayer: Kimetsu no Yaiba: Unwavering Resolve Arc"] = listOf(Triple(4, "Demon Slayer: Kimetsu no Yaiba ON STAGE Unwavering Resolve Arc", 2020), Triple(5, "Demon Slayer: Kimetsu no Yaiba -To the Unwavering Resolve-", 2020))
         movies["Demon Slayer"] = listOf(Triple(43340, "Demon Slayer", 2003)); series["Demon Slayer"] = series.getValue("Demon Slayer Yaiba")
         shelf = emptyList()
         fun ask(title: String) = box(WorldShop.parse(title)!!)
@@ -290,6 +294,14 @@ class BoxFinderTest {
         assertEquals(listOf("The Matrix"), read("MATRIX"))
         assertEquals(listOf("Gladiator"), read("GLADIATOR")); assertEquals(listOf("Life of Pi"), read("LIFE OF PI"))
         assertEquals(emptyList<String>(), read("T W", "PA RT")); assertEquals(emptyList<String>(), read()); assertEquals(emptyList<String>(), read("THE OTHER ONE", "WHERE THERE IS NOTHING"))
+    }
+
+    /** The photo of César's Spanish box: "TRILOGÍA" was all that could be read, and five unknown films came out. */
+    @Test fun aWordAloneIsNoFilm() {
+        movies["Trilogía"] = listOf(Triple(1, "Diasporadical Trilogìa", 2016), Triple(2, "Trilogía Muda", 2019))
+        assertTrue(runBlocking { finder.byWords(listOf("TRILOGÍA", "4K")) }.options.isEmpty())
+        boxes["Jurassic Park"] = listOf(Triple(328, "Jurassic Park Collection", 0))
+        assertEquals("collection/328", runBlocking { finder.byWords(listOf("JURASSIC PARK", "TRILOGÍA", "4K ULTRA HD")) }.first())
     }
 
     @Test fun theWordsOfACover() {

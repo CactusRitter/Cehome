@@ -57,7 +57,7 @@ import java.io.File
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BoxSheet(
-    app: CehomeApp, code: String, before: String?, onDismiss: () -> Unit, onOpen: (String) -> Unit, onAgain: (String?) -> Unit, onConnections: () -> Unit, onSearch: (BoxName?) -> Unit,
+    app: CehomeApp, code: String, before: String?, onDismiss: () -> Unit, onOpen: (String) -> Unit, onAgain: (String?) -> Unit, onConnections: () -> Unit, replacing: String? = null, onSearch: (BoxName?) -> Unit,
 ) {
     val context = LocalContext.current
     val sheet = LocalSheet.current
@@ -128,6 +128,8 @@ fun BoxSheet(
             scope.launch {
                 try {
                     saved = app.boxFinder.keep(option, box, code, app.films, wanted)
+                    // It was taken for another one: that one goes.
+                    if (replacing != null && replacing != saved) app.films.delete(replacing)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

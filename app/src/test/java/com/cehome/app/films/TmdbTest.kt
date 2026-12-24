@@ -161,6 +161,17 @@ class TmdbTest {
         assertEquals(calls, asked.size)
     }
 
+    @Test fun aTrilogyWrittenByHand() = runBlocking {
+        answers["search/collection?Jurassic Park"] = """{"results":[{"id":328,"name":"Jurassic Park Collection","original_name":"Jurassic Park Collection","original_language":"en"}]}"""
+        answers["collection/328 en-US"] = """{"name":"Jurassic Park Collection","poster_path":"/c.jpg","parts":[${listOf(1993, 1997, 2001, 2015).joinToString(",") { movie(it, "Film $it", "$it-06-01") }}]}"""
+        answers["collection/328 es-ES"] = answers.getValue("collection/328 en-US")
+        for (title in listOf("Trilogía Jurassic Park", "Jurassic Park Trilogy", "Jurassic Park - Trilogía")) {
+            val box = tmdb.complete(Film(title = title, code = "8414533147897"))!!
+            assertEquals(listOf(title, "/c.jpg", "8414533147897"), listOf(box.title, box.poster, box.code))
+            assertEquals(listOf(1993, 1997, 2001), box.parts.map { it.year })
+        }
+    }
+
     @Test fun allTheMissingCoversOneAfterAnother() = runBlocking {
         val finder = FilmFinder(app.films, tmdb, CoroutineScope(Dispatchers.Default))
         answers["search/movie?Arrival"] = """{"results":[${movie(329865, "Arrival", "2016-11-10")}]}"""

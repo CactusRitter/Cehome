@@ -145,6 +145,13 @@ private fun CodeCard(app: CehomeApp, film: Film) {
         val code = film.code
         if (code != null) {
             Text(BoxCode.shown(code), style = MaterialTheme.typography.titleMedium)
+            // Badly recognised: the same code again, to choose another film in its place.
+            SoftButton(stringResource(R.string.film_code_not_this), {
+                val close = { sheet.value = null }
+                sheet.value = { BoxSheet(app, code, before = code, onDismiss = close, onOpen = { close() }, onAgain = { close() }, onConnections = close, replacing = film.id) { box ->
+                    sheet.value = { AddFilmSheet(app, wanted = film.wanted, code = code, onDismiss = close, onConnections = close, box = box) { app.films.delete(film.id) } }
+                } }
+            })
             SoftButton(stringResource(R.string.film_code_look_up), {
                 // Any search engine knows the barcode of a box; there is no free list of editions to ask.
                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=$code"))) }

@@ -302,9 +302,13 @@ class BoxFinder(private val shelf: () -> List<Film>, private val tmdb: Tmdb, pri
         val discs = BoxTitle.discs(lines)
         if (mine.isNotEmpty()) return BoxGuess(BoxName("", discs = discs), mine.map { BoxOption(it) })
         val clean = lines.map(BoxTitle::clean).filter { Films.plain(it).length >= 3 }
-        val queries = listOf(clean.take(3).joinToString(" "), clean.take(2).joinToString(" ")) + clean.take(4)
+        val words = clean.map { it.replace(BoxTitle.SEVERAL, " ").trim() }.filter { Films.plain(it).length >= 3 }
+        val queries = listOf(words.take(3).joinToString(" "), words.take(2).joinToString(" ")) + words.take(4)
+        val several = BoxTitle.SEVERAL.containsMatchIn(lines.joinToString(" "))
         for (query in queries.filter { it.isNotBlank() }.distinct()) {
-            val found = search(Kind.FILM, query, null).ifEmpty { search(Kind.SERIES, query, null) }
+            // Only what can be read on the box: "Trilogía" alone found five films nobody had heard of.
+            val found = (if (several) search(Kind.BOX, query, null) else emptyList()).ifEmpty { search(Kind.FILM, query, null) }.ifEmpty { search(Kind.SERIES, query, null) }
+                .filter { f -> f.names.any { onCover(it.replace(BoxTitle.SAGA, ""), cover) } }
             if (found.isNotEmpty()) return BoxGuess(BoxName("", discs = discs), found.map { BoxOption(found = it) }.take(MOST))
         }
         return BoxGuess(BoxName("", discs = discs), emptyList())
@@ -356,16 +360,9 @@ class BoxFinder(private val shelf: () -> List<Film>, private val tmdb: Tmdb, pri
         // Films and series together, the one that fits best first: there is a film of 2003 called just "Demon Slayer", which
         // is also in "Demon Slayer: Kimetsu no Yaiba – Part 2" (César, 2026-12-24).
         val best = (if (several) fitting(Kind.BOX).map { Kind.BOX to it } else emptyList())
-            .ifEmpty { (if (season != null) emptyList() else fitting(Kind.FILM).map { Kind.FILM to it }) + fitting(Kind.SERIES).map { Kind.SERIES to it } }
+            .ifEmpty { (if (season != null) emptyList() else fitting(Kind.FILM).map { Kind.FILM to it }) + fitting(Kind.SERIES).take(2).flatMap { seasonsOf(it, box, season) }.map { Kind.SERIES to it } }
             .sortedByDescending { it.second.second }.take(MOST)
-        val right = best.flatMapIndexed { i, (kind, found) ->
-            val one = found.first
-            when {
-                kind != Kind.SERIES || i > 1 -> listOf(one)
-                season != null -> tmdb.seasons(one.source).filter { it.source.endsWith("/$season") }.map { it.copy(title = one.title + ": " + it.title) }.ifEmpty { listOf(one) }
-                else -> seasonNamed(one, box)
-            }
-        }
+        val right = best.map { it.second.first }
         // Those of the shelf first; one film of a box with several counts too.
         val mine = right.flatMap { f ->
             open.filter { film -> film.source != null && (film.source == f.source || f.source.startsWith("tv/") && film.source.startsWith(f.source + "/")) || film.parts.any { Films.plain(it.title) == Films.plain(f.title) } }
@@ -373,10 +370,20 @@ class BoxFinder(private val shelf: () -> List<Film>, private val tmdb: Tmdb, pri
         return (mine.map { BoxOption(it) } + right.filter { f -> mine.none { it.source == f.source } }.map { BoxOption(found = it) }).take(MOST)
     }
 
-    /** A series whose season is said by its name ("… Swordsmith Village Arc"): that one, and if none is, the series itself. */
-    private suspend fun seasonNamed(series: Found, box: BoxName): List<Found> = tmdb.seasons(series.source)
-        .filter { season -> !BoxTitle.SEASON.containsMatchIn(season.title) && BoxTitle.fits(season.title, box.title) != null }
-        .map { it.copy(title = series.title + ": " + it.title, poster = it.poster ?: series.poster) }.ifEmpty { listOf(series) }
+    /**
+     * A series and how well it fits: the season the box says, by its number or by its name ("… Swordsmith Village Arc"), and
+     * if it says none, the series itself. The name of the season counts as part of the title: TMDB also has, as films, a
+     * play and a compilation of nearly every season, with one word more.
+     */
+    private suspend fun seasonsOf(fit: Pair<Found, Int>, box: BoxName, number: Int?): List<Pair<Found, Int>> {
+        val (series, how) = fit
+        val seasons = tmdb.seasons(series.source)
+        fun whole(season: Found) = season.copy(title = series.title + ": " + season.title, poster = season.poster ?: series.poster)
+        val right = if (number != null) seasons.filter { it.source.endsWith("/$number") }.map { whole(it) to how }
+        else seasons.filter { !BoxTitle.SEASON.containsMatchIn(it.title) && BoxTitle.fits(it.title, box.title) != null }
+            .map { season -> whole(season) to maxOf(how, series.names.mapNotNull { BoxTitle.fits(it + " " + season.title, box.title) }.maxOrNull() ?: how) }
+        return right.ifEmpty { listOf(fit) }
+    }
 
     /** What TMDB calls it in German, Spanish, English and the language of the phone, each film once. */
     private suspend fun search(kind: Kind, query: String, year: Int?): List<Found> = coroutineScope {

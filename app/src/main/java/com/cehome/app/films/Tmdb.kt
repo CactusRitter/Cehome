@@ -134,14 +134,24 @@ class Tmdb(private val keys: KeyBox, private val base: HttpUrl = "https://api.th
      * is the same: a wrong cover is worse than none. Null if there is nothing.
      */
     suspend fun complete(film: Film): Film? {
-        val source = film.source ?: match(film.title, film.year, search(Kind.FILM, film.title, film.year))?.source ?: return null
+        val several = BoxTitle.howMany(film.title)
+        val source = film.source ?: (if (several == null) match(film.title, film.year, search(Kind.FILM, film.title, film.year)) else saga(film.title))?.source ?: return null
         val found = details(source)
-        val parts = if (film.parts.isEmpty()) found.parts else film.parts.map { mine ->
+        val parts = if (film.parts.isEmpty()) (if (several != null) found.parts.take(several) else found.parts) else film.parts.map { mine ->
             val same = found.parts.firstOrNull { it.year == mine.year } ?: found.parts.firstOrNull { Films.plain(it.title) == Films.plain(mine.title) }
             mine.copy(poster = mine.poster ?: same?.poster, year = mine.year ?: same?.year, source = mine.source ?: same?.source)
         }
         val full = film.copy(info = found.info, source = source, year = film.year ?: found.year, minutes = film.minutes ?: found.minutes, about = film.about ?: found.about, poster = film.poster ?: found.poster, parts = parts)
         return if (parts.isEmpty()) full else withPeople(full)
+    }
+
+    /** A box written by hand as "Trilogía Jurassic Park": the saga of that name. */
+    private suspend fun saga(title: String): Found? {
+        val name = title.replace(BoxTitle.SEVERAL, " ").replace(Regex("\\s+"), " ").trim(' ', '-', ':', ',')
+        if (name.isEmpty()) return null
+        return listOf(ENGLISH, "de-DE", "es-ES").firstNotNullOfOrNull { language ->
+            search(Kind.BOX, name, language = language).firstOrNull { f -> f.names.any { Films.sortKey(it.replace(BoxTitle.SAGA, "")) == Films.sortKey(name) } }
+        }
     }
 
     private fun match(title: String, year: Int?, found: List<Found>): Found? {

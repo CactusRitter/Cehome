@@ -1,6 +1,9 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Escanear una temporada compara con el nombre de la temporada: TMDB tiene, como películas, una obra de teatro y un recopilatorio de casi cada una (Demon Slayer).
+- «¿No es esta?» en la ficha: vuelve a buscar el código y cambia la película equivocada.
+- Una trilogía escrita a mano se completa con la saga; la foto solo propone títulos que se leen en ella.
 
 ## 3.11.1 — 2026-12-24
 - Escanear compara películas y series y elige la que mejor encaja con el nombre de la caja: con las cajas de Demon Slayer salía una película de terror de 2003.
