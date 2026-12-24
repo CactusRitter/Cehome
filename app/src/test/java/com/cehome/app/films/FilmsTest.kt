@@ -52,6 +52,7 @@ class FilmsTest {
         assertEquals(listOf("Alita", "Dune", "Her"), titles(FilmFilter.ALL))
         assertEquals(listOf("Alita", "Dune"), titles(FilmFilter.UHD))
         assertEquals(listOf("Alita"), titles(FilmFilter.THREE_D))
+        assertEquals(listOf("Her"), titles(FilmFilter.BLURAY))
         assertEquals(listOf("Heat"), titles(FilmFilter.WANTED))
         assertEquals(listOf("Her", "Alita", "Dune"), titles(FilmFilter.ALL, FilmOrder.RATING))
         assertEquals(listOf("Dune", "Alita", "Her"), titles(FilmFilter.ALL, FilmOrder.YEAR))

@@ -1,5 +1,7 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.springClickable
+import androidx.compose.ui.semantics.Role
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -78,7 +80,14 @@ fun FilmPage(app: CehomeApp, id: String, onBack: () -> Unit) {
 private fun FilmBody(app: CehomeApp, film: Film) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Poster(film.title, film.poster, Modifier.width(168.dp))
+        val sheet = LocalSheet.current
+        val connected by app.tmdb.connected.collectAsState()
+        val source = film.source
+        // Another cover: the one TMDB likes best is not always the one of the box.
+        val change = if (source == null || !connected) Modifier else Modifier.springClickable(role = Role.Button, onClickLabel = stringResource(R.string.film_cover_change), shape = tileShape()) {
+            sheet.value = { CoverSheet(app, source, film.poster, { sheet.value = null }) { path -> app.films.update(film.id) { it.copy(poster = path) } } }
+        }
+        Poster(film.title, film.poster, Modifier.width(168.dp).then(change))
         val discs = film.discs.sorted().map { stringResource(discName(it)) }
         Text(
             (discs + listOfNotNull(film.edition)).joinToString(" · ").ifEmpty { stringResource(R.string.film_no_disc) }, Modifier.padding(horizontal = 12.dp),

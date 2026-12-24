@@ -1,6 +1,9 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- Películas también **como lista**, con el título entero, el año, la dirección, los discos y la nota: el botón está junto al orden, como en Música.
+- Filtro **Blu-ray** (las que no traen 4K). «Escanear» está ahora en el menú del «+».
+- **Elegir la carátula:** al tocarla en la ficha salen todas las que tiene TMDB de esa película o temporada.
 - **Buscar por título** enseña también la caja con todas las películas de una saga («Jurassic Park»), sin tener que elegir «Caja»; si escribes «trilogía», deja elegidas las tres primeras.
 
 ## 3.11.2 — 2026-12-24

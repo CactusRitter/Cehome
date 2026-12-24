@@ -29,6 +29,7 @@ data class AppSettings(
     val favorites: List<String> = emptyList(),
     /** Your playlists as rows (true) or as covers side by side. */
     val playlistsAsList: Boolean = false,
+    val filmsAsList: Boolean = false,
     /** "Room/plug" of the plugs to treat as lights (Settings → Plugs, each one confirmed). */
     val plugsAsLights: Set<String> = emptySet(),
     /** Where Settings sits on a wide screen (-1 left, 0 centre, 1 right), as in every Ce app. */
@@ -56,6 +57,7 @@ class SettingsRepository(context: Context) {
         return AppSettings(c.accent, c.customHue, c.themeMode, c.themeStyle, c.skin, c.depth3d, c.transparency, c.checkUpdates,
             prefs.getString(KEY_FAVORITES, "").orEmpty().split("\n").filter { it.isNotEmpty() },
             prefs.getBoolean(KEY_PLAYLISTS_LIST, false),
+            prefs.getBoolean(KEY_FILMS_LIST, false),
             prefs.getString(KEY_PLUGS_AS_LIGHTS, "").orEmpty().split("\n").filter { it.isNotEmpty() }.toSet(),
             c.settingsDock,
             prefs.getBoolean(KEY_DETAIL_LEFT, false),
@@ -80,6 +82,7 @@ class SettingsRepository(context: Context) {
     fun setDetailOnLeft(value: Boolean) = save { putBoolean(KEY_DETAIL_LEFT, value) }
     fun setDetailLook(value: Int) = save { putInt(KEY_DETAIL_LOOK, value.coerceIn(0, 1)) }
     fun setPlaylistsAsList(value: Boolean) = save { putBoolean(KEY_PLAYLISTS_LIST, value) }
+    fun setFilmsAsList(value: Boolean) = save { putBoolean(KEY_FILMS_LIST, value) }
     /** Rooms that are not in the house right now keep their place at the end of the list. */
     fun setRoomOrder(names: List<String>) {
         val absent = _state.value.roomOrder.filter { old -> names.none { it.equals(old, true) } }
@@ -114,6 +117,7 @@ class SettingsRepository(context: Context) {
         private const val KEY_UPDATES = "check_updates"
         private const val KEY_FAVORITES = "favorites"
         private const val KEY_PLAYLISTS_LIST = "playlists_list"
+        private const val KEY_FILMS_LIST = "films_as_list"
         private const val KEY_PLUGS_AS_LIGHTS = "plugs_as_lights"
         private const val KEY_DETAIL_LEFT = "detail_on_left"
         private const val KEY_DETAIL_LOOK = "detail_look"

@@ -676,6 +676,7 @@
     <string name="film_cast">Cast</string>
     <string name="film_genre">Genre</string>
     <string name="film_in_the_box">In this box</string>
+    <string name="film_cover_change">Choose another cover</string>
     <string name="film_code">Barcode</string>
     <string name="film_code_body">The number on the back of the box says which edition it is.</string>
     <string name="film_code_type">Type it</string>

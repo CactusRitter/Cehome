@@ -168,6 +168,17 @@ class TmdbTest {
         assertEquals(listOf("collection/328", "movie/329"), tmdb.searchFilms("Jurassic Park Trilogía").map { it.source })
     }
 
+    @Test fun theCoversOfASeasonAndOfItsSeries() = runBlocking {
+        fun posters(vararg all: Pair<String, Double>) = """{"posters":[${all.joinToString(",") { (p, v) -> """{"file_path":"$p","vote_average":$v}""" }}]}"""
+        answers["tv/85937/season/1/images null"] = posters("/dark.jpg" to 5.8, "/yellow.jpg" to 5.2); answers["tv/85937/images null"] = posters("/series.jpg" to 5.0, "/dark.jpg" to 5.8)
+        assertEquals(listOf("/dark.jpg", "/yellow.jpg", "/series.jpg"), tmdb.covers("tv/85937"))
+        // A season without covers of its own still has those of the series.
+        assertEquals(listOf("/dark.jpg", "/series.jpg"), tmdb.covers("tv/85937/4"))
+        answers["movie/1/images null"] = posters("/a.jpg" to 1.0)
+        assertEquals(listOf("/a.jpg"), tmdb.covers("movie/1"))
+        assertTrue(tmdb.covers("movie/2").isEmpty())
+    }
+
     @Test fun aTrilogyWrittenByHand() = runBlocking {
         answers["search/collection?Jurassic Park"] = """{"results":[{"id":328,"name":"Jurassic Park Collection","original_name":"Jurassic Park Collection","original_language":"en"}]}"""
         answers["collection/328 en-US"] = """{"name":"Jurassic Park Collection","poster_path":"/c.jpg","parts":[${listOf(1993, 1997, 2001, 2015).joinToString(",") { movie(it, "Film $it", "$it-06-01") }}]}"""

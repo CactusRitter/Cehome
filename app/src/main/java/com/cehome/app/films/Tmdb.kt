@@ -85,6 +85,21 @@ class Tmdb(private val keys: KeyBox, private val base: HttpUrl = "https://api.th
         return boxes + search(Kind.FILM, name)
     }
 
+    /**
+     * All the covers there are of [source], the best liked first: a season has those of its series too, and a series those of
+     * its first season (sold in two parts, each box has a cover of its own: César's Demon Slayer).
+     */
+    suspend fun covers(source: String): List<String> = withContext(Dispatchers.IO) {
+        val (kind, id, season) = source.split('/').let { Triple(it[0], it[1], it.getOrNull(2)) }
+        val whole = "$kind/$id/images"
+        val places = if (kind != Kind.SERIES.path) listOf(whole) else if (season != null) listOf("$kind/$id/season/$season/images", whole) else listOf("$kind/$id/season/1/images", whole)
+        places.flatMap { place ->
+            // Without a language it gives those of all of them.
+            val json = try { get(place) } catch (e: TmdbAnswerException) { if (e.code != 404) throw e; null }
+            json?.optJSONArray("posters").objects().sortedByDescending { it.optDouble("vote_average", 0.0) }.mapNotNull { it.text("file_path") }
+        }.distinct().take(MOST_COVERS)
+    }
+
     /** The seasons of a series ("tv/85937"), without the specials. */
     suspend fun seasons(series: String): List<Found> = withContext(Dispatchers.IO) {
         val json = get(series, query = listOf("language" to ENGLISH))
@@ -190,6 +205,7 @@ class Tmdb(private val keys: KeyBox, private val base: HttpUrl = "https://api.th
 
     companion object {
         private const val ENGLISH = "en-US"
+        private const val MOST_COVERS = 60
         /** How many actors a page names. */
         private const val CAST = 8
 

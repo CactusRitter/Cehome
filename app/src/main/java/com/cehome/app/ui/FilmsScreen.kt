@@ -1,5 +1,7 @@
 package com.cehome.app.ui
 
+import com.ce.kit.ui.GridViewIcon
+import androidx.compose.foundation.layout.width
 import com.ce.kit.ui.CeUnderHeader
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.activity.compose.BackHandler
@@ -144,7 +146,16 @@ fun FilmsScreen(app: CehomeApp, wide: Boolean, looks: AppSettings, onBack: () ->
         CeUnderHeader(grid.canScrollBackward, header = {
             CeBackHeader(
                 onBack, stringResource(R.string.back), stringResource(R.string.tab_films), beside.padding(horizontal = 12.dp),
-                end = { GlassIconButton(Icons.Filled.Add, stringResource(R.string.film_add), { add() }) },
+                end = {
+                    var adding by remember { mutableStateOf(false) }
+                    Box {
+                        GlassIconButton(Icons.Filled.Add, stringResource(R.string.film_add), { adding = true })
+                        GlassMenu(adding, { adding = false }) {
+                            GlassMenuItem(stringResource(R.string.film_scan), { adding = false; scan() }, BarcodeIcon)
+                            GlassMenuItem(stringResource(R.string.film_box_search), { adding = false; add() }, Icons.Filled.Search)
+                        }
+                    }
+                },
             )
         }, background = true) { top ->
             LazyVerticalGrid(
@@ -160,7 +171,7 @@ fun FilmsScreen(app: CehomeApp, wide: Boolean, looks: AppSettings, onBack: () ->
                     GlassTextField(query, { query = it }, Modifier.focusRequester(rememberFocus()), placeholder = stringResource(R.string.film_search_shelf), singleLine = true, trailingIcon = { PlainIconButton(BarcodeIcon, stringResource(R.string.film_scan), { scan() }) })
                 }
                 row("filters") {
-                    Filters(films, filter, { filter = it }, searching, { if (searching) stopSearch() else searching = true }, { scan() })
+                    Filters(films, filter, { filter = it }, searching, { if (searching) stopSearch() else searching = true })
                 }
                 if (shown.isEmpty()) row("empty") {
                     when {
@@ -168,8 +179,9 @@ fun FilmsScreen(app: CehomeApp, wide: Boolean, looks: AppSettings, onBack: () ->
                         filter == FilmFilter.WANTED -> EmptyState(FilmIcon, stringResource(R.string.films_wanted_empty), stringResource(R.string.films_wanted_empty_body), primaryAction = stringResource(R.string.film_add) to { add() })
                         else -> EmptyState(FilmIcon, stringResource(R.string.films_empty), stringResource(R.string.films_empty_body), primaryAction = stringResource(R.string.film_add) to { add() })
                     }
-                } else row("order") { OrderRow(shown.size, order) { order = it } }
-                items(shown, key = { it.id }) { film -> CeItem { FilmTile(film) { open = film.id } } }
+                } else row("order") { OrderRow(shown.size, order, looks.filmsAsList, app.settings::setFilmsAsList) { order = it } }
+                if (looks.filmsAsList) items(shown, key = { it.id }, span = { if (wide) GridItemSpan((maxLineSpan / 2).coerceAtLeast(1)) else GridItemSpan(maxLineSpan) }) { film -> CeItem { FilmRow(film) { open = film.id } } }
+                else items(shown, key = { it.id }) { film -> CeItem { FilmTile(film) { open = film.id } } }
             }
         }
         DetailFrame(wide, looks.detailOnLeft, DetailLook.entries[looks.detailLook], open, { open = null }) { id -> FilmPage(app, id) { open = null } }
@@ -191,11 +203,10 @@ internal fun rememberFocus(): FocusRequester {
 private fun LazyGridScope.row(key: String, content: @Composable () -> Unit) = item(key, span = { GridItemSpan(maxLineSpan) }) { CeItem(content) }
 
 @Composable
-private fun Filters(films: List<Film>, filter: FilmFilter, onFilter: (FilmFilter) -> Unit, searching: Boolean, onSearch: () -> Unit, onScan: () -> Unit) {
-    val names = mapOf(FilmFilter.ALL to R.string.films_all, FilmFilter.UHD to R.string.disc_uhd_short, FilmFilter.THREE_D to R.string.disc_3d_short, FilmFilter.WANTED to R.string.films_wanted)
+private fun Filters(films: List<Film>, filter: FilmFilter, onFilter: (FilmFilter) -> Unit, searching: Boolean, onSearch: () -> Unit) {
+    val names = mapOf(FilmFilter.ALL to R.string.films_all, FilmFilter.UHD to R.string.disc_uhd_short, FilmFilter.BLURAY to R.string.disc_bluray, FilmFilter.THREE_D to R.string.disc_3d_short, FilmFilter.WANTED to R.string.films_wanted)
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SelectableChip(stringResource(R.string.film_search), searching, onSearch, leading = { Icon(Icons.Filled.Search, null, Modifier.size(18.dp)) })
-        SelectableChip(stringResource(R.string.film_scan_short), false, onScan, leading = { Icon(BarcodeIcon, null, Modifier.size(18.dp)) })
         FilmFilter.entries.forEach { one ->
             val count = films.count(one::accepts)
             // A kind of disc he has none of is not offered.
@@ -205,7 +216,7 @@ private fun Filters(films: List<Film>, filter: FilmFilter, onFilter: (FilmFilter
 }
 
 @Composable
-private fun OrderRow(count: Int, order: FilmOrder, onOrder: (FilmOrder) -> Unit) {
+private fun OrderRow(count: Int, order: FilmOrder, asList: Boolean, onAsList: (Boolean) -> Unit, onOrder: (FilmOrder) -> Unit) {
     val names = mapOf(FilmOrder.TITLE to R.string.films_by_title, FilmOrder.RATING to R.string.films_by_rating, FilmOrder.YEAR to R.string.films_by_year, FilmOrder.ADDED to R.string.films_by_added)
     var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -214,6 +225,11 @@ private fun OrderRow(count: Int, order: FilmOrder, onOrder: (FilmOrder) -> Unit)
             TextAction(stringResource(names.getValue(order)) + " ▾", { menu = true })
             GlassMenu(menu, { menu = false }) { FilmOrder.entries.forEach { one -> GlassMenuItem(stringResource(names.getValue(one)), { onOrder(one); menu = false }) } }
         }
+        // The same switch as the playlists of Music.
+        PlainIconButton(
+            if (asList) GridViewIcon else ListViewIcon, stringResource(if (asList) R.string.view_as_covers else R.string.view_as_list), { onAsList(!asList) },
+            tint = onBackdrop(MaterialTheme.colorScheme.onSurfaceVariant),
+        )
     }
 }
 
@@ -263,6 +279,25 @@ private fun FilmTile(film: Film, onClick: () -> Unit) {
     Poster(film.title, film.poster, Modifier.fillMaxWidth().anchorOnPress().springClickable(shape = shape, onClick = onClick)) {
         discLabel(film.discs)?.let { Label(it, Modifier.align(Alignment.TopEnd)) }
         film.rating?.let { Label("★ $it", Modifier.align(Alignment.BottomStart)) }
+    }
+}
+
+/** A film in one line, with its whole title and what does not fit on a cover. */
+@Composable
+private fun FilmRow(film: Film, onClick: () -> Unit) {
+    val shape = tileShape()
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().anchorOnPress().glass(shape, GlassKind.Card).clip(shape).springClickable(onClick = onClick).padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Poster(film.title, film.poster, Modifier.width(52.dp), small = true)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(film.title, style = MaterialTheme.typography.titleSmall)
+            Text(listOfNotNull(film.year?.toString(), film.info?.directors?.take(2)?.joinToString()?.ifEmpty { null }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Text(listOfNotNull(discLabel(film.discs), film.edition).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        }
+        film.rating?.let { Text("★ $it", style = MaterialTheme.typography.titleSmall, color = colors.primary) }
     }
 }
 

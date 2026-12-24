@@ -56,11 +56,13 @@ enum class FilmOrder { TITLE, RATING, YEAR, ADDED }
 
 /** What the shelf shows. */
 enum class FilmFilter {
-    ALL, UHD, THREE_D, WANTED;
+    ALL, UHD, BLURAY, THREE_D, WANTED;
 
     fun accepts(film: Film) = when (this) {
         ALL -> !film.wanted
         UHD -> !film.wanted && Disc.UHD in film.discs
+        // What its cover says: a 4K box brings the Blu-ray too almost always.
+        BLURAY -> !film.wanted && Disc.BLURAY in film.discs && Disc.UHD !in film.discs
         THREE_D -> !film.wanted && Disc.BLURAY_3D in film.discs
         WANTED -> film.wanted
     }

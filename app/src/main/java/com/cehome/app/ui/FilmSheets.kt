@@ -1,5 +1,9 @@
 package com.cehome.app.ui
 
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.layout.PaddingValues
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -346,4 +350,41 @@ private fun FilmForm(film: Film, allParts: List<FilmPart>, onChange: (Film) -> U
         !film.code.isNullOrBlank() && !BoxCode.valid(film.code) -> Note(stringResource(R.string.film_code_wrong), error = true)
     }
     GlassTextField(film.edition.orEmpty(), { onChange(film.copy(edition = it)) }, label = stringResource(R.string.film_edition), singleLine = true)
+}
+
+/** All the covers TMDB has of a film or a season, to choose the one of the box. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun CoverSheet(app: CehomeApp, source: String, current: String?, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    var covers by remember { mutableStateOf<List<String>?>(null) }
+    var problem by remember { mutableStateOf<Int?>(null) }
+    val controller = rememberGlassSheetController()
+    LaunchedEffect(source) {
+        try {
+            covers = app.tmdb.covers(source)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            problem = problemOf(e)
+        }
+    }
+    val title = stringResource(R.string.film_cover_change)
+    GlassSheet(onDismissed = onDismiss, controller = controller, paneTitle = title, expandable = true) {
+        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            problem?.let { Note(stringResource(it), error = true) }
+            if (covers == null && problem == null) Note(stringResource(R.string.loading))
+            if (covers?.isEmpty() == true) Note(stringResource(R.string.film_none_found))
+            LazyVerticalGrid(
+                GridCells.Adaptive(96.dp), Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(covers.orEmpty(), key = { it }) { path ->
+                    Poster("", path, Modifier.fillMaxWidth().springClickable(role = Role.Button, shape = tileShape()) { onPick(path); controller.close() }, small = true) {
+                        if (path == current) com.ce.kit.ui.glass.SelectionBadge(Modifier.align(Alignment.TopEnd).padding(6.dp))
+                    }
+                }
+            }
+        }
+    }
 }

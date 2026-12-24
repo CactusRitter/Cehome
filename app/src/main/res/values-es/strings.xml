@@ -678,6 +678,7 @@
     <string name="film_cast">Reparto</string>
     <string name="film_genre">Género</string>
     <string name="film_in_the_box">En esta caja</string>
+    <string name="film_cover_change">Elegir otra carátula</string>
     <string name="film_code">Código de barras</string>
     <string name="film_code_body">El número de detrás de la caja dice qué edición es.</string>
     <string name="film_code_type">Escribirlo</string>
