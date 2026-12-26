@@ -49,12 +49,16 @@ class FakeGoogle : GoogleHouse {
 
     /** So many readings fail before it answers, as when Cehome has just woken up. */
     var slowReadings = 0
+
+    /** How long it takes to answer, and how many times it was asked. */
+    var delay = 0L
+    @Volatile var readings = 0
     val orders = CopyOnWriteArrayList<String>()
 
     override fun attach(activity: ComponentActivity) = Unit
     override val permission = MutableStateFlow(PermissionsState.GRANTED)
     override suspend fun requestAccess() = true
-    override suspend fun load(): Pair<List<Room>, List<Media>> { check(!unreachable && slowReadings-- <= 0) { "no network" }; return rooms to speakers }
+    override suspend fun load(): Pair<List<Room>, List<Media>> { readings++; kotlinx.coroutines.delay(delay); check(!unreachable && slowReadings-- <= 0) { "no network" }; return rooms to speakers }
     override suspend fun media() = load().second
     private fun order(id: String, text: String) { check(!unreachable && id !in broken) { "$id does not answer" }; orders += text }
     override suspend fun setOn(id: String, on: Boolean) = order(id, (if (on) "on " else "off ") + id)

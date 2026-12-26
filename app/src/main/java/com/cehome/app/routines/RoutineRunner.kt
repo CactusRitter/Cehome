@@ -155,7 +155,7 @@ object RoutineRunner {
             // The phone joins the home Wi‑Fi a little after crossing into the circle.
             for (i in 0 until 24) { if (app.home.bridgeNearby()) break; delay(10_000) }
         }
-        val house = if (routine.conditions.any { it is Condition.DeviceIs }) app.home.loadNow() else app.home.state.value
+        val house = if (routine.conditions.any { it is Condition.DeviceIs }) app.home.loadLights() else app.home.state.value
         val home = if (routine.conditions.any { it is Condition.Presence }) presence(app) else null
         val unmet = unmetCondition(routine, ZonedDateTime.now(), app.routines.place.value, home, house.rooms) ?: return true
         AppLog.i(TAG, "$id: conditions do not hold")
@@ -188,7 +188,10 @@ object RoutineRunner {
         val app = context.applicationContext as CehomeApp
         val routine = app.routines.routine(id) ?: return null
         if (routine.steps.isEmpty()) return null
-        var house = app.home.loadNow()
+        // At home the bridge answers at once and is all the lights need: Google Home, slow when it has just been woken up, kept
+        // César 20 s in the dark on arriving (his log, 2026-12-19, 20 and 26). It is read when a step is for a speaker or a screen.
+        var house = app.home.loadLights()
+        var speakers = false
         var patience = INLINE_WAIT
         for (index in from until routine.steps.size) {
             reaching(index)
@@ -208,8 +211,9 @@ object RoutineRunner {
             while (step.needsHouse && house.lightsFrom == null && asked++ < REREADS) {
                 AppLog.i(TAG, "$id: the house does not answer, asking again")
                 delay(rereadPause)
-                house = app.home.loadNow()
+                house = app.home.loadLights()
             }
+            if (step is Step.Media && !speakers) { house = app.home.loadNow(); speakers = true }
             val done = runCatching { perform(context, routine, index, step, house, depth) }.onFailure {
                 // Stopped from outside (Android, or the same routine started again): that is not a step that failed.
                 currentCoroutineContext().ensureActive()
@@ -219,7 +223,7 @@ object RoutineRunner {
                 finish(context, routine, false, RoutineText.step(context, step).first)
                 return index
             }
-            if (step is Step.Wait) house = app.home.loadNow()
+            if (step is Step.Wait) { house = app.home.loadLights(); speakers = false }
         }
         finish(context, routine, true, null)
         return null
@@ -315,7 +319,7 @@ object RoutineRunner {
         val step = routine.steps.getOrNull(index) as? Step.Lights ?: return
         runCatching {
             check(!late(due, System.currentTimeMillis(), LATE_REST)) { "too late" }
-            app.home.applyLights(lampsOf(step.targets, app.home.loadNow().rooms), false, null, null, 0)
+            app.home.applyLights(lampsOf(step.targets, app.home.loadLights().rooms), false, null, null, 0)
         }.onFailure {
             currentCoroutineContext().ensureActive()
             AppLog.e(TAG, "$id: could not turn off after ${step.offAfter} min", it)

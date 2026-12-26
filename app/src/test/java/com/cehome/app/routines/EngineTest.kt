@@ -71,6 +71,26 @@ class EngineTest {
         assertTrue(last()!!.ok)
     }
 
+    @Test fun atHomeTheLightsDoNotWaitForGoogleHome() {
+        // The logs of 19, 20 and 26 December: 20 s in the dark on arriving, until Google Home was given up.
+        app.googleHome.delay = 60_000
+        routine(Step.Lights(listOf(DeviceRef("Salón")), LightMode.ON))
+        val from = System.nanoTime()
+        assertTrue(run())
+        assertTrue((System.nanoTime() - from) / 1_000_000 < 10_000)
+        assertEquals(true, bridge.on("l1"))
+        assertEquals(0, app.googleHome.readings)
+    }
+
+    @Test fun aStepForASpeakerStillReadsGoogleHome() {
+        app.googleHome.speakers = listOf(Media("m1", "Altavoz", "Salón", true, true, 0.4f, null))
+        routine(Step.Lights(listOf(DeviceRef("Salón")), LightMode.ON), Step.Media("Altavoz", volume = 30))
+        assertTrue(run())
+        assertEquals(true, bridge.on("l1"))
+        assertEquals(1, app.googleHome.readings)
+        assertTrue(app.googleHome.orders.any { it.startsWith("volume") })
+    }
+
     @Test fun allOffNeverTouchesAPlug() {
         routine(Step.AllOff)
         assertTrue(run())

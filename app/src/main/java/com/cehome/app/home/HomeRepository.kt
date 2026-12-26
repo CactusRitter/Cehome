@@ -155,8 +155,8 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
     }
 
     /**
-     * Like [loadNow] but without waiting for Google Home when the bridge is here: for the widget and Quick Settings,
-     * which only switch lights and must be quick.
+     * Like [loadNow] but without waiting for Google Home when the bridge is here: for the widget, Quick Settings
+     * and the steps of a routine that are for lights, which must be quick.
      */
     suspend fun loadLights(): HomeState {
         if (!bridgeNearby() || !loadHue()) return loadNow()

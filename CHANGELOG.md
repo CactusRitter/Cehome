@@ -1,6 +1,7 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- **Al llegar a casa las luces se encienden sin esperar a Google Home.** Si tardaba en contestar, la rutina se quedaba 20 segundos parada aunque el puente de Hue ya estuviera listo. Vale para todos los pasos de luces, escenas y enchufes en casa.
 
 ## 3.12.1 — 2026-12-24
 - **Al salir de casa, si Google Home no contesta, lo vuelve a intentar** a los 2, 5, 10, 20 y 30 minutos, mientras sigas fuera; el aviso «no se pudo» desaparece solo cuando lo consigue.

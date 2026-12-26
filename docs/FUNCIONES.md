@@ -80,6 +80,7 @@ Qué es: app de casa (Android, Kotlin + Compose). Luces, enchufes y escenas de H
 - Sin pruebas: las pantallas, Google Home de verdad, la geovalla de Android y el dibujo de los widgets.
 
 ## Parece un fallo y no lo es
+- **Una rutina en casa no lee Google Home** si sus pasos son de luces, escenas o enchufes: con el puente basta y así no espera. Solo lo lee para un altavoz o una pantalla.
 - **El menú ☰ no se abre deslizando desde el borde**: es a propósito (igual en todas las apps Ce); deslizar solo lo cierra.
 - **No hay botón de actualizar**: se tira hacia abajo.
 - **El lector de códigos no se abre la primera vez**: lo están descargando los servicios de Google Play.
