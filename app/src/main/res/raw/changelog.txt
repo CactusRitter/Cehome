@@ -1,3 +1,6 @@
+## 3.12.2
+- At home, routines for lights, scenes and plugs no longer wait for Google Home. When it was slow to answer, the lights could take 20 seconds to come on as you arrived.
+
 ## 3.12.1
 - When you leave home and Google Home does not answer, Cehome tries again several times during the next hour, while you are still away. Before, the lights stayed on until you tapped the notice.
 - New in Settings → Home: let Cehome work without Android's battery limit, which can leave it without internet while the phone sleeps. Worth allowing if you use routines for leaving home.

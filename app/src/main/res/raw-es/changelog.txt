@@ -1,3 +1,6 @@
+## 3.12.2
+- En casa, las rutinas de luces, escenas y enchufes ya no esperan a Google Home. Si tardaba en contestar, las luces podían tardar 20 segundos en encenderse al llegar.
+
 ## 3.12.1
 - Al salir de casa, si Google Home no contesta, Cehome lo vuelve a intentar varias veces durante la hora siguiente, mientras sigas fuera. Antes las luces se quedaban encendidas hasta que tocabas el aviso.
 - Nuevo en Ajustes → Casa: dejar que Cehome funcione sin el límite de batería de Android, que puede dejarla sin internet mientras el móvil duerme. Conviene permitirlo si usas rutinas al salir.

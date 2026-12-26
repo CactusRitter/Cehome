@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 3.12.2 — 2026-12-26
 - **Al llegar a casa las luces se encienden sin esperar a Google Home.** Si tardaba en contestar, la rutina se quedaba 20 segundos parada aunque el puente de Hue ya estuviera listo. Vale para todos los pasos de luces, escenas y enchufes en casa.
 
 ## 3.12.1 — 2026-12-24

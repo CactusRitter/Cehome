@@ -1,3 +1,6 @@
+## 3.12.2
+- Zuhause warten Routinen für Lichter, Szenen und Steckdosen nicht mehr auf Google Home. Wenn es langsam antwortete, gingen die Lichter bei deiner Ankunft manchmal erst nach 20 Sekunden an.
+
 ## 3.12.1
 - Wenn du aus dem Haus gehst und Google Home nicht antwortet, versucht Cehome es in der nächsten Stunde mehrmals wieder, solange du unterwegs bist. Vorher blieben die Lichter an, bis du auf den Hinweis getippt hast.
 - Neu in Einstellungen → Zuhause: Cehome ohne die Akku-Grenze von Android arbeiten lassen, die ihm das Internet nehmen kann, während das Handy schläft. Das lohnt sich, wenn du Routinen beim Weggehen nutzt.
