@@ -36,6 +36,7 @@ import com.cehome.app.CehomeApp
 import com.cehome.app.R
 import com.cehome.app.films.Film
 import com.cehome.app.films.Series
+import com.cehome.app.films.episodes
 import com.cehome.app.films.isAnime
 import com.cehome.app.films.isSeries
 
@@ -75,6 +76,10 @@ fun SeriesPage(app: CehomeApp, key: String, onBack: () -> Unit, onOpen: (String)
     if (LocalInPanel.current) content() else Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }) { content() }
 }
 
+/** "Series" or "Film". */
+@Composable
+internal fun kindOf(film: Film): String = stringResource(if (film.isSeries) R.string.kind_series else R.string.kind_film)
+
 /** One box of the series; [end] takes the place of its stars. */
 @Composable
 private fun Member(series: Series, film: Film, onOpen: (String) -> Unit, end: (@Composable () -> Unit)? = null) = Row(
@@ -86,7 +91,7 @@ private fun Member(series: Series, film: Film, onOpen: (String) -> Unit, end: (@
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(name, style = MaterialTheme.typography.titleSmall)
         Text(
-            listOfNotNull(stringResource(R.string.kind_film).takeIf { !film.isSeries }, film.year?.toString(), discLabel(film.discs).takeIf { !film.wanted }, film.edition?.takeIf { it != name }).joinToString(" · "),
+            listOfNotNull(kindOf(film), film.episodes?.let { pluralStringResource(R.plurals.series_episodes, it, it) }, film.year?.toString(), discLabel(film.discs).takeIf { !film.wanted }, film.edition?.takeIf { it != name }).joinToString(" · "),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }

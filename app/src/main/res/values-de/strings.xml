@@ -768,6 +768,10 @@
         <item quantity="one">%1$d Box</item>
         <item quantity="other">%1$d Boxen</item>
     </plurals>
+    <plurals name="series_episodes">
+        <item quantity="one">%1$d Folge</item>
+        <item quantity="other">%1$d Folgen</item>
+    </plurals>
     <plurals name="films_covers_missing">
         <item quantity="one">%1$d Film hat kein Cover.</item>
         <item quantity="other">%1$d Filme haben kein Cover.</item>

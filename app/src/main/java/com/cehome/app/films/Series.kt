@@ -4,6 +4,12 @@ package com.cehome.app.films
 val Film.seriesKey: String? get() = source?.split('/')?.takeIf { it.size >= 2 && it[0] == Kind.SERIES.path }?.let { "${it[0]}/${it[1]}" }
 val Film.isSeries: Boolean get() = seriesKey != null
 
+/** Whether it is one season, whose episodes can be counted; not a piece of it ("Part 1"): TMDB does not know where it is cut. */
+val Film.isSeason: Boolean get() = isSeries && source!!.count { it == '/' } == 2
+
+/** The episodes of the season in the box, if they are known. */
+val Film.episodes: Int? get() = info?.episodes?.takeIf { it > 0 && isSeason && edition?.let(BoxTitle.PIECE::containsMatchIn) != true }
+
 /** What César says, or else what TMDB does (Japanese animation). */
 val Film.isAnime: Boolean get() = anime ?: info?.anime ?: false
 

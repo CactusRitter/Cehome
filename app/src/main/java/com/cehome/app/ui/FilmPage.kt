@@ -1,7 +1,5 @@
 package com.cehome.app.ui
 
-import com.ce.kit.ui.springClickable
-import androidx.compose.ui.semantics.Role
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -32,7 +30,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ce.kit.ui.AccentButton
@@ -43,12 +43,15 @@ import com.ce.kit.ui.glass.GlassIconButton
 import com.ce.kit.ui.glass.GlassKind
 import com.ce.kit.ui.glass.glass
 import com.ce.kit.ui.glass.onBackdrop
+import com.ce.kit.ui.springClickable
 import com.cehome.app.CehomeApp
 import com.cehome.app.R
 import com.cehome.app.films.BoxCode
 import com.cehome.app.films.Disc
 import com.cehome.app.films.Film
 import com.cehome.app.films.Series
+import com.cehome.app.films.episodes
+import com.cehome.app.films.isSeries
 import kotlinx.coroutines.launch
 
 /** One film: its cover, its stars, which edition the box is and what it is about. */
@@ -71,7 +74,7 @@ fun FilmPage(app: CehomeApp, id: String, onBack: () -> Unit) {
         DetailPage(header = {
             CeBackHeader(
                 onBack, stringResource(R.string.back), series?.nameOf(film) ?: film.title,
-                subtitle = listOfNotNull(series?.name, film.year?.toString(), film.minutes?.let { length(it) }).joinToString(" · ").ifEmpty { null },
+                subtitle = listOfNotNull(series?.name ?: kindOf(film).takeIf { film.isSeries }, film.year?.toString(), film.minutes?.let { length(it) }, film.episodes?.let { pluralStringResource(R.plurals.series_episodes, it, it) }).joinToString(" · ").ifEmpty { null },
                 end = { GlassIconButton(Icons.Filled.Edit, stringResource(R.string.film_edit), edit) },
             )
         }) { FilmBody(app, film) }

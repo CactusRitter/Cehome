@@ -14,6 +14,9 @@ import kotlin.coroutines.cancellation.CancellationException
 /** One sound of a disc: its [language] (a tag, "es" or "es-419"; what the page says if it is not known), how it sounds ("DTS-HD MA 5.1") and whether it tells what is seen, for the blind. */
 data class Track(val language: String, val sound: String? = null, val described: Boolean = false)
 
+/** A language that can be heard, with all its [sounds], in the order the page gives them (the best one first). */
+data class Heard(val language: String, val sounds: List<String> = emptyList(), val described: Boolean = false)
+
 /** What can be heard and read on a [disc] of a box ("Blu-ray"; null for the main one, or if the box does not tell them apart). */
 data class DiscLanguages(val disc: String? = null, val audio: List<Track> = emptyList(), val subtitles: List<String> = emptyList())
 
@@ -24,8 +27,12 @@ object Languages {
     /** Those of the phone and those Cehome speaks: what César wants to know first. */
     fun mine(phone: List<String>): List<String> = (phone + listOf("es", "en", "de")).distinct()
 
-    /** The sounds of a disc, each language once (the first is its best sound), those of [mine] first. */
-    fun heard(disc: DiscLanguages, mine: List<String>): List<Track> = disc.audio.distinctBy { it.language to it.described }.sortedBy { rank(it.language, mine) + if (it.described) 1000 else 0 }
+    /**
+     * What can be heard on a disc, each language once with all its sounds, those of [mine] first. "Dolby Atmos" and "Dolby
+     * TrueHD 7.1" stay apart, as in the menu of the disc (César's "Across the Spider-Verse").
+     */
+    fun heard(disc: DiscLanguages, mine: List<String>): List<Heard> = disc.audio.groupBy { it.language to it.described }
+        .map { (one, tracks) -> Heard(one.first, tracks.mapNotNull { it.sound }.map(::soundName).distinct(), one.second) }.sortedBy { rank(it.language, mine) + if (it.described) 1000 else 0 }
 
     fun read(disc: DiscLanguages, mine: List<String>): List<String> = disc.subtitles.distinct().sortedBy { rank(it, mine) }
 

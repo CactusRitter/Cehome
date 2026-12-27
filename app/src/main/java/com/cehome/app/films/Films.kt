@@ -19,7 +19,7 @@ enum class Disc { UHD, BLURAY, BLURAY_3D, DVD }
  * Who made a film and what kind it is, for its page. [anime]: animation made in Japan, null while nobody has asked (the
  * films of before 3.13.0); [series]: the name of the series a season is of.
  */
-data class FilmInfo(val directors: List<String> = emptyList(), val cast: List<String> = emptyList(), val genres: List<String> = emptyList(), val anime: Boolean? = null, val series: String? = null)
+data class FilmInfo(val directors: List<String> = emptyList(), val cast: List<String> = emptyList(), val genres: List<String> = emptyList(), val anime: Boolean? = null, val series: String? = null, val episodes: Int? = null)
 
 /** One film of a box with several (a trilogy); [source] as in [Film]. */
 data class FilmPart(
@@ -123,7 +123,7 @@ object Films {
         .putOpt("poster", f.poster).putOpt("source", f.source).put("discs", JSONArray(f.discs.map { it.name })).putOpt("code", f.code).putOpt("edition", f.edition)
         .putOpt("stars", f.stars).put("wanted", f.wanted).put("added", f.added)
         .put("parts", JSONArray(f.parts.map { JSONObject().put("title", it.title).putOpt("year", it.year).putOpt("minutes", it.minutes).putOpt("poster", it.poster).putOpt("stars", it.stars).putOpt("source", it.source).put("directors", JSONArray(it.directors)) }))
-        .putOpt("info", f.info?.let { JSONObject().put("directors", JSONArray(it.directors)).put("cast", JSONArray(it.cast)).put("genres", JSONArray(it.genres)).putOpt("anime", it.anime).putOpt("series", it.series) })
+        .putOpt("info", f.info?.let { JSONObject().put("directors", JSONArray(it.directors)).put("cast", JSONArray(it.cast)).put("genres", JSONArray(it.genres)).putOpt("anime", it.anime).putOpt("series", it.series).putOpt("episodes", it.episodes) })
         .putOpt("anime", f.anime).putOpt("series", f.series).putOpt("languagesOf", f.languagesOf).apply { if (f.languages.isNotEmpty()) put("languages", Languages.toJson(f.languages)) }
 
     private fun fromJsonFilm(j: JSONObject) = Film(
@@ -133,7 +133,7 @@ object Films {
         discs = (0 until (j.optJSONArray("discs")?.length() ?: 0)).mapNotNull { i -> Disc.entries.firstOrNull { it.name == j.getJSONArray("discs").optString(i) } }.toSet(),
         code = j.text("code"), edition = j.text("edition"), stars = j.number("stars")?.coerceIn(1, 10), wanted = j.optBoolean("wanted"), added = j.optLong("added"),
         parts = j.optJSONArray("parts").objects().mapNotNull { p -> p.text("title")?.let { FilmPart(it, p.number("year"), p.number("minutes"), p.text("poster"), p.number("stars")?.coerceIn(1, 10), p.text("source"), p.optJSONArray("directors").texts()) } },
-        info = j.optJSONObject("info")?.let { FilmInfo(it.optJSONArray("directors").texts(), it.optJSONArray("cast").texts(), it.optJSONArray("genres").texts(), it.yesOrNo("anime"), it.text("series")) },
+        info = j.optJSONObject("info")?.let { FilmInfo(it.optJSONArray("directors").texts(), it.optJSONArray("cast").texts(), it.optJSONArray("genres").texts(), it.yesOrNo("anime"), it.text("series"), if (it.has("episodes")) it.optInt("episodes") else null) },
         anime = j.yesOrNo("anime"), series = j.text("series"), languages = Languages.fromJson(j.optJSONArray("languages")), languagesOf = j.text("languagesOf"),
     )
 }

@@ -137,9 +137,20 @@ class TmdbTest {
         assertEquals(film, Films.fromJson(Films.toJson(listOf(film))).single())
         // Of a series, who created it.
         answers["tv/5 en-US"] = """{"name":"A series","original_language":"ja","created_by":[{"name":"Her Creator"}],"genres":[{"id":16,"name":"Animation"}]}"""
-        answers["tv/5/season/2 en-US"] = """{"name":"Season 2","air_date":"2020-01-01","credits":{"cast":[{"name":"A Voice"}],"crew":[{"name":"One of many","job":"Director"}]}}"""
+        answers["tv/5/season/2 en-US"] = """{"name":"Season 2","air_date":"2020-01-01","episodes":[{"id":1},{"id":2}],"credits":{"cast":[{"name":"A Voice"}],"crew":[{"name":"One of many","job":"Director"}]}}"""
         answers["tv/5/season/2 es-ES"] = """{"name":"Temporada 2"}"""
-        assertEquals(FilmInfo(listOf("Her Creator"), listOf("A Voice"), listOf("Animation"), anime = true, series = "A series"), tmdb.details("tv/5/2").info)
+        assertEquals(FilmInfo(listOf("Her Creator"), listOf("A Voice"), listOf("Animation"), anime = true, series = "A series", episodes = 2), tmdb.details("tv/5/2").info)
+        answers["tv/5 es-ES"] = """{"name":"Una serie"}"""
+        assertNull(tmdb.details("tv/5").info!!.episodes)
+        // One of the shelf from before the episodes were counted: asked for once more, and only once.
+        app.films.save(Film("old", "A series: Season 2", source = "tv/5/2", poster = "/x.jpg", info = FilmInfo(anime = true, series = "A series")))
+        FilmFinder(app.films, tmdb, CoroutineScope(Dispatchers.Default)).start(quietly = true)!!.join()
+        val old = app.films.film("old")!!
+        assertEquals(2, old.episodes)
+        assertEquals(old, Films.fromJson(Films.toJson(listOf(old))).single())
+        // Only a piece of the season: nobody knows how many it has.
+        assertNull(old.copy(edition = "Part 1").episodes)
+        assertNull(FilmFinder(app.films, tmdb, CoroutineScope(Dispatchers.Default)).start(quietly = true))
     }
 
     @Test fun aBoxSaysWhoMadeEachFilm() = runBlocking {

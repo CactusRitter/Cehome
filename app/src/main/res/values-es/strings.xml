@@ -773,6 +773,11 @@
         <item quantity="many">%1$d cajas</item>
         <item quantity="other">%1$d cajas</item>
     </plurals>
+    <plurals name="series_episodes">
+        <item quantity="one">%1$d episodio</item>
+        <item quantity="many">%1$d episodios</item>
+        <item quantity="other">%1$d episodios</item>
+    </plurals>
     <plurals name="films_covers_missing">
         <item quantity="one">Falta %1$d carátula.</item>
         <item quantity="many">Faltan %1$d carátulas.</item>

@@ -137,6 +137,8 @@ class Tmdb(private val keys: KeyBox, private val base: HttpUrl = "https://api.th
             (own.optJSONArray("genres").objects().ifEmpty { whole.optJSONArray("genres").objects() }).mapNotNull { it.text("name") }.take(4),
             anime = whole.text("original_language") == "ja" && whole.optJSONArray("genres").objects().any { it.optInt("id") == ANIMATION },
             series = titleOf(whole).takeIf { whole.has("first_air_date") || whole.has("name") },
+            // Only a season brings them one by one; 0 if TMDB has none yet.
+            episodes = if (film !== whole) film.optJSONArray("episodes")?.length() ?: 0 else null,
         )
     }
 

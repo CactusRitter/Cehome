@@ -22,7 +22,7 @@ class FilmFinder(private val store: FilmStore, private val tmdb: Tmdb, private v
     @Synchronized
     fun start(quietly: Boolean = false): Job? {
         if (!tmdb.connected.value || job?.isActive == true) return job
-        val missing = store.films.value.filter { val unknown = it.info?.anime == null; if (quietly) it.source != null && unknown else lacks(it) || unknown }
+        val missing = store.films.value.filter { val unknown = it.info?.anime == null || it.isSeason && it.info.episodes == null; if (quietly) it.source != null && unknown else lacks(it) || unknown }
         if (missing.isEmpty()) return null
         _progress.value = Progress(0, missing.size)
         return scope.launch {
@@ -32,7 +32,7 @@ class FilmFinder(private val store: FilmStore, private val tmdb: Tmdb, private v
                     val answer = try { tmdb.complete(film) } catch (e: TmdbAnswerException) {
                         if (e.code != 404) throw e
                         // TMDB does not have it any more: not asked again each time.
-                        store.update(film.id) { it.copy(info = (it.info ?: FilmInfo()).copy(anime = false)) }
+                        store.update(film.id) { it.copy(info = (it.info ?: FilmInfo()).copy(anime = it.info?.anime ?: false, episodes = 0)) }
                         null
                     }
                     answer?.let { full ->

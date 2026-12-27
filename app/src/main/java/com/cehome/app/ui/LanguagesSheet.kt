@@ -112,10 +112,13 @@ private fun ColumnScope.Contents(disc: DiscLanguages, mine: List<String>) {
     if (disc.audio.isEmpty()) Note(stringResource(R.string.film_audio_unknown)) else {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Languages.heard(disc, mine).forEach { track ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     val name = languageName(track.language)
-                    Text(if (track.described) stringResource(R.string.film_audio_described, name) else name, Modifier.weight(1f), style = type.bodyLarge, fontWeight = if (track.language in mine && !track.described) FontWeight.SemiBold else null)
-                    track.sound?.let { Text(Languages.soundName(it), style = type.bodyMedium, color = colors.onSurfaceVariant) }
+                    Text(if (track.described) stringResource(R.string.film_audio_described, name) else name, Modifier.weight(1f).alignByBaseline(), style = type.bodyLarge, fontWeight = if (track.language in mine && !track.described) FontWeight.SemiBold else null)
+                    // A language may have several tracks (Atmos, DTS-HD, the mix of its day): one below another.
+                    if (track.sounds.isNotEmpty()) Column(Modifier.alignByBaseline(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        track.sounds.forEach { Text(it, style = type.bodyMedium, color = colors.onSurfaceVariant) }
+                    }
                 }
             }
         }

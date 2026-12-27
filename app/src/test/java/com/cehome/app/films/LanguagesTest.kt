@@ -52,9 +52,20 @@ class LanguagesTest {
         val (uhd, bluray) = Languages.readCollection(runner).also { assertEquals(2, it.size) }
         assertEquals(DiscLanguages(null, listOf(Track("de", "DTS-HD MA 5.1"), Track("en", "Dolby Atmos"), Track("en", "Dolby TrueHD 7.1"), Track("es-419", "DD 5.1"), Track("es", "DTS-HD MA 5.1"), Track("en", "DD 5.1", true)), listOf("de", "en", "zh-Hant", "es")), uhd)
         assertEquals(DiscLanguages("Blu-ray", listOf(Track("de", "DTS-HD MA 5.1"), Track("pl", "DD 2.0")), listOf("de", "en", "Klingonisch")), bluray)
-        // His first, each one once with its best sound, and what is told for the blind at the end.
-        assertEquals(listOf("es", "en Dolby Atmos", "de", "es-419", "en*"), Languages.heard(uhd, listOf("es", "en", "de")).map { it.language + (if (it.described) "*" else if (it.language == "en") " " + it.sound else "") })
+        // His first, each one once, and what is told for the blind at the end.
+        assertEquals(listOf("es", "en", "de", "es-419", "en*"), Languages.heard(uhd, listOf("es", "en", "de")).map { it.language + if (it.described) "*" else "" })
         assertEquals(listOf("es", "en", "de", "zh-Hant"), Languages.read(uhd, listOf("es", "en", "de")))
+    }
+
+    @Test fun aLanguageHasAllItsTracks() {
+        fun english(vararg sounds: String) = Languages.heard(DiscLanguages(null, listOf(Track("de", "DTS-HD MA 5.1")) + sounds.map { Track("en", it) }), listOf("en")).first().sounds
+        // "Across the Spider-Verse": three to choose in the menu of the disc.
+        assertEquals(listOf("Dolby Atmos", "Dolby TrueHD 7.1", "DTS-HD 5.1"), english("Dolby Atmos", "Dolby TrueHD 7.1", "DTS-HD MA 5.1"))
+        // César's "Into the Spider-Verse", as its page has it.
+        assertEquals(listOf("Dolby Atmos 7.1", "DTS-HD 5.1"), english("Dolby Atmos 7.1", "DTS-HD MA 5.1"))
+        assertEquals(listOf("Dolby TrueHD 5.1", "Dolby Digital 5.1"), english("Dolby TrueHD 5.1", "DD 5.1"))
+        assertEquals(listOf("Dolby Atmos", "DTS-HD 7.1"), english("Dolby Atmos", "DTS-HD MA 7.1"))
+        assertEquals(emptyList<String>(), Languages.heard(DiscLanguages(null, listOf(Track("en"))), listOf("en")).single().sounds)
     }
 
     @Test fun subtitlesSaidOnceAreOfAllTheDiscs() {

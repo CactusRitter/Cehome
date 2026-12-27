@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- **Idiomas:** cada idioma enseña todas sus pistas (Dolby Atmos, TrueHD 7.1, DTS-HD…), no solo la primera.
+- Dentro de una serie, cada caja dice si es serie o película, y las temporadas cuántos episodios tienen.
 
 ## 3.13.0 — 2026-12-27
 - **Películas y series:** una serie con varias cajas ocupa un solo sitio en la estantería. Al tocarla salen sus temporadas y sus películas en orden, y debajo las que quieres, con «Ya la tengo» y «Añadir a…». Las películas se unen por el nombre; se cambia en «Pertenece a».

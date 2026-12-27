@@ -769,6 +769,10 @@
         <item quantity="one">%1$d box</item>
         <item quantity="other">%1$d boxes</item>
     </plurals>
+    <plurals name="series_episodes">
+        <item quantity="one">%1$d episode</item>
+        <item quantity="other">%1$d episodes</item>
+    </plurals>
     <plurals name="films_covers_missing">
         <item quantity="one">%1$d film has no cover.</item>
         <item quantity="other">%1$d films have no cover.</item>
