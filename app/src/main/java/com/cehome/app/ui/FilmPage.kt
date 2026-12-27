@@ -48,6 +48,7 @@ import com.cehome.app.R
 import com.cehome.app.films.BoxCode
 import com.cehome.app.films.Disc
 import com.cehome.app.films.Film
+import com.cehome.app.films.Series
 import kotlinx.coroutines.launch
 
 /** One film: its cover, its stars, which edition the box is and what it is about. */
@@ -63,12 +64,14 @@ fun FilmPage(app: CehomeApp, id: String, onBack: () -> Unit) {
     val film = last ?: return
     val sheet = LocalSheet.current
     val inPanel = LocalInPanel.current
+    // Inside a series the name of the series goes below: with both together the title did not fit.
+    val series = remember(films, film) { Series.of(films).firstOrNull { it.films.size > 1 && film in it.films } }
     val edit = { sheet.value = { EditFilmSheet(app, film.id) { sheet.value = null } } }
     val content: @Composable () -> Unit = {
         DetailPage(header = {
             CeBackHeader(
-                onBack, stringResource(R.string.back), film.title,
-                subtitle = listOfNotNull(film.year?.toString(), film.minutes?.let { length(it) }).joinToString(" · ").ifEmpty { null },
+                onBack, stringResource(R.string.back), series?.nameOf(film) ?: film.title,
+                subtitle = listOfNotNull(series?.name, film.year?.toString(), film.minutes?.let { length(it) }).joinToString(" · ").ifEmpty { null },
                 end = { GlassIconButton(Icons.Filled.Edit, stringResource(R.string.film_edit), edit) },
             )
         }) { FilmBody(app, film) }
@@ -93,12 +96,13 @@ private fun FilmBody(app: CehomeApp, film: Film) {
             (discs + listOfNotNull(film.edition)).joinToString(" · ").ifEmpty { stringResource(R.string.film_no_disc) }, Modifier.padding(horizontal = 12.dp),
             style = MaterialTheme.typography.titleSmall, color = onBackdrop(colors.onSurface), textAlign = TextAlign.Center,
         )
+        if (film.code != null || film.languages.isNotEmpty()) SoftButton(stringResource(R.string.film_languages), { sheet.value = { LanguagesSheet(app, film.id) { sheet.value = null } } }, icon = LanguageIcon)
     }
-    if (film.wanted) Card {
+    if (film.wanted) FilmCard {
         Text(stringResource(R.string.film_is_wanted), style = MaterialTheme.typography.bodyMedium)
         AccentButton(stringResource(R.string.film_got_it), { app.films.update(film.id) { it.copy(wanted = false, added = System.currentTimeMillis()) } })
     }
-    if (film.parts.isEmpty()) Card {
+    if (film.parts.isEmpty()) FilmCard {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.film_your_rating), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
             Text(film.stars?.let { stringResource(R.string.film_out_of_ten, it) } ?: stringResource(R.string.film_not_rated), style = MaterialTheme.typography.titleSmall, color = if (film.stars == null) colors.onSurfaceVariant else colors.primary)
@@ -108,7 +112,7 @@ private fun FilmBody(app: CehomeApp, film: Film) {
             Box(Modifier.weight(1f))
             if (film.stars != null) TextAction(stringResource(R.string.remove), { app.films.update(film.id) { it.copy(stars = null) } })
         }
-    } else Card {
+    } else FilmCard {
         Text(stringResource(R.string.film_in_the_box), style = MaterialTheme.typography.titleSmall)
         film.parts.forEachIndexed { i, part ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -122,7 +126,7 @@ private fun FilmBody(app: CehomeApp, film: Film) {
         }
     }
     val info = film.info
-    if (film.about != null || info != null && (info.directors + info.cast + info.genres).isNotEmpty()) Card {
+    if (film.about != null || info != null && (info.directors + info.cast + info.genres).isNotEmpty()) FilmCard {
         film.about?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) }
         info?.let {
             Fact(R.string.film_director, it.directors)
@@ -149,7 +153,7 @@ private fun CodeCard(app: CehomeApp, film: Film) {
     val context = LocalContext.current
     val sheet = LocalSheet.current
     val scope = rememberCoroutineScope()
-    Card {
+    FilmCard {
         Text(stringResource(R.string.film_code), style = MaterialTheme.typography.titleSmall)
         val code = film.code
         if (code != null) {
@@ -184,7 +188,7 @@ private fun CodeCard(app: CehomeApp, film: Film) {
 }
 
 @Composable
-private fun Card(content: @Composable ColumnScope.() -> Unit) {
+internal fun FilmCard(content: @Composable ColumnScope.() -> Unit) {
     val shape = tileShape()
     Column(Modifier.fillMaxWidth().glass(shape, GlassKind.Card).clip(shape).padding(18.dp, 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
 }

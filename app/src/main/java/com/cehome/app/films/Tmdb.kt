@@ -135,6 +135,8 @@ class Tmdb(private val keys: KeyBox, private val base: HttpUrl = "https://api.th
             whole.optJSONArray("created_by").objects().mapNotNull { it.text("name") }.ifEmpty { directors }.distinct().take(4),
             credits?.optJSONArray("cast").objects().mapNotNull { it.text("name") }.distinct().take(CAST),
             (own.optJSONArray("genres").objects().ifEmpty { whole.optJSONArray("genres").objects() }).mapNotNull { it.text("name") }.take(4),
+            anime = whole.text("original_language") == "ja" && whole.optJSONArray("genres").objects().any { it.optInt("id") == ANIMATION },
+            series = titleOf(whole).takeIf { whole.has("first_air_date") || whole.has("name") },
         )
     }
 
@@ -147,7 +149,7 @@ class Tmdb(private val keys: KeyBox, private val base: HttpUrl = "https://api.th
         val parts = film.parts.mapIndexed { i, part -> each[i]?.let { part.copy(minutes = part.minutes ?: it.minutes, directors = it.info?.directors.orEmpty()) } ?: part }
         val infos = each.mapNotNull { it?.info }
         fun most(names: List<String>) = names.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
-        film.copy(parts = parts, info = FilmInfo(most(infos.flatMap { it.directors }), most(infos.flatMap { it.cast }).take(CAST), most(infos.flatMap { it.genres }).take(4)))
+        film.copy(parts = parts, info = FilmInfo(most(infos.flatMap { it.directors }), most(infos.flatMap { it.cast }).take(CAST), most(infos.flatMap { it.genres }).take(4), anime = infos.isNotEmpty() && infos.all { it.anime == true }))
     }
 
     /**
@@ -206,6 +208,8 @@ class Tmdb(private val keys: KeyBox, private val base: HttpUrl = "https://api.th
     companion object {
         private const val ENGLISH = "en-US"
         private const val MOST_COVERS = 60
+        /** The genre "Animation". */
+        private const val ANIMATION = 16
         /** How many actors a page names. */
         private const val CAST = 8
 

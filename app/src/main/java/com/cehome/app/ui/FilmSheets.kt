@@ -60,6 +60,9 @@ import com.cehome.app.films.Disc
 import com.cehome.app.films.Film
 import com.cehome.app.films.FilmPart
 import com.cehome.app.films.Films
+import com.cehome.app.films.Series
+import com.cehome.app.films.isAnime
+import com.cehome.app.films.isSeries
 import com.cehome.app.films.Found
 import com.cehome.app.films.Kind
 import com.google.android.gms.common.moduleinstall.ModuleInstall
@@ -151,14 +154,14 @@ internal fun FoundRow(title: String, poster: String?, below: String, mine: Strin
     }
 }
 
-/** Adding a film: looked for in TMDB (or written by hand) and then which discs and edition (those of its [box], if it was scanned) and whether he has it. */
+/** Adding a film (to a [series], if it was asked for from its page): looked for in TMDB (or written by hand) and then which discs and edition (those of its [box], if it was scanned) and whether he has it. */
 @Composable
-fun AddFilmSheet(app: CehomeApp, wanted: Boolean, code: String?, onDismiss: () -> Unit, onConnections: () -> Unit, box: BoxName? = null, onSaved: (String) -> Unit) {
+fun AddFilmSheet(app: CehomeApp, wanted: Boolean, code: String?, onDismiss: () -> Unit, onConnections: () -> Unit, box: BoxName? = null, series: Series? = null, onSaved: (String) -> Unit) {
     val connected by app.tmdb.connected.collectAsState()
     var kind by remember { mutableStateOf(Kind.FILM) }
-    var text by remember { mutableStateOf("") }
+    var text by remember { mutableStateOf(series?.name.orEmpty()) }
     // The series whose seasons are shown, and the film being filled in.
-    var series by remember { mutableStateOf<Found?>(null) }
+    var chosen by remember { mutableStateOf<Found?>(null) }
     var draft by remember { mutableStateOf<Film?>(null) }
     var parts by remember { mutableStateOf(emptyList<FilmPart>()) }
     var problem by remember { mutableStateOf<Int?>(null) }
@@ -195,19 +198,21 @@ fun AddFilmSheet(app: CehomeApp, wanted: Boolean, code: String?, onDismiss: () -
                 Text(title, style = MaterialTheme.typography.titleLarge)
                 val film = draft
                 if (filling && film != null) {
-                    FilmForm(film, parts) { draft = it }
+                    FilmForm(app, film, parts) { draft = it }
                     Row(Modifier.fillMaxWidth()) {
                         SoftButton(stringResource(R.string.back), { draft = null })
                         Spacer(Modifier.weight(1f))
                         AccentButton(stringResource(R.string.save), {
-                            val done = film.tidy().copy(added = System.currentTimeMillis())
+                            val new = film.tidy().copy(added = System.currentTimeMillis())
+                            // Added from the page of a series, it goes with it whatever it is called.
+                            val done = if (series == null || new.series != null || new.isSeries || Series.of(app.films.films.value + new).any { it.key == series.key && new in it.films }) new else new.copy(series = series.key)
                             app.films.save(done)
                             app.filmFinder.start()
                             onSaved(done.id)
                             controller.close()
                         }, enabled = film.title.isNotBlank())
                     }
-                } else if (!filling) SearchTmdb(app, connected, kind, { kind = it; series = null }, text, { text = it; series = null }, series, { series = it }, busy, problem, { problem = it }, onConnections, ::open) {
+                } else if (!filling) SearchTmdb(app, connected, kind, { kind = it; chosen = null }, text, { text = it; chosen = null }, chosen, { chosen = it }, busy, problem, { problem = it }, onConnections, ::open) {
                     parts = emptyList()
                     draft = blank.copy(title = text.trim())
                 }
@@ -276,14 +281,14 @@ fun EditFilmSheet(app: CehomeApp, id: String, onDismiss: () -> Unit) {
     GlassSheet(onDismissed = onDismiss, controller = controller, paneTitle = title, expandable = true) {
         Column(Modifier.padding(horizontal = 20.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(title, style = MaterialTheme.typography.titleLarge)
-            FilmForm(film, before.parts) { film = it }
+            FilmForm(app, film, before.parts) { film = it }
             Row(Modifier.fillMaxWidth()) {
                 SoftButton(stringResource(R.string.film_delete), { deleting = true }, contentColor = MaterialTheme.colorScheme.error)
                 Spacer(Modifier.weight(1f))
                 AccentButton(stringResource(R.string.save), {
                     val done = film.tidy()
                     // Only what is written here: its cover may have arrived meanwhile.
-                    app.films.update(id) { it.copy(title = done.title, year = done.year, discs = done.discs, code = done.code, edition = done.edition, wanted = done.wanted, parts = done.parts) }
+                    app.films.update(id) { it.copy(title = done.title, year = done.year, discs = done.discs, code = done.code, edition = done.edition, wanted = done.wanted, parts = done.parts, anime = done.anime, series = done.series) }
                     app.filmFinder.start()
                     controller.close()
                 }, enabled = film.title.isNotBlank())
@@ -302,7 +307,7 @@ private fun Film.tidy() = copy(title = title.trim(), edition = edition?.trim()?.
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FilmForm(film: Film, allParts: List<FilmPart>, onChange: (Film) -> Unit) {
+private fun FilmForm(app: CehomeApp, film: Film, allParts: List<FilmPart>, onChange: (Film) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var scanFailed by remember { mutableStateOf(false) }
@@ -350,6 +355,18 @@ private fun FilmForm(film: Film, allParts: List<FilmPart>, onChange: (Film) -> U
         !film.code.isNullOrBlank() && !BoxCode.valid(film.code) -> Note(stringResource(R.string.film_code_wrong), error = true)
     }
     GlassTextField(film.edition.orEmpty(), { onChange(film.copy(edition = it)) }, label = stringResource(R.string.film_edition), singleLine = true)
+    val shelf by app.films.films.collectAsState()
+    // Which series it goes with: a season knows by itself.
+    val all = remember(shelf, film.title, film.series, film.anime) { Series.of(shelf.filter { it.id != film.id } + film) }
+    if (!film.isSeries && all.isNotEmpty()) {
+        val with = all.firstOrNull { film in it.films }
+        Text(stringResource(R.string.film_belongs), style = MaterialTheme.typography.titleSmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SelectableChip(stringResource(R.string.film_belongs_none), with == null, { onChange(film.copy(series = Series.NONE)) })
+            all.forEach { one -> SelectableChip(one.name, one == with, { onChange(film.copy(series = one.key)) }) }
+        }
+    }
+    com.ce.kit.ui.settings.SwitchRow(stringResource(R.string.films_anime), stringResource(R.string.film_anime_body), film.isAnime) { onChange(film.copy(anime = it)) }
 }
 
 /** All the covers TMDB has of a film or a season, to choose the one of the box. */

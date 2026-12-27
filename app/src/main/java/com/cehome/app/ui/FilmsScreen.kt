@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -88,20 +89,28 @@ import com.cehome.app.films.Disc
 import com.cehome.app.films.Film
 import com.cehome.app.films.FilmFilter
 import com.cehome.app.films.FilmFinder
+import com.cehome.app.films.FilmFormat
 import com.cehome.app.films.FilmOrder
 import com.cehome.app.films.Films
+import com.cehome.app.films.LanguageFinder
+import com.cehome.app.films.ShelfItem
+import com.cehome.app.films.ShelfView
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** The shelf: the films César has on disc and the ones he would like to have. On a wide screen a film opens beside it. */
+/** The shelf: the films and series César has on disc and the ones he would like to have. On a wide screen what is opened goes beside it. */
 @Composable
 fun FilmsScreen(app: CehomeApp, wide: Boolean, looks: AppSettings, onBack: () -> Unit, onConnections: () -> Unit) {
     val films by app.films.films.collectAsState()
     var filter by rememberSaveable { mutableStateOf(FilmFilter.ALL) }
+    var format by rememberSaveable { mutableStateOf(FilmFormat.ANY) }
     var order by rememberSaveable { mutableStateOf(FilmOrder.TITLE) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
+    // A film by its id, or a series by its key ("tv/85937"); [within]: the series a film was opened from, to go back to it.
     var open by rememberSaveable { mutableStateOf<String?>(null) }
+    var within by rememberSaveable { mutableStateOf<String?>(null) }
+    val show = { id: String -> within = null; open = id }
     val sheet = LocalSheet.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -110,30 +119,34 @@ fun FilmsScreen(app: CehomeApp, wide: Boolean, looks: AppSettings, onBack: () ->
     // The keyboard of the search does not stay over the film that opens.
     LaunchedEffect(open) { if (open != null) focus.clearFocus() }
     LaunchedEffect(Unit) { prepareScanner(context); app.filmFinder.start(quietly = true) }
+    // The languages of the boxes nobody has asked for yet, also of one just added.
+    val unknown = films.count(LanguageFinder::lacks)
+    LaunchedEffect(unknown) { if (unknown > 0) app.languageFinder.start() }
     val stopSearch = { searching = false; query = "" }
     BackHandler { if (searching) stopSearch() else onBack() }
 
     fun add(code: String? = null, box: BoxName? = null) {
-        sheet.value = { AddFilmSheet(app, wanted = filter == FilmFilter.WANTED, code = code, onDismiss = { sheet.value = null }, onConnections = { sheet.value = null; onConnections() }, box) { open = it } }
+        sheet.value = { AddFilmSheet(app, wanted = filter == FilmFilter.WANTED, code = code, onDismiss = { sheet.value = null }, onConnections = { sheet.value = null; onConnections() }, box) { show(it) } }
     }
     // [before]: the code read a moment ago, that nobody knew.
     fun scan(before: String? = null) {
         fun ask(code: String) {
             // A sheet of its own for each code: scanning one box after another, nothing is left of the one before.
             sheet.value = {
-                BoxSheet(app, code, before, onDismiss = { sheet.value = null }, onOpen = { sheet.value = null; open = it }, onAgain = { sheet.value = null; scan(it) }, onConnections = { sheet.value = null; onConnections() }) { box -> add(code, box) }
+                BoxSheet(app, code, before, onDismiss = { sheet.value = null }, onOpen = { sheet.value = null; show(it) }, onAgain = { sheet.value = null; scan(it) }, onConnections = { sheet.value = null; onConnections() }) { box -> add(code, box) }
             }
         }
         scope.launch {
             when (val seen = scanBox(context)) {
-                is Scan.Code -> app.films.withCode(seen.code)?.let { open = it.id } ?: ask(seen.code)
+                is Scan.Code -> app.films.withCode(seen.code)?.let { show(it.id) } ?: ask(seen.code)
                 // Left without reading it a second time: what to do with the first one.
                 Scan.Cancelled -> before?.let(::ask)
                 Scan.Failed -> sheet.value = { ScanFailedDialog { sheet.value = null } }
             }
         }
     }
-    val shown = remember(films, filter, query, order) { Films.shelf(films, filter, query, order) }
+    val shown = remember(films, filter, format, query, order) { Films.shelf(films, ShelfView(filter, format, query, order)) }
+    val picks = remember(shown) { Films.toPick(shown) }
     val space by animateDpAsState(
         if (wide && open != null && looks.detailLook != DetailLook.FLOATING.ordinal) DetailPanelWidth else 0.dp,
         if (open != null) motion.enter() else motion.exit(), label = "filmPanel",
@@ -164,8 +177,8 @@ fun FilmsScreen(app: CehomeApp, wide: Boolean, looks: AppSettings, onBack: () ->
                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 row("notice") { CoverNotice(app, films, onConnections) }
-                if (!searching && filter != FilmFilter.WANTED && shown.size > 1) row("pick") {
-                    PickCard { open = shown.filter { it.id != open }.random().id }
+                if (!searching && picks.size > 1) row("pick") {
+                    PickCard { show(picks.filter { it.id != open }.random().id) }
                 }
                 if (searching) row("search") {
                     GlassTextField(query, { query = it }, Modifier.focusRequester(rememberFocus()), placeholder = stringResource(R.string.film_search_shelf), singleLine = true, trailingIcon = { PlainIconButton(BarcodeIcon, stringResource(R.string.film_scan), { scan() }) })
@@ -175,16 +188,20 @@ fun FilmsScreen(app: CehomeApp, wide: Boolean, looks: AppSettings, onBack: () ->
                 }
                 if (shown.isEmpty()) row("empty") {
                     when {
-                        query.isNotBlank() -> EmptyState(Icons.Filled.Search, stringResource(R.string.film_none_found), "", primaryAction = stringResource(R.string.film_add) to { add() })
+                        query.isNotBlank() || format != FilmFormat.ANY && films.isNotEmpty() -> EmptyState(Icons.Filled.Search, stringResource(R.string.film_none_found), "", primaryAction = stringResource(R.string.film_add) to { add() })
                         filter == FilmFilter.WANTED -> EmptyState(FilmIcon, stringResource(R.string.films_wanted_empty), stringResource(R.string.films_wanted_empty_body), primaryAction = stringResource(R.string.film_add) to { add() })
                         else -> EmptyState(FilmIcon, stringResource(R.string.films_empty), stringResource(R.string.films_empty_body), primaryAction = stringResource(R.string.film_add) to { add() })
                     }
-                } else row("order") { OrderRow(shown.size, order, looks.filmsAsList, app.settings::setFilmsAsList) { order = it } }
-                if (looks.filmsAsList) items(shown, key = { it.id }, span = { if (wide) GridItemSpan((maxLineSpan / 2).coerceAtLeast(1)) else GridItemSpan(maxLineSpan) }) { film -> CeItem { FilmRow(film) { open = film.id } } }
-                else items(shown, key = { it.id }) { film -> CeItem { FilmTile(film) { open = film.id } } }
+                } else row("order") { OrderRow(shown.size, films, format, { format = it }, order, looks.filmsAsList, app.settings::setFilmsAsList) { order = it } }
+                if (looks.filmsAsList) items(shown, key = { it.id }, span = { if (wide) GridItemSpan((maxLineSpan / 2).coerceAtLeast(1)) else GridItemSpan(maxLineSpan) }) { item -> CeItem { FilmRow(item) { show(item.id) } } }
+                else items(shown, key = { it.id }) { item -> CeItem { FilmTile(item) { show(item.id) } } }
             }
         }
-        DetailFrame(wide, looks.detailOnLeft, DetailLook.entries[looks.detailLook], open, { open = null }) { id -> FilmPage(app, id) { open = null } }
+        DetailFrame(wide, looks.detailOnLeft, DetailLook.entries[looks.detailLook], open, { open = null }) { id ->
+            if ('/' in id) SeriesPage(app, id, onBack = { open = null }, onOpen = { within = id; open = it }) { series ->
+                sheet.value = { AddFilmSheet(app, wanted = true, code = null, onDismiss = { sheet.value = null }, onConnections = { sheet.value = null; onConnections() }, series = series) { } }
+            } else FilmPage(app, id) { open = within; within = null }
+        }
     }
 }
 
@@ -204,23 +221,32 @@ private fun LazyGridScope.row(key: String, content: @Composable () -> Unit) = it
 
 @Composable
 private fun Filters(films: List<Film>, filter: FilmFilter, onFilter: (FilmFilter) -> Unit, searching: Boolean, onSearch: () -> Unit) {
-    val names = mapOf(FilmFilter.ALL to R.string.films_all, FilmFilter.UHD to R.string.disc_uhd_short, FilmFilter.BLURAY to R.string.disc_bluray, FilmFilter.THREE_D to R.string.disc_3d_short, FilmFilter.WANTED to R.string.films_wanted)
+    val names = mapOf(FilmFilter.ALL to R.string.films_all, FilmFilter.FILMS to R.string.films_films, FilmFilter.SERIES to R.string.films_series, FilmFilter.ANIME to R.string.films_anime, FilmFilter.WANTED to R.string.films_wanted)
+    val counts = remember(films) { FilmFilter.entries.associateWith { Films.shelf(films, ShelfView(it)).size } }
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SelectableChip(stringResource(R.string.film_search), searching, onSearch, leading = { Icon(Icons.Filled.Search, null, Modifier.size(18.dp)) })
         FilmFilter.entries.forEach { one ->
-            val count = films.count(one::accepts)
-            // A kind of disc he has none of is not offered.
+            val count = counts.getValue(one)
+            // What he has none of is not offered.
             if (count > 0 || one == FilmFilter.ALL || one == FilmFilter.WANTED || one == filter) SelectableChip(stringResource(names.getValue(one)) + if (count > 0) " $count" else "", one == filter, { onFilter(one) })
         }
     }
 }
 
 @Composable
-private fun OrderRow(count: Int, order: FilmOrder, asList: Boolean, onAsList: (Boolean) -> Unit, onOrder: (FilmOrder) -> Unit) {
+private fun OrderRow(count: Int, films: List<Film>, format: FilmFormat, onFormat: (FilmFormat) -> Unit, order: FilmOrder, asList: Boolean, onAsList: (Boolean) -> Unit, onOrder: (FilmOrder) -> Unit) {
     val names = mapOf(FilmOrder.TITLE to R.string.films_by_title, FilmOrder.RATING to R.string.films_by_rating, FilmOrder.YEAR to R.string.films_by_year, FilmOrder.ADDED to R.string.films_by_added)
     var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(pluralStringResource(R.plurals.films_count, count, count), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = onBackdrop(MaterialTheme.colorScheme.onSurfaceVariant))
+        val formats = mapOf(FilmFormat.ANY to R.string.films_any_format, FilmFormat.UHD to R.string.disc_uhd_short, FilmFormat.BLURAY to R.string.disc_bluray, FilmFormat.THREE_D to R.string.disc_3d_short)
+        // A kind of disc he has none of is not offered.
+        val there = FilmFormat.entries.filter { one -> one == FilmFormat.ANY || one == format || films.any(one::accepts) }
+        if (there.size > 2) Box {
+            var choosing by remember { mutableStateOf(false) }
+            TextAction(stringResource(if (format == FilmFormat.ANY) R.string.films_format else formats.getValue(format)) + " ▾", { choosing = true })
+            GlassMenu(choosing, { choosing = false }) { there.forEach { one -> GlassMenuItem(stringResource(formats.getValue(one)), { onFormat(one); choosing = false }) } }
+        }
         Box {
             TextAction(stringResource(names.getValue(order)) + " ▾", { menu = true })
             GlassMenu(menu, { menu = false }) { FilmOrder.entries.forEach { one -> GlassMenuItem(stringResource(names.getValue(one)), { onOrder(one); menu = false }) } }
@@ -233,7 +259,7 @@ private fun OrderRow(count: Int, order: FilmOrder, asList: Boolean, onAsList: (B
     }
 }
 
-/** "What do I watch today?": one of what the shelf shows, by chance. */
+/** "What do I watch today?": one of the films the shelf shows, by chance. */
 @Composable
 private fun PickCard(onPick: () -> Unit) {
     val shape = tileShape()
@@ -273,31 +299,43 @@ private fun CoverNotice(app: CehomeApp, films: List<Film>, onConnections: () -> 
     }
 }
 
+/** A box, or a series: then its cover has others behind and says how many boxes there are. */
 @Composable
-private fun FilmTile(film: Film, onClick: () -> Unit) {
+private fun FilmTile(item: ShelfItem, onClick: () -> Unit) {
     val shape = LocalSkin.current.shape(RoundedCornerShape(com.ce.kit.ui.CeRadius.tile))
-    Poster(film.title, film.poster, Modifier.fillMaxWidth().anchorOnPress().springClickable(shape = shape, onClick = onClick)) {
-        discLabel(film.discs)?.let { Label(it, Modifier.align(Alignment.TopEnd)) }
-        film.rating?.let { Label("★ $it", Modifier.align(Alignment.BottomStart)) }
+    val series = item.series != null
+    Box(Modifier.fillMaxWidth()) {
+        // Peeking out above, without making it taller than the covers beside it.
+        if (series) {
+            val behind = MaterialTheme.colorScheme.primary
+            Box(Modifier.matchParentSize().offset(y = (-7).dp).padding(horizontal = 14.dp).clip(shape).background(behind.copy(alpha = 0.35f)))
+            Box(Modifier.matchParentSize().offset(y = (-3.5).dp).padding(horizontal = 7.dp).clip(shape).background(behind.copy(alpha = 0.55f)))
+        }
+        Poster(item.title, item.poster, Modifier.fillMaxWidth().anchorOnPress().springClickable(shape = shape, onClick = onClick)) {
+            if (series) Label(pluralStringResource(R.plurals.series_boxes, item.films.size, item.films.size), Modifier.align(Alignment.TopStart))
+            discLabel(item.discs)?.let { Label(it, Modifier.align(Alignment.TopEnd)) }
+            item.rating?.let { Label("★ $it", Modifier.align(Alignment.BottomStart)) }
+        }
     }
 }
 
-/** A film in one line, with its whole title and what does not fit on a cover. */
+/** A box or a series in one line, with its whole title and what does not fit on a cover. */
 @Composable
-private fun FilmRow(film: Film, onClick: () -> Unit) {
+private fun FilmRow(item: ShelfItem, onClick: () -> Unit) {
     val shape = tileShape()
     val colors = MaterialTheme.colorScheme
+    val film = item.films.first()
     Row(
         Modifier.fillMaxWidth().anchorOnPress().glass(shape, GlassKind.Card).clip(shape).springClickable(onClick = onClick).padding(10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Poster(film.title, film.poster, Modifier.width(52.dp), small = true)
+        Poster(item.title, item.poster, Modifier.width(52.dp), small = true)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(film.title, style = MaterialTheme.typography.titleSmall)
-            Text(listOfNotNull(film.year?.toString(), film.info?.directors?.take(2)?.joinToString()?.ifEmpty { null }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-            Text(listOfNotNull(discLabel(film.discs), film.edition).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Text(item.title, style = MaterialTheme.typography.titleSmall)
+            Text(listOfNotNull(item.year?.toString(), film.info?.directors?.take(2)?.joinToString()?.ifEmpty { null }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Text(listOfNotNull(discLabel(item.discs), if (item.series != null) pluralStringResource(R.plurals.series_boxes, item.films.size, item.films.size) else film.edition).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
-        film.rating?.let { Text("★ $it", style = MaterialTheme.typography.titleSmall, color = colors.primary) }
+        item.rating?.let { Text("★ $it", style = MaterialTheme.typography.titleSmall, color = colors.primary) }
     }
 }
 

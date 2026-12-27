@@ -40,7 +40,7 @@ class FilmsTest {
 
     @Test fun theArticleDoesNotCountInTheOrder() {
         val shelf = listOf(film("The Prestige"), film("Arrival"), film("Matrix"), film("A Clockwork Orange"), film("Ánima"))
-        assertEquals(listOf("Ánima", "Arrival", "A Clockwork Orange", "Matrix", "The Prestige"), Films.shelf(shelf, FilmFilter.ALL, "", FilmOrder.TITLE).map { it.title })
+        assertEquals(listOf("Ánima", "Arrival", "A Clockwork Orange", "Matrix", "The Prestige"), Films.shelf(shelf, ShelfView()).map { it.title })
     }
 
     @Test fun filtersAndOrders() {
@@ -48,11 +48,11 @@ class FilmsTest {
             film("Alita", Disc.UHD, Disc.BLURAY_3D, year = 2019, stars = 7, added = 1), film("Her", Disc.BLURAY, year = 2013, stars = 10, added = 3),
             film("Dune", Disc.UHD, year = 2021, added = 2), film("Heat", Disc.UHD, year = 1995, wanted = true),
         )
-        fun titles(filter: FilmFilter, order: FilmOrder = FilmOrder.TITLE, query: String = "") = Films.shelf(shelf, filter, query, order).map { it.title }
+        fun titles(filter: FilmFilter, order: FilmOrder = FilmOrder.TITLE, query: String = "", format: FilmFormat = FilmFormat.ANY) = Films.shelf(shelf, ShelfView(filter, format, query, order)).map { it.title }
         assertEquals(listOf("Alita", "Dune", "Her"), titles(FilmFilter.ALL))
-        assertEquals(listOf("Alita", "Dune"), titles(FilmFilter.UHD))
-        assertEquals(listOf("Alita"), titles(FilmFilter.THREE_D))
-        assertEquals(listOf("Her"), titles(FilmFilter.BLURAY))
+        assertEquals(listOf("Alita", "Dune"), titles(FilmFilter.ALL, format = FilmFormat.UHD))
+        assertEquals(listOf("Alita"), titles(FilmFilter.ALL, format = FilmFormat.THREE_D))
+        assertEquals(listOf("Her"), titles(FilmFilter.ALL, format = FilmFormat.BLURAY))
         assertEquals(listOf("Heat"), titles(FilmFilter.WANTED))
         assertEquals(listOf("Her", "Alita", "Dune"), titles(FilmFilter.ALL, FilmOrder.RATING))
         assertEquals(listOf("Dune", "Alita", "Her"), titles(FilmFilter.ALL, FilmOrder.YEAR))

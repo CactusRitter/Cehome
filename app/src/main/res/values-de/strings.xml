@@ -634,8 +634,28 @@
     <string name="settings_log_body">Ein Protokoll dessen, was Cehome auf diesem Gerät tut (Routinen, Verbindungen, Fehler). Es zeigt auch, wann du nach Hause kommst und gehst, und die Namen deiner Geräte: Teile es nur mit jemandem, dem du vertraust.</string>
 
     <!-- Films -->
-    <string name="tab_films">Filme</string>
+    <string name="tab_films">Filme und Serien</string>
     <string name="films_all">Alle</string>
+    <string name="films_films">Filme</string>
+    <string name="films_series">Serien</string>
+    <string name="films_anime">Anime</string>
+    <string name="films_format">Format</string>
+    <string name="films_any_format">Alle Formate</string>
+    <string name="series_add">Zu %1$s hinzufügen</string>
+    <string name="film_belongs">Gehört zu</string>
+    <string name="film_belongs_none">Keiner</string>
+    <string name="film_anime_body">Bei japanischer Animation von selbst an</string>
+    <string name="film_languages">Sprachen</string>
+    <string name="film_audio">Ton</string>
+    <string name="film_subtitles">Untertitel</string>
+    <string name="film_audio_described">%1$s (Hörfilmfassung)</string>
+    <string name="film_audio_unknown">Es ist nicht bekannt, in welchen Sprachen man sie hören kann.</string>
+    <string name="film_languages_looking">Sprachen dieser Ausgabe werden gesucht …</string>
+    <string name="film_languages_unknown">Niemand sagt, welche Sprachen diese Ausgabe hat.</string>
+    <string name="film_languages_failed">Die Sprachen konnten nicht abgefragt werden. Versuch es später noch einmal.</string>
+    <string name="film_languages_retry">Noch einmal suchen</string>
+    <string name="film_languages_by_hand">Selbst eintragen</string>
+    <string name="film_languages_correct">Korrigieren</string>
     <string name="films_wanted">Wunschliste</string>
     <string name="disc_uhd">4K UHD</string>
     <string name="disc_uhd_short">4K</string>
@@ -660,7 +680,7 @@
     <string name="films_by_year">Nach Jahr</string>
     <string name="films_by_added">Zuletzt hinzugefügt</string>
     <string name="film_pick_title">Was schaue ich heute?</string>
-    <string name="film_pick_body">Irgendeinen von hier</string>
+    <string name="film_pick_body">Irgendein Film von hier</string>
     <string name="film_pick">Such aus</string>
     <string name="films_covers_searching">Suche Cover und Infos … %1$d von %2$d</string>
     <string name="films_covers_connect">Für Cover und Infos verbinde TMDB unter Verbindungen. Es ist kostenlos.</string>
@@ -741,8 +761,12 @@
     <string name="tmdb_notice">Dieses Produkt nutzt die API von TMDB, wird von TMDB aber weder unterstützt noch zertifiziert.</string>
     <string name="backup_imported_films">Filme wiederhergestellt: %1$d.</string>
     <plurals name="films_count">
-        <item quantity="one">%1$d Film</item>
-        <item quantity="other">%1$d Filme</item>
+        <item quantity="one">%1$d Titel</item>
+        <item quantity="other">%1$d Titel</item>
+    </plurals>
+    <plurals name="series_boxes">
+        <item quantity="one">%1$d Box</item>
+        <item quantity="other">%1$d Boxen</item>
     </plurals>
     <plurals name="films_covers_missing">
         <item quantity="one">%1$d Film hat kein Cover.</item>

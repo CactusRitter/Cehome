@@ -88,6 +88,7 @@ open class CehomeApp : Application() {
     val filmFinder: com.cehome.app.films.FilmFinder by lazy { com.cehome.app.films.FilmFinder(films, tmdb, appScope) }
 
     /** Which film a barcode is. */
+    val languageFinder: com.cehome.app.films.LanguageFinder by lazy { com.cehome.app.films.LanguageFinder(films, appScope) }
     open val boxFinder: com.cehome.app.films.BoxFinder by lazy { com.cehome.app.films.BoxFinder({ films.films.value }, tmdb) }
 
     /** New versions published on GitHub (Settings → Updates and the notice at the top of the house). */

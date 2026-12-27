@@ -19,8 +19,8 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.cancellation.CancellationException
 
-/** What somebody calls the box with a barcode; [exact] when it says the film, the discs and the edition apart, as they are. */
-data class BoxName(val title: String, val year: Int? = null, val discs: Set<Disc> = emptySet(), val edition: String? = null, val exact: Boolean = false)
+/** What somebody calls the box with a barcode; [exact] when it says the film, the discs and the edition apart, as they are; [page]: where its languages are. */
+data class BoxName(val title: String, val year: Int? = null, val discs: Set<Disc> = emptySet(), val edition: String? = null, val exact: Boolean = false, val page: String? = null)
 
 /** Somebody who knows boxes by their barcode. */
 interface BoxSource {
@@ -30,7 +30,7 @@ interface BoxSource {
 
 private val http = OkHttpClient.Builder().callTimeout(15, TimeUnit.SECONDS).build()
 
-private suspend fun page(request: Request.Builder): String = withContext(Dispatchers.IO) {
+internal suspend fun page(request: Request.Builder): String = withContext(Dispatchers.IO) {
     http.newCall(request.header("User-Agent", "Cehome (Android)").build()).execute().use { r ->
         if (!r.isSuccessful) throw IOException("${r.request.url.host} answered ${r.code}")
         r.body.string()
@@ -49,9 +49,13 @@ class DiscCollection(private val base: HttpUrl = "https://bluray-disc.de/suche/"
     override suspend fun names(code: String, waiting: (Int) -> Unit): List<BoxName> =
         read(page(Request.Builder().url(base).post(FormBody.Builder().add("sq", BoxCode.digits(code)).add("rsektion", "/").add("suchen", "").build())))
 
+    /** What can be heard and read on each disc of the edition at [address] (one of its own pages; empty for any other). */
+    suspend fun languages(address: String): List<DiscLanguages> =
+        base.resolve(address)?.takeIf { it.host == base.host }?.let { Languages.readCollection(page(Request.Builder().url(it))) }.orEmpty()
+
     companion object {
-        private val RESULT = Regex("""<a href="[^"]*/blu-ray-[a-z-]+/\d+-[^"]+"[^>]*>\s*<b>([^<]+)</b>""")
-        fun read(html: String): List<BoxName> = RESULT.findAll(html).map { parse(Html.fromHtml(it.groupValues[1], 0).toString()) }.toList()
+        private val RESULT = Regex("""<a href="([^"]*/blu-ray-[a-z-]+/\d+-[^"]+)"[^>]*>\s*<b>([^<]+)</b>""")
+        fun read(html: String): List<BoxName> = RESULT.findAll(html).map { parse(Html.fromHtml(it.groupValues[2], 0).toString()).copy(page = it.groupValues[1]) }.toList()
 
         /** "Blade Runner 2049 4K (Limited Steelbook Edition) (4K UHD + Blu-ray + UV Copy)": the title, and between brackets the year, the edition and the discs. */
         fun parse(text: String): BoxName {
@@ -87,13 +91,18 @@ class DiscCollection(private val base: HttpUrl = "https://bluray-disc.de/suche/"
 class WorldShop(private val base: HttpUrl = "https://imusic.uk/movies/".toHttpUrl()) : BoxSource {
     override val name = "iMusic"
 
-    override suspend fun names(code: String, waiting: (Int) -> Unit): List<BoxName> = withContext(Dispatchers.IO) {
+    override suspend fun names(code: String, waiting: (Int) -> Unit): List<BoxName> = page(code)?.let(::read).orEmpty()
+
+    /** What can be heard and read on the box; empty if it does not say. */
+    suspend fun languages(code: String): List<DiscLanguages> = page(code)?.let(Languages::readShop).orEmpty()
+
+    private suspend fun page(code: String): String? = withContext(Dispatchers.IO) {
         val digits = BoxCode.digits(code)
         http.newCall(Request.Builder().url(base.newBuilder().addPathSegment(digits).build()).header("User-Agent", "Cehome (Android)").build()).execute().use { r ->
             // One it does not have leads to its front page.
-            if (r.code == 404 || digits !in r.request.url.encodedPath) return@withContext emptyList()
+            if (r.code == 404 || digits !in r.request.url.encodedPath) return@withContext null
             if (!r.isSuccessful) throw IOException("iMusic answered ${r.code}")
-            read(r.body.string())
+            r.body.string()
         }
     }
 
@@ -288,7 +297,7 @@ class BoxFinder(private val shelf: () -> List<Film>, private val tmdb: Tmdb, pri
             }
             if (names.isEmpty()) continue
             if (known == null) known = names.first()
-            for (name in names) options(name).ifEmpty { null }?.let { return BoxGuess(name, it, names.filter { n -> n.exact }.distinct().takeIf { all -> all.size > 1 }.orEmpty()) }
+            for (name in names) options(name).ifEmpty { null }?.let { return BoxGuess(name, it, names.filter { n -> n.exact }.distinctBy { n -> n.copy(page = null) }.takeIf { all -> all.size > 1 }.orEmpty()) }
         }
         if (known == null && failed != null && sources.size == 1) throw failed
         return BoxGuess(known, emptyList())

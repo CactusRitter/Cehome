@@ -1,6 +1,11 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- **Películas y series:** una serie con varias cajas ocupa un solo sitio en la estantería. Al tocarla salen sus temporadas y sus películas en orden, y debajo las que quieres, con «Ya la tengo» y «Añadir a…». Las películas se unen por el nombre; se cambia en «Pertenece a».
+- **Anime:** se marca solo (animación japonesa) y se puede cambiar a mano.
+- Filtros Todas, Películas, Series, Anime y Quiero; 4K, Blu-ray y 3D están en «Formato», junto al orden, y se combinan con los otros.
+- **«Elige por mí» propone solo películas**, no temporadas.
+- **Idiomas:** botón en la ficha que abre una ventana con el audio (y cómo suena) y los subtítulos de cada disco. Se buscan solos por el código de barras; si faltan o están mal, se ponen a mano.
 
 ## 3.12.2 — 2026-12-26
 - **Al llegar a casa las luces se encienden sin esperar a Google Home.** Si tardaba en contestar, la rutina se quedaba 20 segundos parada aunque el puente de Hue ya estuviera listo. Vale para todos los pasos de luces, escenas y enchufes en casa.

@@ -15,8 +15,11 @@ import java.util.UUID
 /** What a box holds: several of them in one box is the usual thing (4K and Blu-ray). */
 enum class Disc { UHD, BLURAY, BLURAY_3D, DVD }
 
-/** Who made a film and what kind it is, for its page. */
-data class FilmInfo(val directors: List<String> = emptyList(), val cast: List<String> = emptyList(), val genres: List<String> = emptyList())
+/**
+ * Who made a film and what kind it is, for its page. [anime]: animation made in Japan, null while nobody has asked (the
+ * films of before 3.13.0); [series]: the name of the series a season is of.
+ */
+data class FilmInfo(val directors: List<String> = emptyList(), val cast: List<String> = emptyList(), val genres: List<String> = emptyList(), val anime: Boolean? = null, val series: String? = null)
 
 /** One film of a box with several (a trilogy); [source] as in [Film]. */
 data class FilmPart(
@@ -46,6 +49,13 @@ data class Film(
     val added: Long = 0,
     /** Null while nobody has asked for it (the films of before 3.11.0). */
     val info: FilmInfo? = null,
+    /** Whether César says it is anime; null leaves it to [FilmInfo.anime]. */
+    val anime: Boolean? = null,
+    /** The series César says a film goes with ([Series.key], or [Series.NONE]); null leaves it to its title. */
+    val series: String? = null,
+    /** What can be heard and read on each disc; [languagesOf] is the barcode it was asked for, so that nobody asks twice. */
+    val languages: List<DiscLanguages> = emptyList(),
+    val languagesOf: String? = null,
 ) {
     /** Its own stars, or the average of its films (rounded to a half star). */
     val rating: Int? get() = if (parts.isEmpty()) stars else parts.mapNotNull { it.stars }.takeIf { it.isNotEmpty() }?.average()?.let { Math.round(it).toInt() }
@@ -53,20 +63,6 @@ data class Film(
 
 /** The order of the shelf. */
 enum class FilmOrder { TITLE, RATING, YEAR, ADDED }
-
-/** What the shelf shows. */
-enum class FilmFilter {
-    ALL, UHD, BLURAY, THREE_D, WANTED;
-
-    fun accepts(film: Film) = when (this) {
-        ALL -> !film.wanted
-        UHD -> !film.wanted && Disc.UHD in film.discs
-        // What its cover says: a 4K box brings the Blu-ray too almost always.
-        BLURAY -> !film.wanted && Disc.BLURAY in film.discs && Disc.UHD !in film.discs
-        THREE_D -> !film.wanted && Disc.BLURAY_3D in film.discs
-        WANTED -> film.wanted
-    }
-}
 
 object Films {
     /** "The Matrix" goes under M, and accents and capitals do not count. */
@@ -85,16 +81,36 @@ object Films {
         return words.all { it in all }
     }
 
-    fun shelf(films: List<Film>, filter: FilmFilter, query: String, order: FilmOrder): List<Film> {
-        val found = films.filter { filter.accepts(it) && matches(it, query) }
-        val byTitle = compareBy<Film> { sortKey(it.title) }.thenBy { it.year ?: 0 }
-        return found.sortedWith(when (order) {
+    /** The shelf as [view] wants it. A series with several boxes takes one place, except among the films and what he wants, where each box counts. */
+    fun shelf(films: List<Film>, view: ShelfView): List<ShelfItem> {
+        val series = Series.of(films).filter { it.films.size > 1 }
+        val seriesOf = series.flatMap { one -> one.films.map { it.id to one } }.toMap()
+        val kind = films.filter { film ->
+            film.wanted == (view.filter == FilmFilter.WANTED) && view.format.accepts(film) && when (view.filter) {
+                FilmFilter.ALL, FilmFilter.WANTED -> true
+                FilmFilter.FILMS -> !film.isSeries
+                FilmFilter.SERIES -> film.isSeries || film.id in seriesOf
+                FilmFilter.ANIME -> film.isAnime
+            }
+        }
+        val found = kind.filter { matches(it, view.query) }
+        val apart = view.filter == FilmFilter.FILMS || view.filter == FilmFilter.WANTED
+        val items = found.groupBy { film -> seriesOf[film.id]?.key?.takeIf { !apart } }.flatMap { (key, some) ->
+            val one = series.firstOrNull { it.key == key }
+            // Looking for one of its boxes ("mugen"), that box is what comes out, not the whole series.
+            if (one == null || some.size < kind.count { seriesOf[it.id]?.key == key }) some.map { ShelfItem(listOf(it)) } else listOf(ShelfItem(one.films.filter { it in some }, one))
+        }
+        val byTitle = compareBy<ShelfItem> { sortKey(it.title) }.thenBy { it.year ?: 0 }
+        return items.sortedWith(when (view.order) {
             FilmOrder.TITLE -> byTitle
-            FilmOrder.RATING -> compareByDescending<Film> { it.rating ?: 0 }.then(byTitle)
-            FilmOrder.YEAR -> compareByDescending<Film> { it.year ?: 0 }.then(byTitle)
-            FilmOrder.ADDED -> compareByDescending<Film> { it.added }.then(byTitle)
+            FilmOrder.RATING -> compareByDescending<ShelfItem> { it.rating ?: 0 }.then(byTitle)
+            FilmOrder.YEAR -> compareByDescending<ShelfItem> { it.year ?: 0 }.then(byTitle)
+            FilmOrder.ADDED -> compareByDescending<ShelfItem> { it.added }.then(byTitle)
         })
     }
+
+    /** What "Pick for me" chooses from: only films, also those of a series; a season is not for one evening (César, 2026-12-27). */
+    fun toPick(shown: List<ShelfItem>): List<Film> = shown.flatMap { it.films }.filter { !it.isSeries && !it.wanted }
 
     // --- JSON (the file on the phone and the section of the backup) ---
 
@@ -107,7 +123,8 @@ object Films {
         .putOpt("poster", f.poster).putOpt("source", f.source).put("discs", JSONArray(f.discs.map { it.name })).putOpt("code", f.code).putOpt("edition", f.edition)
         .putOpt("stars", f.stars).put("wanted", f.wanted).put("added", f.added)
         .put("parts", JSONArray(f.parts.map { JSONObject().put("title", it.title).putOpt("year", it.year).putOpt("minutes", it.minutes).putOpt("poster", it.poster).putOpt("stars", it.stars).putOpt("source", it.source).put("directors", JSONArray(it.directors)) }))
-        .putOpt("info", f.info?.let { JSONObject().put("directors", JSONArray(it.directors)).put("cast", JSONArray(it.cast)).put("genres", JSONArray(it.genres)) })
+        .putOpt("info", f.info?.let { JSONObject().put("directors", JSONArray(it.directors)).put("cast", JSONArray(it.cast)).put("genres", JSONArray(it.genres)).putOpt("anime", it.anime).putOpt("series", it.series) })
+        .putOpt("anime", f.anime).putOpt("series", f.series).putOpt("languagesOf", f.languagesOf).apply { if (f.languages.isNotEmpty()) put("languages", Languages.toJson(f.languages)) }
 
     private fun fromJsonFilm(j: JSONObject) = Film(
         id = j.text("id") ?: UUID.randomUUID().toString(),
@@ -116,13 +133,15 @@ object Films {
         discs = (0 until (j.optJSONArray("discs")?.length() ?: 0)).mapNotNull { i -> Disc.entries.firstOrNull { it.name == j.getJSONArray("discs").optString(i) } }.toSet(),
         code = j.text("code"), edition = j.text("edition"), stars = j.number("stars")?.coerceIn(1, 10), wanted = j.optBoolean("wanted"), added = j.optLong("added"),
         parts = j.optJSONArray("parts").objects().mapNotNull { p -> p.text("title")?.let { FilmPart(it, p.number("year"), p.number("minutes"), p.text("poster"), p.number("stars")?.coerceIn(1, 10), p.text("source"), p.optJSONArray("directors").texts()) } },
-        info = j.optJSONObject("info")?.let { FilmInfo(it.optJSONArray("directors").texts(), it.optJSONArray("cast").texts(), it.optJSONArray("genres").texts()) },
+        info = j.optJSONObject("info")?.let { FilmInfo(it.optJSONArray("directors").texts(), it.optJSONArray("cast").texts(), it.optJSONArray("genres").texts(), it.yesOrNo("anime"), it.text("series")) },
+        anime = j.yesOrNo("anime"), series = j.text("series"), languages = Languages.fromJson(j.optJSONArray("languages")), languagesOf = j.text("languagesOf"),
     )
 }
 
 internal fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
 internal fun JSONArray?.texts(): List<String> = if (this == null) emptyList() else (0 until length()).map { optString(it).trim() }.filter { it.isNotEmpty() }
 internal fun JSONObject.text(key: String): String? = if (isNull(key)) null else optString(key).trim().ifEmpty { null }
+internal fun JSONObject.yesOrNo(key: String): Boolean? = if (has(key) && !isNull(key)) optBoolean(key) else null
 internal fun JSONObject.number(key: String): Int? = if (isNull(key)) null else optInt(key).takeIf { it > 0 }
 
 /** The shelf, kept in one file of the app. */
