@@ -1,3 +1,9 @@
+## 3.13.0
+- A series with several boxes now takes up one place on the shelf. Tap it to see its seasons and films in order, and below them the ones you want. If a film ends up in the wrong place, change it under “Part of” when you edit it.
+- Anime is marked automatically (Japanese animation), and you can change it yourself. New filters: All, Films, Series, Anime and Wanted. 4K, Blu-ray and 3D are now under “Format”.
+- “Languages” on a film's page shows the audio and subtitles of each disc. Cehome looks them up by barcode; if they are missing or wrong, you can enter them yourself.
+- “Pick for me” now only suggests films, not seasons.
+
 ## 3.12.2
 - At home, routines for lights, scenes and plugs no longer wait for Google Home. When it was slow to answer, the lights could take 20 seconds to come on as you arrived.
 

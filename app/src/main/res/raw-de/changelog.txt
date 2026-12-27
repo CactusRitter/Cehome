@@ -1,3 +1,9 @@
+## 3.13.0
+- Eine Serie mit mehreren Boxen belegt jetzt nur noch einen Platz im Regal. Tippe darauf, dann siehst du ihre Staffeln und Filme der Reihe nach und darunter die, die du haben möchtest. Ist ein Film falsch eingeordnet, änderst du das beim Bearbeiten unter „Gehört zu“.
+- Anime wird automatisch erkannt (japanische Animation), und du kannst es selbst ändern. Neue Filter: Alle, Filme, Serien, Anime und Wunschliste. 4K, Blu-ray und 3D sind jetzt unter „Format“.
+- „Sprachen“ auf der Seite eines Films zeigt Ton und Untertitel jeder Disc. Cehome sucht sie über den Barcode; fehlen sie oder stimmen sie nicht, trägst du sie selbst ein.
+- „Such aus“ schlägt nur noch Filme vor, keine Staffeln.
+
 ## 3.12.2
 - Zuhause warten Routinen für Lichter, Szenen und Steckdosen nicht mehr auf Google Home. Wenn es langsam antwortete, gingen die Lichter bei deiner Ankunft manchmal erst nach 20 Sekunden an.
 

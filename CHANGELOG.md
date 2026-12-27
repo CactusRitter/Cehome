@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 3.13.0 — 2026-12-27
 - **Películas y series:** una serie con varias cajas ocupa un solo sitio en la estantería. Al tocarla salen sus temporadas y sus películas en orden, y debajo las que quieres, con «Ya la tengo» y «Añadir a…». Las películas se unen por el nombre; se cambia en «Pertenece a».
 - **Anime:** se marca solo (animación japonesa) y se puede cambiar a mano.
 - Filtros Todas, Películas, Series, Anime y Quiero; 4K, Blu-ray y 3D están en «Formato», junto al orden, y se combinan con los otros.
