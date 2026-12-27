@@ -1,6 +1,9 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- **Al salir de casa:** si Google Home no contesta en 8 segundos con Cehome en segundo plano, se estrena la conexión en ese momento, en vez de repetir con la misma. Si aun así no contesta, Cehome se reinicia sola en segundo plano y lo intenta otra vez al minuto.
+- **Al llegar a casa:** se espera a la wifi 45 segundos, no 4 minutos; si no está, las luces van por Google Home. Solo las rutinas con pasos del Hub esperan más, porque lo necesitan.
+- El registro dice cuándo se renueva la conexión con Google Home y cuándo empieza cada reintento.
 
 ## 3.13.1 — 2026-12-27
 - **Idiomas:** cada idioma enseña todas sus pistas (Dolby Atmos, TrueHD 7.1, DTS-HD…), no solo la primera.

@@ -167,6 +167,33 @@ class EngineTest {
         assertTrue(bridge.orders.isEmpty())
     }
 
+    @Test fun arrivingWithoutTheWifiGoogleHomeTurnsTheLightsOn() {
+        app.onWifi(false)
+        app.googleHome.rooms = listOf(Room("g1", "Salón", listOf(googleLight("a", "Techo")), source = Source.GOOGLE))
+        routine(Step.Lights(listOf(DeviceRef("Salón")), LightMode.ON, 30))
+        val start = System.currentTimeMillis()
+        assertTrue(run(cause = Cause.ARRIVE))
+        assertEquals(listOf("level a 0.3"), app.googleHome.orders.toList())
+        assertTrue("it does not wait for the Wi‑Fi to the end", System.currentTimeMillis() - start < 2_000)
+    }
+
+    @Test fun arrivingWithoutTheWifiNorGoogleHomeTheWifiIsWaitedFor() {
+        app.onWifi(false); app.googleHome.unreachable = true
+        routine(Step.AllOff)
+        Thread { Thread.sleep(1_000); app.onWifi(true) }.start()
+        assertTrue(run(cause = Cause.ARRIVE))
+        assertTrue(bridge.orders.isNotEmpty())
+    }
+
+    @Test fun onlyARoutineWithTheHubWaitsForTheWifi() {
+        val lights = Routine("a", "A", emptyList(), steps = listOf(Step.AllOff))
+        val hub = Routine("b", "B", emptyList(), steps = listOf(Step.Hub(on = true)))
+        val both = Routine("c", "C", emptyList(), steps = listOf(Step.AllOff, Step.Run("b", "B")))
+        val loop = Routine("d", "D", emptyList(), steps = listOf(Step.Run("d", "D")))
+        val all = listOf(lights, hub, both, loop)
+        assertEquals(listOf(false, true, true, false), all.map { RoutineRunner.needsHub(it, all) })
+    }
+
     @Test fun withoutAHouseItFailsAndSaysSo() {
         app.onWifi(false)
         app.googleHome.unreachable = true
@@ -194,6 +221,7 @@ class EngineTest {
         val first = store.laters.find("again:r")!!
         assertEquals(RoutineRunner.again(0, 1), first.value)
         assertFalse(run(mode = "again", from = first.value))
+        assertEquals(2, app.freshStarts)
         assertEquals("a second try, and still one notice", RoutineRunner.again(0, 2), store.laters.find("again:r")!!.value)
         assertEquals(1, notices().size)
         app.googleHome.unreachable = false
@@ -214,6 +242,7 @@ class EngineTest {
         app.onWifi(false); store.presence = false; app.googleHome.unreachable = true
         routine(Step.AllOff)
         assertFalse(run(mode = "again", from = RoutineRunner.again(0, 5)))
+        assertEquals(0, app.freshStarts)
         assertEquals(null, store.laters.find("again:r"))
     }
 

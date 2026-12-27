@@ -96,6 +96,8 @@ Qué es: app de casa (Android, Kotlin + Compose). Luces, enchufes y escenas de H
 - **Un Nest parado no empieza a sonar desde Cehome** (sale «Empieza en X desde Spotify» y abre Spotify): Spotify contesta 404 a otras apps; en Spotify se elige el altavoz una vez y desde entonces se controla aquí. Los Nest solo salen en la lista de Spotify mientras suenan.
 - **Los altavoces se recuerdan y no desaparecen un momento**: hacen falta 12 lecturas seguidas sin verlos para quitarlos.
 - **Al arrancar, Google Home puede decir «no permitido» un instante**: se espera unos segundos antes de creerlo.
+- **«Llegar a casa» puede ir por Google Home aunque estés en casa**: si la wifi tarda más de 45 s, no la espera (salvo rutinas con pasos del Hub, o si Google Home tampoco contesta: hasta 4 min).
+- **`GoogleHome.renew()` pide un cliente con una cuenta que nunca da**: es la única forma de que el SDK olvide el suyo; con `shutdown()` sigue devolviendo el cerrado (comprobado en el S26). Solo con Cehome fuera de la pantalla.
 - **«Salir de casa» no se ejecuta al instante**: espera 90 s y lo confirma con el puente y con una lectura nueva de la ubicación, porque en interiores la ubicación salta. Tampoco se ejecuta «Llegar a casa» después de una salida falsa.
 - **«Estoy en casa» no es «estoy en una wifi»**: solo vale si el puente responde.
 - **Una rutina que no pudo empezar a su hora no se ejecuta horas después**: a los 30 min se deja, se anota en Actividad y avisa si era de horario.

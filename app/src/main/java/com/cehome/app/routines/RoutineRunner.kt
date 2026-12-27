@@ -81,11 +81,15 @@ object RoutineRunner {
      * Leaving home with a house that does not answer (the phone asleep for hours, no network for Cehome yet: César's log, 21, 23
      * and 24 Dec), it is tried again after these minutes, each counted from the one before, while the phone is still away.
      */
-    private val AGAIN = listOf(2, 5, 10, 20, 30)
+    private val AGAIN = listOf(1, 5, 10, 20, 30)
     internal const val AGAIN_MODE = "again"
 
     /** A step and the number of the try, in the one value a [Later] has. */
     internal fun again(step: Int, attempt: Int) = attempt * 1000 + step
+
+    /** How long, on arriving, the home Wi‑Fi is waited for: a routine for lights, and one that uses the Hub (shorter in the tests). */
+    internal var arrivePatience = 45_000L..240_000L
+    private const val ARRIVE_LOOK = 2_000L
 
     /** How many times Android may stop one run before it is given up. */
     private const val MAX_ATTEMPTS = 5
@@ -104,6 +108,7 @@ object RoutineRunner {
             return true
         }
         val tries = if (mode == AGAIN_MODE) from / 1000 else 0
+        if (mode == AGAIN_MODE) AppLog.i(TAG, "$id: try $tries again, Cehome ${if (MainActivity.onScreen) "on screen" else "in the background"}")
         val name = workName(mode, id)
         // Stopped before its end, a work is started again from the beginning: the routine goes on from the step it had reached.
         val reached = reached(store.progress(name), work)
@@ -126,12 +131,29 @@ object RoutineRunner {
         } else if ((mode == AGAIN_MODE || cause == Cause.LEAVE) && tries < AGAIN.size && (context.applicationContext as CehomeApp).home.state.value.lightsFrom == null) {
             AppLog.i(TAG, "$id: trying again in ${AGAIN[tries]} min")
             doLater(context, Later(AGAIN_MODE, id, again(failed, tries + 1), System.currentTimeMillis() + AGAIN[tries] * 60_000L))
+            startAfresh(context)
         }
         // The notice of the first failure is still there while it is tried again.
         if (mode == AGAIN_MODE) return failed == null
         // By hand and on screen, the button already says it.
         if (failed != null && !(mode == "hand" && MainActivity.onScreen)) notifyFailed(context, routine, failed)
         return failed == null
+    }
+
+    /**
+     * Google Home did not answer, not even a new connection: the next try finds Cehome just started, which is how it has always
+     * answered (César's log, 26 Dec). The alarm of the try outlives the process, and so does any other work (WorkManager does it again).
+     * Only out of sight, and a little later: this work ends first and what was noted gets written.
+     */
+    internal var startAfresh: (Context) -> Unit = { context ->
+        (context.applicationContext as CehomeApp).appScope.launch {
+            delay(5_000)
+            if (!MainActivity.onScreen) {
+                AppLog.i(TAG, "starting afresh for the next try")
+                delay(500)
+                if (!MainActivity.onScreen) android.os.Process.killProcess(android.os.Process.myPid())
+            }
+        }
     }
 
     /** Whether [routine] starts by itself now: it is on, not resting, in time and its conditions hold. */
@@ -152,8 +174,14 @@ object RoutineRunner {
             return false
         }
         if (cause == Cause.ARRIVE && app.home.bridge.paired) {
-            // The phone joins the home Wi‑Fi a little after crossing into the circle.
-            for (i in 0 until 24) { if (app.home.bridgeNearby()) break; delay(10_000) }
+            // The phone joins the home Wi‑Fi a little after crossing into the circle. The Hub answers nowhere else; the lights can
+            // go through Google Home (27 Dec: they waited the whole four minutes in the dark).
+            suspend fun wifiWithin(millis: Long) = withTimeoutOrNull(millis) { while (!app.home.bridgeNearby()) delay(ARRIVE_LOOK) } != null
+            if (!wifiWithin(arrivePatience.first)) {
+                val wait = needsHub(routine, app.routines.routines.value) || app.home.loadLights().lightsFrom == null
+                AppLog.i(TAG, "$id: no home Wi‑Fi yet, " + if (wait) "waiting for it" else "going on through Google Home")
+                if (wait) wifiWithin(arrivePatience.last - arrivePatience.first)
+            }
         }
         val house = if (routine.conditions.any { it is Condition.DeviceIs }) app.home.loadLights() else app.home.state.value
         val home = if (routine.conditions.any { it is Condition.Presence }) presence(app) else null
@@ -622,6 +650,11 @@ object RoutineRunner {
     }
 
     // --- Pure parts (tested) ---
+
+    /** Whether [routine] has a step for the Hub, its own or of a routine it runs. */
+    internal fun needsHub(routine: Routine, all: List<Routine>, depth: Int = 0): Boolean = routine.steps.any { step ->
+        step is Step.Hub || (step is Step.Run && depth < 3 && all.firstOrNull { it.id == step.id }?.let { needsHub(it, all, depth + 1) } == true)
+    }
 
     /** Whether something that was to happen at [due] (0: not known) is more than [minutes] late. */
     internal fun late(due: Long, now: Long, minutes: Int): Boolean = due > 0 && now - due > minutes * 60_000L

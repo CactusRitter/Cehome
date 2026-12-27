@@ -30,6 +30,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 /** Cehome with a Google Home of its own and without what it starts by itself (alarms, the circle around home, widgets). */
 class TestApp : CehomeApp() {
     val googleHome = FakeGoogle()
+    var freshStarts = 0
     override fun googleHouse(): GoogleHouse = googleHome
     override fun onCreate() {
         com.ce.kit.CeKit.init(this, com.ce.kit.CeAppConfig("Cehome", "test", 1, "CactusRitter/Cehome"))
@@ -38,7 +39,7 @@ class TestApp : CehomeApp() {
     }
 }
 
-fun testApp(): TestApp = ApplicationProvider.getApplicationContext<TestApp>().also { com.cehome.app.routines.RoutineRunner.rereadPause = 10 }
+fun testApp(): TestApp = ApplicationProvider.getApplicationContext<TestApp>().also { com.cehome.app.routines.RoutineRunner.rereadPause = 10; com.cehome.app.routines.RoutineRunner.arrivePatience = 100L..3_000L; com.cehome.app.routines.RoutineRunner.startAfresh = { app -> (app.applicationContext as TestApp).freshStarts++ } }
 
 /** A Google Home that notes its orders ("on l1", "level l1 0.5"…) and fails those of [broken]. */
 class FakeGoogle : GoogleHouse {

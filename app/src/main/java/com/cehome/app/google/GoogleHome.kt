@@ -1,7 +1,11 @@
 package com.cehome.app.google
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.Lifecycle
+import com.ce.kit.log.AppLog
 import com.cehome.app.home.HouseLog
 import com.cehome.app.home.Light
 import com.cehome.app.home.LightColor
@@ -19,6 +23,7 @@ import com.google.home.PermissionsState
 import com.google.home.Structure
 import com.google.home.Trait
 import com.google.home.TraitFactory
+import com.google.home.UserAccount
 import com.google.home.google.ExtendedColorControl
 import com.google.home.google.ExtendedLevelControl
 import com.google.home.google.ExtendedMediaPlayback
@@ -41,11 +46,19 @@ import com.google.home.matter.standard.OnOffPluginUnitDevice
 import com.google.home.matter.standard.RootNodeDevice
 import com.google.home.matter.standard.SpeakerDevice
 import com.google.home.ConnectivityState
+import java.lang.ref.WeakReference
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
 /**
@@ -54,19 +67,44 @@ import kotlinx.coroutines.withTimeout
  * Quick Settings; checked on a phone with the SDK 17.12), and Google sometimes answers one with a passing error: every
  * command is retried.
  */
-class GoogleHome(context: Context) : GoogleHouse {
-    private val client: HomeClient = Home.getClient(
-        context,
-        HomeConfig(
-            coroutineContext = Dispatchers.IO,
-            factoryRegistry = FactoryRegistry(types = TYPES, traits = TRAITS),
-            homePlatformScope = HomeConfig.HomePlatformScope.HOME_PLATFORM_SCOPE_VERSION_1,
-        ),
+class GoogleHome(private val context: Context) : GoogleHouse {
+    private val config = HomeConfig(
+        coroutineContext = Dispatchers.IO,
+        factoryRegistry = FactoryRegistry(types = TYPES, traits = TRAITS),
+        homePlatformScope = HomeConfig.HomePlatformScope.HOME_PLATFORM_SCOPE_VERSION_1,
     )
+    private val current = MutableStateFlow<HomeClient>(Home.getClient(context, config))
+    private val client: HomeClient get() = current.value
 
-    override fun attach(activity: ComponentActivity) = client.registerActivityResultCallerForPermissions(activity)
+    /** The last screen that may ask for access: a new connection has to know it too. */
+    private var screen = WeakReference<ComponentActivity>(null)
 
-    override val permission: Flow<PermissionsState> get() = client.hasPermissions()
+    override fun attach(activity: ComponentActivity) {
+        screen = WeakReference(activity)
+        client.registerActivityResultCallerForPermissions(activity)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override val permission: Flow<PermissionsState> = current.flatMapLatest { it.hasPermissions() }
+
+    /**
+     * A new connection with Google Home, for one that no longer answers: with Cehome in the background for a while, every reading
+     * ran out of time until the app was opened, and leaving home left the lights on (César's log, 23, 24, 26 and 27 Dec).
+     * The SDK keeps one client per process and, closed with shutdown(), goes on giving the closed one. Asking for a client with an
+     * account makes it forget the one it has; that account is never given, so it makes none, and the next one asked for is new.
+     * Never with Cehome on screen: a screen already shown cannot be registered to ask for access. False if nothing was renewed.
+     */
+    private suspend fun renew(): Boolean = withContext(Dispatchers.Main) {
+        val activity = screen.get()?.takeIf { it.lifecycle.currentState != Lifecycle.State.DESTROYED }
+        if (activity?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) == true) return@withContext false
+        runCatching { Home.getClient(context, lazy<UserAccount> { error("no account") }, config) }
+        val fresh = Home.getClient(context, config)
+        if (fresh === client) return@withContext false
+        if (activity != null) runCatching { fresh.registerActivityResultCallerForPermissions(activity) }
+            .onFailure { AppLog.e("Google Home", "the new connection cannot ask for access", it) }
+        current.value = fresh
+        true
+    }
 
     override suspend fun requestAccess(): Boolean {
         client.requestPermissions(forceLaunch = true)
@@ -76,11 +114,37 @@ class GoogleHome(context: Context) : GoogleHouse {
     /** Devices by id, kept for the commands. */
     private val devices = HashMap<String, HomeDevice>()
 
-    /** Reads the house once. Right after start the SDK may first report an empty house: wait for the real one. */
-    override suspend fun load(): Pair<List<Room>, List<Media>> = withTimeout(20_000) {
+    /** What the reading under way waits for, and the network it has: for the log, when there is no answer. */
+    @Volatile private var asking = ""
+
+    private fun network(): String {
+        val networks = context.getSystemService(ConnectivityManager::class.java)
+        val caps = networks.getNetworkCapabilities(networks.activeNetwork) ?: return "no network"
+        return (if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) "mobile data" else "Wi‑Fi or other") +
+            if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) "" else ", no internet"
+    }
+
+    /** Reads the house once; if the connection does not answer, once more with a new one (see [renew]). */
+    override suspend fun load(): Pair<List<Room>, List<Media>> {
+        try {
+            return read(PATIENCE)
+        } catch (e: TimeoutCancellationException) {
+            currentCoroutineContext().ensureActive()
+            val renewed = renew()
+            AppLog.i("Google Home", "no answer to $asking (${network()}), " + if (renewed) "trying with a new connection" else "asking again")
+        }
+        return read(20_000 - PATIENCE)
+    }
+
+    /** Right after start the SDK may first report an empty house: wait for the real one. */
+    private suspend fun read(patience: Long): Pair<List<Room>, List<Media>> = withTimeout(patience) {
+        asking = "houses"
         val structure = house()
+        asking = "rooms"
         val roomNames = structure.rooms().first().associate { it.id to it.name }
+        asking = "devices"
         val all = structure.devices().first { it.isNotEmpty() }
+        asking = "types"
         synchronized(devices) { devices.clear(); all.forEach { devices[it.id.id] = it } }
         val lights = mutableListOf<Pair<String?, Light>>()
         val media = mutableListOf<Media>()
@@ -235,6 +299,9 @@ class GoogleHome(context: Context) : GoogleHouse {
     }
 
     companion object {
+        /** What a connection that works needs is under a second, also with Cehome in the background. */
+        private const val PATIENCE = 8_000L
+
         private val TYPES: List<DeviceTypeFactory<out DeviceType>> = listOf(
             ColorTemperatureLightDevice, DimmableLightDevice, ExtendedColorLightDevice, OnOffLightDevice, OnOffPluginUnitDevice,
             GoogleDisplayDevice, GoogleTVDevice, SpeakerDevice, RootNodeDevice,
