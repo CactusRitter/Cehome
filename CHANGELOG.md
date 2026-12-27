@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 3.13.1 — 2026-12-27
 - **Idiomas:** cada idioma enseña todas sus pistas (Dolby Atmos, TrueHD 7.1, DTS-HD…), no solo la primera.
 - Dentro de una serie, cada caja dice si es serie o película, y las temporadas cuántos episodios tienen.
 

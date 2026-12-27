@@ -1,3 +1,7 @@
+## 3.13.1
+- „Sprachen“ zeigt dir jetzt alle Tonspuren jeder Sprache, zum Beispiel Dolby Atmos, Dolby TrueHD 7.1 und DTS-HD, nicht nur die erste.
+- In einer Serie steht jetzt bei jeder Box, ob sie eine Serie oder ein Film ist, und bei Staffeln, wie viele Folgen sie haben.
+
 ## 3.13.0
 - Eine Serie mit mehreren Boxen belegt jetzt nur noch einen Platz im Regal. Tippe darauf, dann siehst du ihre Staffeln und Filme der Reihe nach und darunter die, die du haben möchtest. Ist ein Film falsch eingeordnet, änderst du das beim Bearbeiten unter „Gehört zu“.
 - Anime wird automatisch erkannt (japanische Animation), und du kannst es selbst ändern. Neue Filter: Alle, Filme, Serien, Anime und Wunschliste. 4K, Blu-ray und 3D sind jetzt unter „Format“.

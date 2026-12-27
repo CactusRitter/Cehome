@@ -1,3 +1,7 @@
+## 3.13.1
+- «Idiomas» enseña ahora todas las pistas de audio de cada idioma, como Dolby Atmos, Dolby TrueHD 7.1 y DTS-HD, no solo la primera.
+- Dentro de una serie, cada caja dice si es serie o película, y las temporadas enseñan cuántos episodios tienen.
+
 ## 3.13.0
 - Una serie con varias cajas ocupa ahora un solo sitio en la estantería. Al tocarla salen sus temporadas y sus películas en orden, y debajo las que quieres. Si una película queda donde no es, se cambia en «Pertenece a» al editarla.
 - El anime se marca solo (animación japonesa) y puedes cambiarlo a mano. Filtros nuevos: Todas, Películas, Series, Anime y Quiero. 4K, Blu-ray y 3D están ahora en «Formato».

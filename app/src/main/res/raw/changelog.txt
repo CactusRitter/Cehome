@@ -1,3 +1,7 @@
+## 3.13.1
+- “Languages” now shows every audio track of each language, such as Dolby Atmos, Dolby TrueHD 7.1 and DTS-HD, not just the first one.
+- Inside a series, each box now says whether it is a series or a film, and seasons show how many episodes they have.
+
 ## 3.13.0
 - A series with several boxes now takes up one place on the shelf. Tap it to see its seasons and films in order, and below them the ones you want. If a film ends up in the wrong place, change it under “Part of” when you edit it.
 - Anime is marked automatically (Japanese animation), and you can change it yourself. New filters: All, Films, Series, Anime and Wanted. 4K, Blu-ray and 3D are now under “Format”.
