@@ -23,6 +23,12 @@ import javax.net.ssl.X509TrustManager
 import kotlin.coroutines.resume
 
 /** A bridge found on the network (not yet paired). */
+/** A way to the bridge's API: straight to it at home ([HueBridge]) or through the Philips Hue cloud ([HueCloud]). */
+interface HueLink {
+    suspend fun get(path: String): JSONObject
+    suspend fun put(path: String, body: JSONObject)
+}
+
 data class FoundBridge(val ip: String, val id: String?)
 
 /**
@@ -30,7 +36,7 @@ data class FoundBridge(val ip: String, val id: String?)
  * Android does not know: the first certificate seen while pairing is remembered and every later connection must show
  * the same one (trust on first use).
  */
-class HueBridge(context: Context) {
+class HueBridge(context: Context) : HueLink {
     private val prefs = context.getSharedPreferences("hue_bridge", Context.MODE_PRIVATE)
     private val nsd = context.getSystemService(NsdManager::class.java)
 
@@ -78,7 +84,7 @@ class HueBridge(context: Context) {
     fun request(path: String): Request.Builder =
         Request.Builder().url("https://$ip:$port$path").header("hue-application-key", appKey.orEmpty())
 
-    suspend fun get(path: String): JSONObject = withContext(Dispatchers.IO) {
+    override suspend fun get(path: String): JSONObject = withContext(Dispatchers.IO) {
         http.newCall(request(path).build()).execute().use { r ->
             if (!r.isSuccessful) throw HueException(r.code)
             if (!pinned && paired) shown?.let { prefs.edit().putString(KEY_PIN, sha256(it.encoded)).apply() }
@@ -87,7 +93,7 @@ class HueBridge(context: Context) {
     }
 
     /** The bridge takes some ten orders a second and refuses the rest (429, 503): those are asked again a little later. */
-    suspend fun put(path: String, body: JSONObject) = withContext(Dispatchers.IO) {
+    override suspend fun put(path: String, body: JSONObject): Unit = withContext(Dispatchers.IO) {
         for (attempt in 0..BUSY_RETRIES) {
             val code = http.newCall(request(path).put(body.toString().toRequestBody(JSON)).build()).execute().use { if (it.isSuccessful) 0 else it.code }
             if (code == 0) break

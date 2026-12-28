@@ -21,6 +21,10 @@ android {
         val localProps = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
         buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"${localProps.getProperty("cehome.spotify.clientId", "")}\"")
         // AppAuth brings Spotify's answer back to Cehome through this scheme (com.cehome.app://spotify).
+        // The Philips Hue cloud: its app's id, and our own server (Ce/sync-worker), which keeps the secret.
+        buildConfigField("String", "HUE_CLIENT_ID", "\"${localProps.getProperty("cehome.hue.clientId", "")}\"")
+        buildConfigField("String", "SYNC_URL", "\"${localProps.getProperty("SYNC_URL", "https://localhost")}\"")
+        buildConfigField("String", "SYNC_APP_KEY", "\"${localProps.getProperty("SYNC_APP_KEY", "")}\"")
         manifestPlaceholders["appAuthRedirectScheme"] = "com.cehome.app"
         manifestPlaceholders["appLabel"] = "Cehome"
     }

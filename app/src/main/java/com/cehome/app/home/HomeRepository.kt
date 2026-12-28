@@ -4,7 +4,9 @@ import kotlin.math.roundToInt
 import android.content.Context
 import com.ce.kit.log.AppLog
 import com.cehome.app.google.GoogleHouse
+import com.cehome.app.hue.HueAuth
 import com.cehome.app.hue.HueBridge
+import com.cehome.app.hue.HueCloud
 import com.cehome.app.hue.HueSource
 import com.cehome.app.hue.HueTimer
 import com.google.home.PermissionsState
@@ -27,7 +29,7 @@ import okhttp3.sse.EventSource
 
 /**
  * The house as Cehome shows it. Lights come from the Hue Bridge when it answers on this network (fast, with scenes and
- * live updates) and otherwise from Google Home (away from home); speakers, TVs and projectors always come from Google Home.
+ * live updates), away from home through the Philips Hue cloud if it is connected, and otherwise from Google Home; speakers, TVs and projectors always come from Google Home.
  */
 class HomeRepository(private val context: Context, private val scope: CoroutineScope, val google: GoogleHouse) {
     private companion object {
@@ -36,6 +38,8 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
     }
 
     val bridge = HueBridge(context)
+    /** Another only in the tests. */
+    internal var cloud = HueCloud(HueAuth(context))
     private val hue = HueSource(bridge)
     private val sceneCache = SceneCache(context)
 
@@ -155,13 +159,13 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
     }
 
     /**
-     * Like [loadNow] but without waiting for Google Home when the bridge is here: for the widget, Quick Settings
+     * Like [loadNow] but without waiting for Google Home when the bridge is here or its cloud answers: for the widget, Quick Settings
      * and the steps of a routine that are for lights, which must be quick.
      */
     suspend fun loadLights(): HomeState {
-        if (!bridgeNearby() || !loadHue()) return loadNow()
+        val from = if (bridgeNearby() && loadHue()) Source.HUE else if (loadCloud()) Source.CLOUD else return loadNow()
         val reading = if (started) session.get() else session.incrementAndGet()
-        _state.update { it.copy(rooms = marked(hue.rooms()), lightsFrom = Source.HUE, loading = false, problem = null, session = reading) }
+        _state.update { it.copy(rooms = marked(hue.rooms()), lightsFrom = from, loading = false, problem = null, session = reading) }
         return _state.value
     }
 
@@ -196,7 +200,8 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
             val granted = googleGranted()
             granted to if (granted) runCatching { google.load() }.onFailure { AppLog.e("Google Home", "load failed", it) }.getOrNull() else null
         }
-        val hueOk = bridge.paired && onLocalNetwork() && loadHue()
+        val near = bridgeNearby() && loadHue()
+        val hueOk = near || loadCloud()
         val (granted, fromGoogle) = googleJob.await()
         mediaAllowed = granted
         val rooms = marked(if (hueOk) hue.rooms().also { sceneCache.save(hue.sceneRecipes()) } else withScenes(fromGoogle?.first.orEmpty()))
@@ -204,18 +209,23 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
             rooms = rooms,
             // Google Home may say "not granted" for a moment while it starts: the speakers seen last stay meanwhile.
             media = if (granted) settled(_state.value.media, fromGoogle?.second.orEmpty()) else _state.value.media,
-            lightsFrom = if (hueOk) Source.HUE else if (fromGoogle != null) Source.GOOGLE else null,
+            lightsFrom = if (near) Source.HUE else if (hueOk) Source.CLOUD else if (fromGoogle != null) Source.GOOGLE else null,
             loading = false,
             problem = when {
-                !bridge.paired && !granted -> Problem.NOT_SET_UP
+                !bridge.paired && !cloud.connected && !granted -> Problem.NOT_SET_UP
                 !hueOk && fromGoogle == null -> Problem.UNREACHABLE
                 else -> null
             },
             session = reading,
         )
         HouseLog.shared.note("Home", "", _state.value.run { "lights from ${lightsFrom ?: "nowhere"}, ${rooms.size} rooms, ${rooms.sumOf { it.lights.size }} lights, ${media.size} speakers and screens, Google Home ${if (granted) "allowed" else "not allowed"}${problem?.let { ", $it" }.orEmpty()}" })
-        if (hueOk && started) listen()
+        if (near && started) listen()
+        if (hueOk) scope.launch { runCatching { if (cloud.connected) cloud.auth.keepFresh() }.onFailure { AppLog.i("Hue", "cloud: not renewed yet, ${it.message}") } }
     }
+
+    /** Reads the house through the Philips Hue cloud, which also answers with the phone locked. */
+    private suspend fun loadCloud(): Boolean = cloud.connected &&
+        runCatching { hue.load(cloud) }.onFailure { AppLog.e("Hue", "cloud: could not read", it) }.isSuccess
 
     /** The bridge can only answer over Wi‑Fi or Ethernet: on mobile data (away) it is not even tried. */
     fun onLocalNetwork(): Boolean {
@@ -346,7 +356,8 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
 
     fun recall(scene: Scene) = send {
         recallScene(scene)
-        if (scene.id.startsWith(CACHED)) refresh() else _state.update { it.copy(rooms = marked(hue.rooms())) }
+        // Only the bridge at home tells what the scene changed; from elsewhere the house is read again.
+        if (_state.value.lightsFrom != Source.HUE) refresh() else _state.update { it.copy(rooms = marked(hue.rooms())) }
     }
 
     /** The bridge's "turn off in…" timer of a light or a room's group (at home only). */

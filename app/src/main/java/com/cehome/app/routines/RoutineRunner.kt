@@ -35,6 +35,7 @@ import com.cehome.app.R
 import com.cehome.app.home.HomeState
 import com.cehome.app.home.Light
 import com.cehome.app.home.Room
+import com.cehome.app.home.Source
 import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingEvent
@@ -155,13 +156,16 @@ object RoutineRunner {
             if (cause == Cause.TIME) notifyFailed(context, routine, 0)
             return false
         }
-        if (cause == Cause.ARRIVE && app.home.bridge.paired) {
+        // The lights need no Wi‑Fi when the Philips Hue cloud answers: nothing to wait for, unless the Hub has something to do.
+        val ready = cause == Cause.ARRIVE && app.home.cloud.connected && !needsHub(routine, app.routines.routines.value) &&
+            app.home.loadLights().lightsFrom.let { it == Source.HUE || it == Source.CLOUD }
+        if (cause == Cause.ARRIVE && app.home.bridge.paired && !ready) {
             // The phone joins the home Wi‑Fi a little after crossing into the circle. The Hub answers nowhere else; the lights can
-            // go through Google Home (27 Dec: they waited the whole four minutes in the dark).
+            // go through the Hue cloud or Google Home (27 Dec: they waited the whole four minutes in the dark).
             suspend fun wifiWithin(millis: Long) = withTimeoutOrNull(millis) { while (!app.home.bridgeNearby()) delay(ARRIVE_LOOK) } != null
             if (!wifiWithin(arrivePatience.first)) {
                 val wait = needsHub(routine, app.routines.routines.value) || app.home.loadLights().lightsFrom == null
-                AppLog.i(TAG, "$id: no home Wi‑Fi yet, " + if (wait) "waiting for it" else "going on through Google Home")
+                AppLog.i(TAG, "$id: no home Wi‑Fi yet, " + if (wait) "waiting for it" else "going on without it")
                 if (wait) wifiWithin(arrivePatience.last - arrivePatience.first)
             }
         }

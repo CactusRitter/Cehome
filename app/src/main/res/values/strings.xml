@@ -13,6 +13,7 @@
     <string name="settings_section_diagnostics">Diagnostics</string>
     <string name="settings_row_diagnostics_body">Activity log and last error</string>
     <string name="source_hue">At home · Hue Bridge</string>
+    <string name="source_cloud">Away · Hue cloud</string>
     <string name="source_google">Away · Google Home</string>
     <string name="command_failed">The house did not answer. Try again.</string>
     <string name="problem_not_set_up_title">Connect your house</string>
@@ -43,6 +44,12 @@
     <string name="hue_pair_with">Pair with %1$s</string>
     <string name="hue_press_button">Press the round button on top of the bridge.</string>
     <string name="hue_pair_failed">The button was not pressed in time. Try again.</string>
+    <string name="hue_cloud_title">Hue away from home</string>
+    <string name="hue_cloud_body">Connect your Philips Hue account to control the lights, plugs and scenes of the bridge from anywhere, also with the phone locked. Routines for leaving and arriving use it. Cehome is not a Philips Hue product.</string>
+    <string name="hue_cloud_connected">Connected: away from home, the lights go through the Philips Hue cloud.</string>
+    <string name="hue_cloud_connect">Connect Hue account</string>
+    <string name="hue_cloud_disconnect">Disconnect Hue account</string>
+    <string name="hue_cloud_failed">Could not connect. Check that the bridge is online and linked to your Hue account, then try again.</string>
     <string name="google_title">Google Home</string>
     <string name="google_body">Away from home, the lights go through Google Home. The speakers, TVs and projectors always do.</string>
     <string name="google_granted">Cehome can see and control your Google Home.</string>
@@ -109,7 +116,7 @@
     <string name="routine_off_failed">The lights could not be turned off after %1$s.</string>
     <string name="routines_channel">Routines</string>
     <string name="routines_running">Running a routine…</string>
-    <string name="routines_note">Arriving home, Cehome waits a moment for your Wi‑Fi to use the Hue Bridge; away, it goes through Google Home. Routines start by themselves even with Cehome closed; if one fails you get a notification to finish it with one tap.</string>
+    <string name="routines_note">Arriving home, Cehome waits a moment for your Wi‑Fi to use the Hue Bridge; away, it goes through your Hue account if it is connected, or through Google Home. Routines start by themselves even with Cehome closed; if one fails you get a notification to finish it with one tap.</string>
     <string name="pick_scene">With</string>
     <string name="pick_playlist">Playlist</string>
     <string name="pick_speaker">On</string>
@@ -374,7 +381,7 @@
     <string name="fade">Slowly</string>
     <string name="fade_in">over %1$s</string>
     <string name="fade_none">At once</string>
-    <string name="fade_note">Fading slowly works through the Hue Bridge (at home); through Google Home the lights change at once.</string>
+    <string name="fade_note">Fading slowly works through Hue (the bridge or your Hue account); through Google Home the lights change at once.</string>
     <string name="from">From</string>
     <string name="history_hint">last runs</string>
     <string name="history_ok">All fine</string>

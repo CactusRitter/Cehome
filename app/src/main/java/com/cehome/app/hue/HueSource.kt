@@ -24,10 +24,14 @@ import org.json.JSONObject
 class HueSource(private val bridge: HueBridge) {
     private val resources = LinkedHashMap<String, JSONObject>()
 
-    /** Reads every resource of the bridge in one call. */
-    suspend fun load() {
-        val data = bridge.get("/clip/v2/resource").getJSONArray("data")
+    /** Where the house was last read from: the orders go the same way. */
+    @Volatile private var link: HueLink = bridge
+
+    /** Reads every resource of the bridge in one call, through [from]. */
+    suspend fun load(from: HueLink = bridge) {
+        val data = from.get("/clip/v2/resource").getJSONArray("data")
         synchronized(resources) {
+            link = from
             resources.clear()
             for (i in 0 until data.length()) data.getJSONObject(i).let { resources[it.getString("id")] = it }
         }
@@ -150,9 +154,9 @@ class HueSource(private val bridge: HueBridge) {
 
     // --- Commands (the bridge answers at once; the event stream then confirms the new state) ---
 
-    suspend fun setLight(id: String, on: Boolean) = bridge.put("/clip/v2/resource/light/$id", JSONObject().put("on", JSONObject().put("on", on)))
+    suspend fun setLight(id: String, on: Boolean) = link.put("/clip/v2/resource/light/$id", JSONObject().put("on", JSONObject().put("on", on)))
 
-    suspend fun setLightLevel(id: String, level: Float) = bridge.put("/clip/v2/resource/light/$id", levelBody(level))
+    suspend fun setLightLevel(id: String, level: Float) = link.put("/clip/v2/resource/light/$id", levelBody(level))
 
     /**
      * Recalls a scene, but never its plugs: a scene made in the Hue app can hold them (the room's default ones do). With a
@@ -161,7 +165,7 @@ class HueSource(private val bridge: HueBridge) {
     suspend fun recallLightsOnly(sceneId: String, plugsAsLights: Set<String> = emptySet()) {
         val steps = synchronized(resources) { lightSteps(resources[sceneId] ?: return@synchronized null, resources, plugsAsLights) }
         if (steps == null || steps.skipped == 0) recall(sceneId)
-        else coroutineScope { steps.lights.map { (id, action) -> async { runCatching { bridge.put("/clip/v2/resource/light/$id", action) }.exceptionOrNull() } }.awaitAll() }
+        else coroutineScope { steps.lights.map { (id, action) -> async { runCatching { link.put("/clip/v2/resource/light/$id", action) }.exceptionOrNull() } }.awaitAll() }
             .filterNotNull().firstOrNull()?.let { throw it }
         markActive(sceneId)
     }
@@ -172,9 +176,9 @@ class HueSource(private val bridge: HueBridge) {
      */
     internal fun markActive(sceneId: String) = synchronized(resources) { markActive(resources, sceneId) }
 
-    private suspend fun recall(sceneId: String) = bridge.put("/clip/v2/resource/scene/$sceneId", JSONObject().put("recall", JSONObject().put("action", "active")))
+    private suspend fun recall(sceneId: String) = link.put("/clip/v2/resource/scene/$sceneId", JSONObject().put("recall", JSONObject().put("action", "active")))
 
-    suspend fun setColor(id: String, color: LightColor) = bridge.put("/clip/v2/resource/light/$id", colorBody(color))
+    suspend fun setColor(id: String, color: LightColor) = link.put("/clip/v2/resource/light/$id", colorBody(color))
 
     /**
      * A routine's light step in one order: on or off, with brightness and colour (null leaves them), reached over [fadeMs]
@@ -190,7 +194,7 @@ class HueSource(private val bridge: HueBridge) {
             null -> Unit
         }
         if (fadeMs > 0) body.put("dynamics", JSONObject().put("duration", fadeMs))
-        bridge.put("/clip/v2/resource/light/$id", body)
+        link.put("/clip/v2/resource/light/$id", body)
     }
 
     // --- "Turn off in…": a schedule of the bridge, named after what it turns off ---

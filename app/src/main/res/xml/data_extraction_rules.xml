@@ -4,12 +4,14 @@
     <cloud-backup disableIfNoEncryptionCapabilities="true">
         <exclude domain="sharedpref" path="hue_bridge.xml" />
         <exclude domain="sharedpref" path="spotify_tokens.xml" />
+        <exclude domain="sharedpref" path="hue_tokens.xml" />
         <exclude domain="sharedpref" path="tmdb_key.xml" />
         <exclude domain="sharedpref" path="device_only.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="hue_bridge.xml" />
         <exclude domain="sharedpref" path="spotify_tokens.xml" />
+        <exclude domain="sharedpref" path="hue_tokens.xml" />
         <exclude domain="sharedpref" path="tmdb_key.xml" />
         <exclude domain="sharedpref" path="device_only.xml" />
     </device-transfer>

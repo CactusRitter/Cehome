@@ -92,6 +92,8 @@ fun ConnectionsPage(app: com.cehome.app.CehomeApp) {
         }
     }
 
+    HueCloudCard(app)
+
     val permission by home.google.permission.collectAsState(initial = PermissionsState.NOT_GRANTED)
     var asking by remember { mutableStateOf(false) }
     SettingsCard {
@@ -162,6 +164,40 @@ private fun HubCard(app: com.cehome.app.CehomeApp) {
                 })
                 if (known) SoftButton(stringResource(R.string.hub_forget), { missing = false; hub.forget() })
             }
+        }
+    }
+}
+
+/** The Philips Hue account: the same lights away from home, also with the phone locked. */
+@Composable
+private fun HueCloudCard(app: com.cehome.app.CehomeApp) {
+    val cloud = app.home.cloud
+    val scope = rememberCoroutineScope()
+    var connected by remember { mutableStateOf(cloud.connected) }
+    var working by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    val signIn = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { result ->
+        scope.launch {
+            working = true
+            failed = !(cloud.auth.handleResult(result.data) && cloud.connect())
+            connected = cloud.connected
+            working = false
+            if (connected) app.home.refresh()
+        }
+    }
+    if (!cloud.auth.isConfigured) return
+    SettingsCard {
+        Text(stringResource(R.string.hue_cloud_title), style = MaterialTheme.typography.titleSmall)
+        Text(
+            stringResource(if (connected) R.string.hue_cloud_connected else R.string.hue_cloud_body),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (working) TimedProgress(12)
+        else if (failed) Text(stringResource(R.string.hue_cloud_failed), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+        if (!working) {
+            if (connected) SoftButton(stringResource(R.string.hue_cloud_disconnect), { cloud.forget(); connected = false; app.home.refresh() })
+            else AccentButton(stringResource(R.string.hue_cloud_connect), { failed = false; cloud.auth.signInIntent()?.let(signIn::launch) })
         }
     }
 }

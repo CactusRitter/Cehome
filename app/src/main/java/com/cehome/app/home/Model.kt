@@ -1,7 +1,8 @@
 package com.cehome.app.home
 
 /** Where a light is controlled from: the Hue Bridge on the home network, or Google Home through Google's cloud. */
-enum class Source { HUE, GOOGLE }
+/** CLOUD only says how the house was read ([HomeState.lightsFrom]): its lights are the bridge's, HUE. */
+enum class Source { HUE, CLOUD, GOOGLE }
 
 /** A colour to give a light: a white of [White.mirek] (higher is warmer) or a point of the CIE xy plane. */
 sealed interface LightColor {

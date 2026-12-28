@@ -12,6 +12,7 @@
     <string name="settings_section_diagnostics">Diagnóstico</string>
     <string name="settings_row_diagnostics_body">Registro de actividad y último error</string>
     <string name="source_hue">En casa · puente de Hue</string>
+    <string name="source_cloud">Fuera de casa · nube de Hue</string>
     <string name="source_google">Fuera de casa · Google Home</string>
     <string name="command_failed">La casa no ha respondido. Vuelve a probar.</string>
     <string name="problem_not_set_up_title">Conecta tu casa</string>
@@ -43,6 +44,12 @@
     <string name="hue_pair_with">Emparejar con %1$s</string>
     <string name="hue_press_button">Pulsa el botón redondo de arriba del puente.</string>
     <string name="hue_pair_failed">No se ha pulsado el botón a tiempo. Vuelve a probar.</string>
+    <string name="hue_cloud_title">Hue fuera de casa</string>
+    <string name="hue_cloud_body">Conecta tu cuenta de Philips Hue para controlar las luces, los enchufes y las escenas del puente desde cualquier sitio, también con el móvil bloqueado. La usan las rutinas de salir y llegar. Cehome no es un producto de Philips Hue.</string>
+    <string name="hue_cloud_connected">Conectada: fuera de casa, las luces van por la nube de Philips Hue.</string>
+    <string name="hue_cloud_connect">Conectar cuenta de Hue</string>
+    <string name="hue_cloud_disconnect">Desconectar cuenta de Hue</string>
+    <string name="hue_cloud_failed">No se ha podido conectar. Comprueba que el puente tiene internet y está en tu cuenta de Hue, y vuelve a intentarlo.</string>
     <string name="google_title">Google Home</string>
     <string name="google_body">Fuera de casa, las luces van por Google Home. Los altavoces, televisores y proyectores, siempre.</string>
     <string name="google_granted">Cehome puede ver y controlar tu Google Home.</string>
@@ -109,7 +116,7 @@
     <string name="routine_off_failed">No se han podido apagar las luces pasado el tiempo (%1$s).</string>
     <string name="routines_channel">Rutinas</string>
     <string name="routines_running">Haciendo una rutina…</string>
-    <string name="routines_note">Al llegar, Cehome espera un momento a la wifi de casa para usar el puente de Hue; fuera, va por Google Home. Las rutinas empiezan solas también con Cehome cerrada; si una falla, te avisa para terminarla con un toque.</string>
+    <string name="routines_note">Al llegar, Cehome espera un momento a la wifi de casa para usar el puente de Hue; fuera, va por tu cuenta de Hue si está conectada, o por Google Home. Las rutinas empiezan solas también con Cehome cerrada; si una falla, te avisa para terminarla con un toque.</string>
     <string name="pick_scene">Con</string>
     <string name="pick_playlist">Lista</string>
     <string name="pick_speaker">En</string>
@@ -375,7 +382,7 @@
     <string name="fade">Poco a poco</string>
     <string name="fade_in">en %1$s</string>
     <string name="fade_none">De golpe</string>
-    <string name="fade_note">El encendido suave va por el puente de Hue (en casa); por Google Home las luces cambian de golpe.</string>
+    <string name="fade_note">El encendido suave va por Hue (el puente o tu cuenta de Hue); por Google Home las luces cambian de golpe.</string>
     <string name="from">Desde</string>
     <string name="history_hint">últimas veces</string>
     <string name="history_ok">Todo bien</string>

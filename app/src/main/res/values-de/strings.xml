@@ -12,6 +12,7 @@
     <string name="settings_section_diagnostics">Diagnose</string>
     <string name="settings_row_diagnostics_body">Aktivitätsprotokoll und letzter Fehler</string>
     <string name="source_hue">Zu Hause · Hue Bridge</string>
+    <string name="source_cloud">Unterwegs · Hue-Cloud</string>
     <string name="source_google">Unterwegs · Google Home</string>
     <string name="command_failed">Das Zuhause hat nicht geantwortet. Versuch es noch einmal.</string>
     <string name="problem_not_set_up_title">Verbinde dein Zuhause</string>
@@ -42,6 +43,12 @@
     <string name="hue_pair_with">Mit %1$s koppeln</string>
     <string name="hue_press_button">Drück den runden Knopf oben auf der Bridge.</string>
     <string name="hue_pair_failed">Der Knopf wurde nicht rechtzeitig gedrückt. Versuch es noch einmal.</string>
+    <string name="hue_cloud_title">Hue unterwegs</string>
+    <string name="hue_cloud_body">Verbinde dein Philips-Hue-Konto, um Lampen, Steckdosen und Szenen der Bridge von überall zu steuern, auch bei gesperrtem Handy. Die Routinen beim Gehen und Ankommen nutzen es. Cehome ist kein Produkt von Philips Hue.</string>
+    <string name="hue_cloud_connected">Verbunden: Unterwegs laufen die Lichter über die Philips-Hue-Cloud.</string>
+    <string name="hue_cloud_connect">Hue-Konto verbinden</string>
+    <string name="hue_cloud_disconnect">Hue-Konto trennen</string>
+    <string name="hue_cloud_failed">Verbindung fehlgeschlagen. Prüfe, ob die Bridge online und mit deinem Hue-Konto verknüpft ist, und versuche es noch einmal.</string>
     <string name="google_title">Google Home</string>
     <string name="google_body">Unterwegs laufen die Lampen über Google Home. Lautsprecher, Fernseher und Projektoren immer.</string>
     <string name="google_granted">Cehome kann dein Google Home sehen und steuern.</string>
@@ -108,7 +115,7 @@
     <string name="routine_off_failed">Die Lichter konnten nach %1$s nicht ausgeschaltet werden.</string>
     <string name="routines_channel">Routinen</string>
     <string name="routines_running">Routine läuft…</string>
-    <string name="routines_note">Beim Ankommen wartet Cehome kurz auf dein WLAN, um die Hue Bridge zu nutzen; unterwegs geht es über Google Home. Routinen starten von selbst, auch wenn Cehome zu ist; schlägt eine fehl, bekommst du eine Mitteilung, um sie mit einem Tipp zu beenden.</string>
+    <string name="routines_note">Beim Ankommen wartet Cehome kurz auf dein WLAN, um die Hue Bridge zu nutzen; unterwegs geht es über dein Hue-Konto, wenn es verbunden ist, sonst über Google Home. Routinen starten von selbst, auch wenn Cehome zu ist; schlägt eine fehl, bekommst du eine Mitteilung, um sie mit einem Tipp zu beenden.</string>
     <string name="pick_scene">Mit</string>
     <string name="pick_playlist">Playlist</string>
     <string name="pick_speaker">Auf</string>
@@ -373,7 +380,7 @@
     <string name="fade">Langsam</string>
     <string name="fade_in">in %1$s</string>
     <string name="fade_none">Sofort</string>
-    <string name="fade_note">Langsames Einschalten geht über die Hue Bridge (zu Hause); über Google Home ändern sich die Lichter sofort.</string>
+    <string name="fade_note">Langsames Einschalten geht über Hue (die Bridge oder dein Hue-Konto); über Google Home ändern sich die Lichter sofort.</string>
     <string name="from">Von</string>
     <string name="history_hint">letzte Male</string>
     <string name="history_ok">Alles gut</string>

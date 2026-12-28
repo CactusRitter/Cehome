@@ -156,6 +156,7 @@ fun HomeScreen(app: CehomeApp, onSettings: () -> Unit, onConnections: () -> Unit
                                 tab == Tab.MUSIC -> null
                                 state.loading -> stringResource(R.string.loading)
                                 state.lightsFrom == Source.HUE -> stringResource(R.string.source_hue)
+                                state.lightsFrom == Source.CLOUD -> stringResource(R.string.source_cloud)
                                 state.lightsFrom == Source.GOOGLE -> stringResource(R.string.source_google)
                                 else -> null
                             }
