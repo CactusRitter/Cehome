@@ -65,6 +65,13 @@ class HueCloudTest {
         override var bridgeKey: String? = "far"
         override suspend fun accessToken() = if (session) "token" else null
         override suspend fun keepFresh() = Unit
+        override val goodUntil get() = System.currentTimeMillis() + 49 * 3_600_000L
+    }
+
+    @Test fun `the report says how the cloud is without its keys`() {
+        assertTrue(HueCloud(Auth(), server.url("").toString().trimEnd('/')).status.startsWith("connected, sign-in good for 4"))
+        session = false
+        assertEquals("not connected", HueCloud(Auth(), server.url("").toString().trimEnd('/')).status)
     }
 
     @Before fun away() {

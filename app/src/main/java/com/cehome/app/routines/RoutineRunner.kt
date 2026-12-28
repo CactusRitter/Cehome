@@ -204,7 +204,9 @@ object RoutineRunner {
         if (routine.steps.isEmpty()) return null
         // At home the bridge answers at once and is all the lights need: Google Home, slow when it has just been woken up, kept
         // César 20 s in the dark on arriving (his log, 2026-12-19, 20 and 26). It is read when a step is for a speaker or a screen.
+        val began = System.nanoTime()
         var house = app.home.loadLights()
+        AppLog.i(TAG, "$id: from step ${from + 1}, ${surroundings(app)}; lights from ${house.lightsFrom ?: "nowhere"} after ${since(began)} ms")
         var speakers = false
         var patience = INLINE_WAIT
         for (index in from until routine.steps.size) {
@@ -228,6 +230,7 @@ object RoutineRunner {
                 house = app.home.loadLights()
             }
             if (step is Step.Media && !speakers) { house = app.home.loadNow(); speakers = true }
+            val stepBegan = System.nanoTime()
             val done = runCatching { perform(context, routine, index, step, house, depth) }.onFailure {
                 // Stopped from outside (Android, or the same routine started again): that is not a step that failed.
                 currentCoroutineContext().ensureActive()
@@ -237,10 +240,26 @@ object RoutineRunner {
                 finish(context, routine, false, RoutineText.step(context, step).first)
                 return index
             }
+            if (step !is Step.Wait) AppLog.i(TAG, "$id: step ${index + 1} (${step::class.simpleName}) done in ${since(stepBegan)} ms")
             if (step is Step.Wait) { house = app.home.loadLights(); speakers = false }
         }
         finish(context, routine, true, null)
         return null
+    }
+
+    private fun since(nanos: Long) = (System.nanoTime() - nanos) / 1_000_000
+
+    /** How the phone is when a routine runs, for Settings → Diagnostics: a locked phone gets no answer from Google Home. */
+    private fun surroundings(app: CehomeApp): String {
+        val locked = app.getSystemService(android.app.KeyguardManager::class.java).isDeviceLocked
+        val net = app.getSystemService(android.net.ConnectivityManager::class.java).let { it.getNetworkCapabilities(it.activeNetwork) }
+        val by = when {
+            net == null -> "no network"
+            net.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "Wi‑Fi"
+            net.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "mobile data"
+            else -> "other network"
+        }
+        return "phone ${if (locked) "locked" else "unlocked"}, $by, Hue cloud ${app.home.cloud.status}"
     }
 
     private val Step.needsHouse get() = this is Step.Lights || this is Step.Scene || this is Step.Plug || this == Step.AllOff

@@ -104,6 +104,7 @@ open class BrowserSignIn(
         }
         val fresh = Tokens(response.refreshToken ?: refresh, response.accessToken, response.accessTokenExpirationTime ?: 0L)
         store.save(service.account, fresh)
+        AppLog.i(service.tag, "sign-in renewed")
         fresh.accessToken
     }
 

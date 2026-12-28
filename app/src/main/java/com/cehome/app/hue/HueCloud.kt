@@ -46,6 +46,9 @@ open class HueAuth(context: Context, clientId: String = BuildConfig.HUE_CLIENT_I
      */
     open suspend fun keepFresh() { accessToken(FRESH) }
 
+    /** Until when the present sign-in is good, for the log. */
+    open val goodUntil: Long? get() = runCatching { store.load("hue")?.expiresAtMillis }.getOrNull()
+
     private companion object { const val FRESH = 5 * 24 * 3_600_000L }
 }
 
@@ -56,16 +59,30 @@ open class HueAuth(context: Context, clientId: String = BuildConfig.HUE_CLIENT_I
 class HueCloud(val auth: HueAuth, private val api: String = "https://api.meethue.com/route") : HueLink {
     val connected: Boolean get() = !auth.bridgeKey.isNullOrEmpty() && auth.signedIn
 
+    /** For Settings → Diagnostics. */
+    val status: String get() = when {
+        !connected -> "not connected"
+        else -> "connected" + auth.goodUntil?.let { ", sign-in good for ${(it - System.currentTimeMillis()) / 3_600_000} h" }.orEmpty()
+    }
+
     private val http = OkHttpClient.Builder().callTimeout(12, TimeUnit.SECONDS).build()
 
     private suspend fun call(method: String, path: String, body: JSONObject? = null): String = withContext(Dispatchers.IO) {
+        val start = System.nanoTime()
+        // What was asked, without the id: "PUT light".
+        val what = "$method ${path.substringAfter("/resource/").substringBefore('/').ifEmpty { path }}"
         val token = auth.accessToken() ?: throw HueException(401)
         val request = Request.Builder().url(api + path).header("Authorization", "Bearer $token")
             .apply { auth.bridgeKey?.takeIf { it.isNotEmpty() }?.let { header("hue-application-key", it) } }
             .method(method, body?.toString()?.toRequestBody(JSON)).build()
         for (attempt in 0 until TRIES) {
             val (code, answer) = http.newCall(request).execute().use { it.code to it.body.string() }
-            if (code in 200..299) return@withContext answer
+            val millis = (System.nanoTime() - start) / 1_000_000
+            if (code in 200..299) {
+                if (method != "GET") AppLog.i("Hue", "cloud: $what done in $millis ms")
+                return@withContext answer
+            }
+            AppLog.i("Hue", "cloud: $what answered $code after $millis ms: ${answer.take(160)}")
             if ((code != 429 && code != 503) || attempt == TRIES - 1) throw HueException(code)
             delay(500L * (attempt + 1))
         }

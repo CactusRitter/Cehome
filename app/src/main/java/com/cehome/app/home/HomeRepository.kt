@@ -219,6 +219,7 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
             session = reading,
         )
         HouseLog.shared.note("Home", "", _state.value.run { "lights from ${lightsFrom ?: "nowhere"}, ${rooms.size} rooms, ${rooms.sumOf { it.lights.size }} lights, ${media.size} speakers and screens, Google Home ${if (granted) "allowed" else "not allowed"}${problem?.let { ", $it" }.orEmpty()}" })
+        HouseLog.shared.note("Hue", "cloud", if (cloud.connected) "connected" else "not connected")
         if (near && started) listen()
         if (hueOk) scope.launch { runCatching { if (cloud.connected) cloud.auth.keepFresh() }.onFailure { AppLog.i("Hue", "cloud: not renewed yet, ${it.message}") } }
     }
