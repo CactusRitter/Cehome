@@ -1,3 +1,9 @@
+## 3.14.0
+- Nuevo: conecta tu cuenta de Philips Hue en Ajustes → Conexiones → «Hue fuera de casa», una vez en cada móvil. Fuera de casa, las luces, los enchufes y las escenas van entonces por la nube de Hue y no por Google Home. Está pensado para «Salir de casa», que fallaba con el móvil bloqueado.
+- Al llegar a casa con la cuenta de Hue conectada, las luces ya no esperan a la wifi.
+- Sin esa cuenta, Cehome reintenta antes si Google Home no contesta al salir, y espera menos a la wifi al llegar.
+- El diagnóstico enseña cómo ha ido cada rutina, paso a paso.
+
 ## 3.13.1
 - «Idiomas» enseña ahora todas las pistas de audio de cada idioma, como Dolby Atmos, Dolby TrueHD 7.1 y DTS-HD, no solo la primera.
 - Dentro de una serie, cada caja dice si es serie o película, y las temporadas enseñan cuántos episodios tienen.

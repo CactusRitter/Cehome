@@ -1,3 +1,9 @@
+## 3.14.0
+- Neu: Verbinde dein Philips-Hue-Konto unter Einstellungen → Verbindungen → „Hue unterwegs“, einmal auf jedem Handy. Unterwegs laufen Lampen, Steckdosen und Szenen dann über die Hue-Cloud statt über Google Home. Gedacht ist das für „Haus verlassen“, das bei gesperrtem Handy nicht klappte.
+- Wenn du mit verbundenem Hue-Konto nach Hause kommst, warten die Lampen nicht mehr auf das WLAN.
+- Ohne dieses Konto versucht Cehome es beim Verlassen früher noch einmal, wenn Google Home nicht antwortet, und wartet beim Ankommen kürzer auf das WLAN.
+- Die Diagnose zeigt dir jetzt Schritt für Schritt, wie jede Routine gelaufen ist.
+
 ## 3.13.1
 - „Sprachen“ zeigt dir jetzt alle Tonspuren jeder Sprache, zum Beispiel Dolby Atmos, Dolby TrueHD 7.1 und DTS-HD, nicht nur die erste.
 - In einer Serie steht jetzt bei jeder Box, ob sie eine Serie oder ein Film ist, und bei Staffeln, wie viele Folgen sie haben.

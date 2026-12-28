@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 3.14.0 — 2026-12-28
 - **Hue fuera de casa:** en Ajustes → Conexiones se conecta la cuenta de Philips Hue, una vez por móvil. Fuera de casa, las luces, los enchufes y las escenas van entonces por la nube de Hue y no por Google Home. Pensado para «Salir de casa», que fallaba con el móvil bloqueado. **Publicado para que César lo pruebe con su cuenta: aún sin probar con ella ni con el móvil bloqueado.**
 - **Al llegar, con la cuenta de Hue conectada,** las luces no esperan a la wifi.
 - **Al salir de casa:** si Google Home no contesta en 8 segundos con Cehome en segundo plano, se estrena la conexión, y el primer reintento es al minuto. Sirve cuando el móvil está desbloqueado; bloqueado, Google Home no contesta a ninguna app (fallo suyo sin arreglar).

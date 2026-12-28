@@ -1,3 +1,9 @@
+## 3.14.0
+- New: connect your Philips Hue account in Settings → Connections → “Hue away from home”, once on each phone. Away from home, lights, plugs and scenes then go through the Hue cloud instead of Google Home. It is meant for “Leaving home”, which failed while the phone was locked.
+- Arriving home with your Hue account connected, the lights no longer wait for the Wi‑Fi.
+- Without that account, Cehome tries again sooner when Google Home does not answer on leaving, and waits less for the Wi‑Fi on arriving.
+- Diagnostics now shows how each routine went, step by step.
+
 ## 3.13.1
 - “Languages” now shows every audio track of each language, such as Dolby Atmos, Dolby TrueHD 7.1 and DTS-HD, not just the first one.
 - Inside a series, each box now says whether it is a series or a film, and seasons show how many episodes they have.
