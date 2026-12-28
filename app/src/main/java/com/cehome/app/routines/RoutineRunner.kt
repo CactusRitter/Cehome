@@ -78,8 +78,7 @@ object RoutineRunner {
     private const val LATE_REST = 120
 
     /**
-     * Leaving home with a house that does not answer (the phone asleep for hours, no network for Cehome yet: César's log, 21, 23
-     * and 24 Dec), it is tried again after these minutes, each counted from the one before, while the phone is still away.
+     * Leaving home with a house that does not answer (Google Home says nothing while the phone is locked, see GoogleHome.renew), it is tried again after these minutes, each counted from the one before, while the phone is still away.
      */
     private val AGAIN = listOf(1, 5, 10, 20, 30)
     internal const val AGAIN_MODE = "again"
@@ -131,29 +130,12 @@ object RoutineRunner {
         } else if ((mode == AGAIN_MODE || cause == Cause.LEAVE) && tries < AGAIN.size && (context.applicationContext as CehomeApp).home.state.value.lightsFrom == null) {
             AppLog.i(TAG, "$id: trying again in ${AGAIN[tries]} min")
             doLater(context, Later(AGAIN_MODE, id, again(failed, tries + 1), System.currentTimeMillis() + AGAIN[tries] * 60_000L))
-            startAfresh(context)
         }
         // The notice of the first failure is still there while it is tried again.
         if (mode == AGAIN_MODE) return failed == null
         // By hand and on screen, the button already says it.
         if (failed != null && !(mode == "hand" && MainActivity.onScreen)) notifyFailed(context, routine, failed)
         return failed == null
-    }
-
-    /**
-     * Google Home did not answer, not even a new connection: the next try finds Cehome just started, which is how it has always
-     * answered (César's log, 26 Dec). The alarm of the try outlives the process, and so does any other work (WorkManager does it again).
-     * Only out of sight, and a little later: this work ends first and what was noted gets written.
-     */
-    internal var startAfresh: (Context) -> Unit = { context ->
-        (context.applicationContext as CehomeApp).appScope.launch {
-            delay(5_000)
-            if (!MainActivity.onScreen) {
-                AppLog.i(TAG, "starting afresh for the next try")
-                delay(500)
-                if (!MainActivity.onScreen) android.os.Process.killProcess(android.os.Process.myPid())
-            }
-        }
     }
 
     /** Whether [routine] starts by itself now: it is on, not resting, in time and its conditions hold. */

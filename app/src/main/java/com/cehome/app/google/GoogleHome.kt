@@ -88,8 +88,10 @@ class GoogleHome(private val context: Context) : GoogleHouse {
     override val permission: Flow<PermissionsState> = current.flatMapLatest { it.hasPermissions() }
 
     /**
-     * A new connection with Google Home, for one that no longer answers: with Cehome in the background for a while, every reading
-     * ran out of time until the app was opened, and leaving home left the lights on (César's log, 23, 24, 26 and 27 Dec).
+     * A new connection with Google Home, for one that no longer answers. While the phone is LOCKED Google Home gives no houses to any
+     * app (S26 and OPPO, 28 Dec; google-home-api-sample-app-android issue 4, open since May 2025): not with the screen lit, nor
+     * charging, nor with a new connection or process. Once it is unlocked, the connection that was asked meanwhile stays silent and a
+     * new one answers at once: this is for that.
      * The SDK keeps one client per process and, closed with shutdown(), goes on giving the closed one. Asking for a client with an
      * account makes it forget the one it has; that account is never given, so it makes none, and the next one asked for is new.
      * Never with Cehome on screen: a screen already shown cannot be registered to ask for access. False if nothing was renewed.
@@ -299,7 +301,7 @@ class GoogleHome(private val context: Context) : GoogleHouse {
     }
 
     companion object {
-        /** What a connection that works needs is under a second, also with Cehome in the background. */
+        /** What a connection that works needs is under a second, also in the background; just started, some five. */
         private const val PATIENCE = 8_000L
 
         private val TYPES: List<DeviceTypeFactory<out DeviceType>> = listOf(

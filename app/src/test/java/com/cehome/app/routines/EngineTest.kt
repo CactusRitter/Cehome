@@ -221,7 +221,6 @@ class EngineTest {
         val first = store.laters.find("again:r")!!
         assertEquals(RoutineRunner.again(0, 1), first.value)
         assertFalse(run(mode = "again", from = first.value))
-        assertEquals(2, app.freshStarts)
         assertEquals("a second try, and still one notice", RoutineRunner.again(0, 2), store.laters.find("again:r")!!.value)
         assertEquals(1, notices().size)
         app.googleHome.unreachable = false
@@ -242,7 +241,6 @@ class EngineTest {
         app.onWifi(false); store.presence = false; app.googleHome.unreachable = true
         routine(Step.AllOff)
         assertFalse(run(mode = "again", from = RoutineRunner.again(0, 5)))
-        assertEquals(0, app.freshStarts)
         assertEquals(null, store.laters.find("again:r"))
     }
 
