@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- **Al salir de casa sin internet:** las luces prueban también por la red que Android da a la rutina, y se reintenta antes (al minuto, a los 2, 5, 15 y 30).
+- **Diagnóstico:** si la nube de Hue no contesta, dice si el móvil estaba sin conexión o si no se la daba a Cehome.
 - **Batería:** con Cehome cerrada ya no se pregunta a Spotify qué suena. Inicio y Música lo hacían cada 5 o 10 segundos, también de noche, hasta que Android cerraba la app.
 - El registro dice de qué tipo es cada paso de una rutina.
 

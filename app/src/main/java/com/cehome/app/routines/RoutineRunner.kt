@@ -81,7 +81,7 @@ object RoutineRunner {
     /**
      * Leaving home with a house that does not answer (Google Home says nothing while the phone is locked, see GoogleHome.renew), it is tried again after these minutes, each counted from the one before, while the phone is still away.
      */
-    private val AGAIN = listOf(1, 5, 10, 20, 30)
+    private val AGAIN = listOf(1, 2, 5, 15, 30)
     internal const val AGAIN_MODE = "again"
 
     /** A step and the number of the try, in the one value a [Later] has. */
@@ -752,6 +752,8 @@ class RoutineWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             "off" -> RoutineRunner.turnOff(applicationContext, id, value, due)
             else -> {
                 val cause = runCatching { Cause.valueOf(inputData.getString("cause")!!) }.getOrDefault(Cause.TIME)
+                val cloud = (applicationContext as CehomeApp).home.cloud
+                cloud.network = network
                 return Result.success(workDataOf("ok" to RoutineRunner.work(applicationContext, id, mode, value, due, cause, this.id.toString(), runAttemptCount)))
             }
         }

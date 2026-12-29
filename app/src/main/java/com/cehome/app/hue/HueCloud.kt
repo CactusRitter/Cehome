@@ -1,6 +1,7 @@
 package com.cehome.app.hue
 
 import android.content.Context
+import android.net.Network
 import android.os.Build
 import com.ce.kit.log.AppLog
 import com.cehome.app.BuildConfig
@@ -9,6 +10,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import net.openid.appauth.ClientAuthentication
+import okhttp3.ConnectionPool
+import okhttp3.Dns
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -56,7 +59,12 @@ open class HueAuth(context: Context, clientId: String = BuildConfig.HUE_CLIENT_I
  * The same bridge from anywhere, through the Philips Hue cloud: the same orders and the same ids as at home. It is what the
  * routines use away from home, because Google Home answers no app while the phone is locked.
  */
-class HueCloud(val auth: HueAuth, private val api: String = "https://api.meethue.com/route") : HueLink {
+class HueCloud(
+    val auth: HueAuth,
+    private val api: String = "https://api.meethue.com/route",
+    /** Looks names up in one network (another one in the tests). */
+    private val names: (Network) -> Dns = { network -> Dns { network.getAllByName(it).toList() } },
+) : HueLink {
     val connected: Boolean get() = !auth.bridgeKey.isNullOrEmpty() && auth.signedIn
 
     /** For Settings → Diagnostics. */
@@ -67,6 +75,21 @@ class HueCloud(val auth: HueAuth, private val api: String = "https://api.meethue
 
     private val http = OkHttpClient.Builder().callTimeout(12, TimeUnit.SECONDS).build()
 
+    /** The network Android gave to the work that is running: tried first, as the usual one may still be on its way from Wi‑Fi to mobile data. */
+    @Volatile var network: Network? = null
+
+    /** By [network] and, if that fails, the usual way. Asking twice does no harm: an order only says how a light must be. */
+    private fun send(request: Request): Pair<Int, String> {
+        fun OkHttpClient.ask() = newCall(request).execute().use { it.code to it.body.string() }
+        val own = network ?: return http.ask()
+        return try {
+            http.newBuilder().socketFactory(own.socketFactory).dns(names(own)).connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS)).build().ask()
+        } catch (e: Exception) { // also a network that is gone by now, which Android tells in several ways
+            AppLog.i("Hue", "cloud: not by the network of the work (${e.javaClass.simpleName})")
+            http.ask()
+        }
+    }
+
     private suspend fun call(method: String, path: String, body: JSONObject? = null): String = withContext(Dispatchers.IO) {
         val start = System.nanoTime()
         // What was asked, without the id: "PUT light".
@@ -76,7 +99,7 @@ class HueCloud(val auth: HueAuth, private val api: String = "https://api.meethue
             .apply { auth.bridgeKey?.takeIf { it.isNotEmpty() }?.let { header("hue-application-key", it) } }
             .method(method, body?.toString()?.toRequestBody(JSON)).build()
         for (attempt in 0 until TRIES) {
-            val (code, answer) = http.newCall(request).execute().use { it.code to it.body.string() }
+            val (code, answer) = send(request)
             val millis = (System.nanoTime() - start) / 1_000_000
             if (code in 200..299) {
                 if (method != "GET") AppLog.i("Hue", "cloud: $what done in $millis ms")

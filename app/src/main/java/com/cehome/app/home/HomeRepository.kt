@@ -226,7 +226,10 @@ class HomeRepository(private val context: Context, private val scope: CoroutineS
 
     /** Reads the house through the Philips Hue cloud, which also answers with the phone locked. */
     private suspend fun loadCloud(): Boolean = cloud.connected &&
-        runCatching { hue.load(cloud) }.onFailure { AppLog.e("Hue", "cloud: could not read", it) }.isSuccess
+        runCatching { hue.load(cloud) }.onFailure {
+            AppLog.e("Hue", "cloud: could not read", it)
+            if (it is java.io.IOException) NetworkLook.explain(context, "api.meethue.com", cloud.network)
+        }.isSuccess
 
     /** The bridge can only answer over Wi‑Fi or Ethernet: on mobile data (away) it is not even tried. */
     fun onLocalNetwork(): Boolean {

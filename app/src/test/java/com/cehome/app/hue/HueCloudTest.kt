@@ -134,6 +134,16 @@ class HueCloudTest {
         assertTrue("signed out, nothing is asked", strangers.isEmpty())
     }
 
+    @Test fun theNetworkOfTheWorkIsTriedFirstAndIfItFailsTheUsualOne() {
+        var asked = 0
+        app.home.cloud = HueCloud(Auth(), server.url("").toString().trimEnd('/')) { okhttp3.Dns { host -> asked++; throw java.net.UnknownHostException(host) } }
+        app.home.cloud.network = org.robolectric.shadows.ShadowNetwork.newInstance(77)
+        routine()
+        assertTrue(run(Cause.LEAVE))
+        assertEquals(off, orders.toSet())
+        assertTrue(asked > 0)
+    }
+
     @Test fun aBusyCloudIsAskedAgain() {
         refusals += listOf(429, 503)
         assertEquals(Source.CLOUD, runBlocking { app.home.loadLights() }.lightsFrom)
