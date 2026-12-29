@@ -1,3 +1,8 @@
+## 3.14.1
+- Al salir de casa sin internet: con la cuenta de Hue conectada, las luces prueban también por la conexión que Android da a la rutina, y Cehome reintenta antes (al minuto y a los 2, 5, 15 y 30).
+- Diagnóstico: si la nube de Hue no contesta, ahora dice si el móvil estaba sin conexión o si solo le faltaba a Cehome.
+- Batería: con Cehome cerrada ya no se sigue preguntando a Spotify qué suena.
+
 ## 3.14.0
 - Nuevo: conecta tu cuenta de Philips Hue en Ajustes → Conexiones → «Hue fuera de casa», una vez en cada móvil. Fuera de casa, las luces, los enchufes y las escenas van entonces por la nube de Hue y no por Google Home. Está pensado para «Salir de casa», que fallaba con el móvil bloqueado.
 - Al llegar a casa con la cuenta de Hue conectada, las luces ya no esperan a la wifi.

@@ -1,3 +1,8 @@
+## 3.14.1
+- Haus verlassen ohne Internet: Mit verbundenem Hue-Konto versuchen es die Lampen auch über die Verbindung, die Android der Routine gibt, und Cehome probiert es früher noch einmal (nach 1, 2, 5, 15 und 30 Minuten).
+- Diagnose: Wenn die Hue-Cloud nicht antwortet, siehst du jetzt, ob dein Handy offline war oder nur Cehome keine Verbindung hatte.
+- Akku: Ist Cehome geschlossen, fragt es Spotify nicht mehr ständig, was gerade läuft.
+
 ## 3.14.0
 - Neu: Verbinde dein Philips-Hue-Konto unter Einstellungen → Verbindungen → „Hue unterwegs“, einmal auf jedem Handy. Unterwegs laufen Lampen, Steckdosen und Szenen dann über die Hue-Cloud statt über Google Home. Gedacht ist das für „Haus verlassen“, das bei gesperrtem Handy nicht klappte.
 - Wenn du mit verbundenem Hue-Konto nach Hause kommst, warten die Lampen nicht mehr auf das WLAN.

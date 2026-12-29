@@ -1,3 +1,8 @@
+## 3.14.1
+- Leaving home without internet: with your Hue account connected, the lights also try the connection Android gives to the routine, and Cehome tries again sooner (after 1, 2, 5, 15 and 30 minutes).
+- Diagnostics: if the Hue cloud does not answer, it now shows whether the phone was offline or only Cehome was.
+- Battery: with Cehome closed, it no longer keeps asking Spotify what is playing.
+
 ## 3.14.0
 - New: connect your Philips Hue account in Settings → Connections → “Hue away from home”, once on each phone. Away from home, lights, plugs and scenes then go through the Hue cloud instead of Google Home. It is meant for “Leaving home”, which failed while the phone was locked.
 - Arriving home with your Hue account connected, the lights no longer wait for the Wi‑Fi.
