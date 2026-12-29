@@ -128,8 +128,9 @@ fun MusicTab(app: CehomeApp, padding: PaddingValues, onConnections: () -> Unit) 
     val settings by app.settings.state.collectAsState()
     val house by app.home.state.collectAsState()
     // While the tab is open, what plays is read again every few seconds (another phone may change it).
-    LaunchedEffect(real.signedIn) {
-        while (real.signedIn) { runCatching { spotify.refresh() }; delay(5_000) }
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    LaunchedEffect(real.signedIn, owner) {
+        if (real.signedIn) owner.everyOnScreen(5_000) { runCatching { spotify.refresh() } }
     }
     LaunchedEffect(failed) { if (failed) { delay(3_000); failed = false } }
 
@@ -400,7 +401,8 @@ internal fun PlayerCard(state: MusicState, cover: CoverArt?, failed: Boolean, ac
     val look = PlayerLook(ink, ink.copy(alpha = 0.72f), accent, inkOn(accentTarget, Color.Black).let { if (it == Color.White) Color.White else Color(0xFF16161C) }, volumeColor)
     // The bar moves by itself between readings (every few seconds); a drag shows where it will jump to.
     var tick by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(now?.playing, now?.readAt) { while (now?.playing == true) { tick = System.currentTimeMillis(); delay(1_000) } }
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    LaunchedEffect(now?.playing, now?.readAt, owner) { if (now?.playing == true) owner.everyOnScreen(1_000) { tick = System.currentTimeMillis() } }
     var drag by remember { mutableStateOf<Float?>(null) }
     val length = now?.durationMs ?: 0L
     val position = when {

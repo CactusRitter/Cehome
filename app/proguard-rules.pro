@@ -19,3 +19,6 @@
 # WorkManager (Glance refreshes widgets through it) creates its input mergers by reflection from their class name;
 # without this the widget stays on its loading spinner ("OverwritingInputMerger has no zero argument constructor").
 -keep class * extends androidx.work.InputMerger { <init>(); }
+
+# The log says which kind of step was done ("Lights", "Scene"...).
+-keepnames class com.cehome.app.routines.Step$*

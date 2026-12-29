@@ -55,8 +55,9 @@ fun rememberStartModel(app: CehomeApp, state: HomeState, onMusic: () -> Unit): S
     val music = realMusic
     val hub = realHub
     // While Home is open, what plays is read again now and then (the Music tab does the same on its own).
-    LaunchedEffect(realMusic.signedIn) {
-        while (realMusic.signedIn) { runCatching { app.spotify.refresh(false) }; delay(10_000) }
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    LaunchedEffect(realMusic.signedIn, owner) {
+        if (realMusic.signedIn) owner.everyOnScreen(10_000) { runCatching { app.spotify.refresh(false) } }
     }
     val wide = LocalConfiguration.current.screenWidthDp >= WindowTokens.expandedWidth.value
     // The tablet shows the speakers and the playlists too: read them once.

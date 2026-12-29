@@ -315,7 +315,8 @@ fun RoutinesTab(app: CehomeApp, padding: PaddingValues, onOpen: (String) -> Unit
     // The routine run last from its card and how it went (null while it runs).
     var result by remember { mutableStateOf<Pair<String, Boolean?>?>(null) }
     // The clock for "in 25 min" and "today" moves on every half minute.
-    val now by produceState(ZonedDateTime.now()) { while (true) { delay(30_000); value = ZonedDateTime.now() } }
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    val now by produceState(ZonedDateTime.now(), owner) { owner.everyOnScreen(30_000) { value = ZonedDateTime.now() } }
 
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
