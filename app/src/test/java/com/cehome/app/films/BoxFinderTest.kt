@@ -173,6 +173,27 @@ class BoxFinderTest {
         }
     }
 
+    /** The three Guardians came in as the first film: the box only says how many it has in its edition (César, 2026-12-31). */
+    @Test fun aBoxThatSaysItsFilmsInTheEdition() = runBlocking {
+        val store = FilmStore(com.cehome.app.testApp())
+        movies["Guardians of the Galaxy"] = listOf(Triple(118340, "Guardians of the Galaxy", 2014))
+        boxes["Guardians of the Galaxy"] = listOf(Triple(328, "Guardians of the Galaxy Collection", 0))
+        saga = """{"id":328,"name":"Guardians of the Galaxy Collection","parts":[""" + listOf("Guardians of the Galaxy Vol. 3" to 2023, "Guardians of the Galaxy" to 2014, "Guardians of the Galaxy Vol. 2" to 2017)
+            .joinToString(",") { (t, y) -> """{"id":$y,"title":"$t","original_title":"$t","original_language":"en","release_date":"$y-06-01"}""" } + "]}"
+        shelf = listOf(Film("g", "Guardians of the Galaxy", 2014, source = "movie/118340", code = "4013575729098"))
+        for (edition in listOf("3-Movie Collection", "3-Filme Set, Neuauflage", "3 Filme", "Trilogie")) {
+            val guess = box(DiscCollection.parse("Guardians of the Galaxy 4K ($edition) (3 4K UHD + 3 Blu-ray)"))
+            assertEquals(edition, "collection/328", guess.first())
+            val film = store.film(BoxFinder({ store.films.value }, Tmdb(keys, server.url("/3/")), emptyList()).keep(guess.options.first(), guess.box, edition, store))!!
+            assertEquals("Guardians of the Galaxy Trilogy", film.title)
+            assertEquals(listOf(2014, 2017, 2023), film.parts.map { it.year })
+            assertEquals(edition, film.edition)
+        }
+        // An edition with "collection" in it is still one film.
+        assertEquals("movie/118340", box(DiscCollection.parse("Guardians of the Galaxy (Marvel Collection) (Blu-ray)")).first())
+        assertEquals(listOf(4, 5, 10, null, null), listOf("X 4-Movie Collection", "X (5 Filme)", "X 10 Filme Set", "2 Fast 2 Furious", "The Film Collection").map(BoxTitle::howMany))
+    }
+
     /** What iMusic calls César's British boxes (2026-12-24). */
     @Test fun theBritishBoxes() {
         assertEquals(BoxName("Demon Slayer - Kimetsu no Yaiba - The Movie - Mugen Train", discs = setOf(Disc.BLURAY)), WorldShop.parse("Anime · Demon Slayer - Kimetsu no Yaiba - The Movie - Mugen Train (Blu-ray) (2022)"))

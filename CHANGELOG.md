@@ -1,6 +1,7 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- **Películas, packs:** una caja que solo dice en su edición cuántas películas trae («3-Movie Collection», «4-Filme Set») entra como caja con todas, no como la primera película.
 
 ## 3.14.1 — 2026-12-29
 - **Al salir de casa sin internet:** las luces prueban también por la red que Android da a la rutina, y se reintenta antes (al minuto, a los 2, 5, 15 y 30).

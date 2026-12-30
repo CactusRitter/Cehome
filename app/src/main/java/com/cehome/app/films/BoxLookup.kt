@@ -245,13 +245,17 @@ object BoxTitle {
         ).ifEmpty { setOfNotNull(Disc.DVD.takeIf { "dvd" in all }) }
     }
 
+    /** "3-Movie Collection", "4-Filme Set", "5 Filme": how many films are in the box. */
+    private const val COUNTED = "(?<![\\p{L}\\p{N}])([2-9]|[1-9]\\d)[ -]?(?:movies?|films?|filme|pel[ií]culas)(?:[ -]?(?:collection|kollektion|colecci[oó]n|set|pack|box|edition))?(?![\\p{L}\\p{N}])"
+    /** What says, in the edition of a box and not in its title, that it has several films: "Guardians of the Galaxy (3-Movie Collection)". */
+    val SET = Regex("$COUNTED|trilog(?:ie|y|[ií]a)|quadrilog\\w*|tetralog\\w*", RegexOption.IGNORE_CASE)
     /** "… Trilogie": a box with several films; and "Staffel 2": which season of a series. */
-    val SEVERAL = Regex("trilog(ie|y|[ií]a)|quadrilog\\w*|tetralog\\w*|collection|kollektion|colecci[oó]n|box ?set|\\bbox\\b|komplett\\w*|1-3", RegexOption.IGNORE_CASE)
+    val SEVERAL = Regex("$COUNTED|trilog(ie|y|[ií]a)|quadrilog\\w*|tetralog\\w*|collection|kollektion|colecci[oó]n|box ?set|\\bbox\\b|komplett\\w*|1-3", RegexOption.IGNORE_CASE)
     /** How many films a box with several has, when it says so: TMDB keeps the whole saga (seven Jurassic Parks), and the box has the first ones. */
     fun howMany(name: String): Int? = when {
         Regex("trilog|1-3", RegexOption.IGNORE_CASE).containsMatchIn(name) -> 3
         Regex("quadrilog|tetralog|1-4", RegexOption.IGNORE_CASE).containsMatchIn(name) -> 4
-        else -> null
+        else -> Regex(COUNTED, RegexOption.IGNORE_CASE).find(name)?.groupValues?.get(1)?.toInt()
     }
 
     /** What TMDB adds to the name of a saga, which no box says: "Jurassic Park Filmreihe", "Jurassic Park - Colección". */
@@ -286,7 +290,10 @@ class BoxFinder(private val shelf: () -> List<Film>, private val tmdb: Tmdb, pri
             // The usual edition first: with the same barcode there may be a steelbook, that hardly anybody has.
             val names = try {
                 // A piece of a series is said beside its edition, since both pieces are the same series.
-                source.names(code, waiting).map { n -> BoxTitle.PIECE.find(n.title)?.let { n.copy(edition = listOfNotNull(it.value, n.edition).joinToString(", ")) } ?: n }.sortedBy { it.edition?.contains(Regex("steel|media ?book", RegexOption.IGNORE_CASE)) == true }
+                source.names(code, waiting).map { n -> BoxTitle.PIECE.find(n.title)?.let { n.copy(edition = listOfNotNull(it.value, n.edition).joinToString(", ")) } ?: n }
+                    // And a box with several films may only say so in its edition: then it is part of what it is called.
+                    .map { n -> n.edition?.takeIf { !BoxTitle.SEVERAL.containsMatchIn(n.title) }?.let { BoxTitle.SET.find(it) }?.let { n.copy(title = n.title + " " + it.value) } ?: n }
+                    .sortedBy { it.edition?.contains(Regex("steel|media ?book", RegexOption.IGNORE_CASE)) == true }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
