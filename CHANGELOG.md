@@ -1,6 +1,8 @@
 # Cambios de Cehome
 
 ## Sin publicar
+
+## 3.14.2 — 2026-12-31
 - **Películas, packs:** una caja que solo dice en su edición cuántas películas trae («3-Movie Collection», «4-Filme Set») entra como caja con todas, no como la primera película.
 
 ## 3.14.1 — 2026-12-29

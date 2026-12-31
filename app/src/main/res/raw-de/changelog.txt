@@ -1,3 +1,6 @@
+## 3.14.2
+- Filme: Eine Box, die man nur an der Edition erkennt („3-Movie Collection“), kommt jetzt mit all ihren Filmen dazu und nicht nur als der erste. Hast du schon so eine, öffne sie und tippe neben dem Barcode auf „Nicht dieser Film?“.
+
 ## 3.14.1
 - Haus verlassen ohne Internet: Mit verbundenem Hue-Konto versuchen es die Lampen auch über die Verbindung, die Android der Routine gibt, und Cehome probiert es früher noch einmal (nach 1, 2, 5, 15 und 30 Minuten).
 - Diagnose: Wenn die Hue-Cloud nicht antwortet, siehst du jetzt, ob dein Handy offline war oder nur Cehome keine Verbindung hatte.

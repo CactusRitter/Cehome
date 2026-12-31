@@ -1,3 +1,6 @@
+## 3.14.2
+- Películas: un pack que solo se reconoce por su edición («3-Movie Collection») se añade ahora con todas sus películas, no solo como la primera. Si ya tienes uno, ábrelo y toca «¿No es esta?», junto al código de barras.
+
 ## 3.14.1
 - Al salir de casa sin internet: con la cuenta de Hue conectada, las luces prueban también por la conexión que Android da a la rutina, y Cehome reintenta antes (al minuto y a los 2, 5, 15 y 30).
 - Diagnóstico: si la nube de Hue no contesta, ahora dice si el móvil estaba sin conexión o si solo le faltaba a Cehome.

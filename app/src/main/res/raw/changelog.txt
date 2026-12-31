@@ -1,3 +1,6 @@
+## 3.14.2
+- Films: a box set that is only recognisable by its edition (“3-Movie Collection”) is now added with all its films, not just as the first one. If you already have one, open it and tap “Not this film?” next to its barcode.
+
 ## 3.14.1
 - Leaving home without internet: with your Hue account connected, the lights also try the connection Android gives to the routine, and Cehome tries again sooner (after 1, 2, 5, 15 and 30 minutes).
 - Diagnostics: if the Hue cloud does not answer, it now shows whether the phone was offline or only Cehome was.
