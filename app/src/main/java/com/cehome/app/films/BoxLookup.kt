@@ -109,13 +109,18 @@ class WorldShop(private val base: HttpUrl = "https://imusic.uk/movies/".toHttpUr
     companion object {
         fun read(html: String): List<BoxName> = Regex("<title>([^<]+)</title>").find(html)?.let { listOfNotNull(parse(Html.fromHtml(it.groupValues[1], 0).toString())) }.orEmpty()
 
+        private val UHD = Regex("(?:\\s+(?:4K|UHD|Ultra[ -]?HD))+$", RegexOption.IGNORE_CASE)
+
         /** "Anime · Demon Slayer - Kimetsu no Yaiba - The Movie - Mugen Train (Blu-ray) (2022)": who (or the series), the title, the discs and the year of the disc, not of the film. */
         fun parse(text: String): BoxName? {
             val name = text.substringAfterLast(" · ").trim()
             val brackets = Regex("[(\\[]([^()\\[\\]]*)[)\\]]").findAll(name).map { it.groupValues[1].trim() }.toList()
             val title = name.substringBefore(" (").substringBefore(" [").trim().ifEmpty { return null }
             val edition = brackets.filter { it.toIntOrNull() == null && BoxTitle.discs(listOf(it)).isEmpty() }.joinToString(", ").ifEmpty { null }
-            return BoxName(title, discs = BoxTitle.discs(brackets), edition = edition)
+            val discs = BoxTitle.discs(brackets)
+            // "Belle 4K (Blu-ray)": the 4K is of the disc and not of the film, and the bracket only says the shelf of the shop.
+            val film = title.replace(UHD, "")
+            return if (film == title) BoxName(title, discs = discs, edition = edition) else BoxName(film, discs = if (Disc.UHD in discs) discs else setOf(Disc.UHD), edition = edition)
         }
     }
 }
@@ -233,7 +238,9 @@ object BoxTitle {
         // One letter wrong, or the end cut off, is still the same word ("Magi…").
         val there = big.count { word -> word in all || word.length > 4 && all.any { it.length > 3 && word.startsWith(it) && word.length - it.length <= 2 } }
         if (big.isEmpty() || there < big.size - big.size / 4) return null
-        return there * 3 - (big.size - there) * 5 - (all.size - mine.size).coerceAtLeast(0)
+        // A little word the box does not have makes it another title: "La Belle" is not "Belle".
+        val little = mine.count { it !in big && it !in all }
+        return there * 3 - (big.size - there) * 5 - little - (all.size - mine.size).coerceAtLeast(0)
     }
 
     /** Which discs the names speak of. */

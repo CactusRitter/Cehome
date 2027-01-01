@@ -223,6 +223,15 @@ class BoxFinderTest {
         ask("Anime · Demon Slayer Yaiba Part 2 (Blu-ray) (2021)").let { assertEquals("tv/85937", it.first()); assertEquals("Part 2", it.box!!.edition) }
     }
 
+    /** César's "Belle" came out as a Blu-ray, and after three films called nearly the same (his log, 2027-01-01). */
+    @Test fun theKindOfDiscIsNotPartOfTheTitle() {
+        assertEquals(BoxName("Belle", discs = setOf(Disc.UHD)), WorldShop.parse("Belle 4k Standard Edition Uhd · Belle 4K (Blu-ray) (2024)"))
+        assertEquals(setOf(Disc.UHD, Disc.BLURAY), WorldShop.parse("Belle 4K (4K-UHD+Blu-ray) (2024)")!!.discs)
+        movies["Belle"] = listOf(Triple(1, "La Belle", 2000), Triple(2, "My Belle", 2018), Triple(3, "Belle's", 2019), Triple(776305, "Belle", 2021), Triple(5, "Belle", 2013))
+        shelf = emptyList()
+        assertEquals(listOf("movie/776305", "movie/5"), box(WorldShop.parse("Belle 4k Standard Edition Uhd · Belle 4K (Blu-ray) (2024)")!!).options.take(2).map { it.found?.source })
+    }
+
     @Test fun nearlyTheSameIsNotTheSame() {
         listOf("Kirk Douglas" to "Douglas Rain frank Miller 2001 Odyssee Weltraum", "The Arrival" to "Arrival", "Below Her Mouth" to "Her", "Blade Runner 2049" to "Blade Runner", "Dune: Part Two" to "Dune", "Jurassic World Rebirth" to "Jurassic World", "Matrix Reloaded" to "Matrix")
             .forEach { (title, name) -> assertNull(title, BoxTitle.fits(title, name)) }

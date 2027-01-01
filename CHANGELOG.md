@@ -1,6 +1,7 @@
 # Cambios de Cehome
 
 ## Sin publicar
+- **Películas, escanear:** una caja que la tienda llama «Belle 4K (Blu-ray)» entra como 4K, y la película con el título exacto sale antes que las parecidas («La Belle»).
 
 ## 3.14.2 — 2026-12-31
 - **Películas, packs:** una caja que solo dice en su edición cuántas películas trae («3-Movie Collection», «4-Filme Set») entra como caja con todas, no como la primera película.
